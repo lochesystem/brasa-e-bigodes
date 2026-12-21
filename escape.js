@@ -300,7 +300,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+track(s).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(i==='foes'?enemy():pic(i))+'<span>'+(i==='foes'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=10')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=11')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -395,7 +395,7 @@ function draw(){
   const party=live(s).filter(v=>v.p===i),guards=foes(s).filter(v=>v.p===i),occ=party.length+guards.length
   const attack=go&&!turn.acted&&guards.length&&paths[i].length<=range
   const walk=go&&!turn.moved&&i!==h.p&&walks[i]?.length<=turn.steps&&occ<4&&mode!=='attack'
-  const goal=moveGoal(i),trap=s.traps.includes(i)
+  const goal=!count&&!occ&&moveGoal(i),trap=s.traps.includes(i)
   const front=(!scene||scene.fixed)&&m.pts.some(([a,b],j)=>b>y&&b-y<148&&Math.abs(a-x)<53&&live(s).concat(foes(s)).some(t=>t.p===j))
   let label=(attack?'Atacar':walk?'Mover '+paths[i].length:goal?'Saída':'Casa '+i)+' '+party.map(name).concat(guards.map(bug)).join(', ')
   let inner=party.map(v=>'<i class="token '+(h===v?'current':'')+'">'+pic(v.t)+'</i>').join('')+guards.map(()=>'<i class="token foe">'+enemy()+'</i>').join('')
@@ -538,7 +538,7 @@ async function tap(p,b){
  }else if(v&&live(s).concat(foes(s)).filter(v=>v.p===p).length>=4)return flash('Casa cheia.')
  else if(v)return flash(bug()+' · '+(s.turn.acted?'Ação já usada.':'Aproxime-se para atacar.'))
  else if(live(s).some(t=>t.p===p))return inspect(live(s).find(t=>t.p===p))
- else return flash(p===map(s).goal?map(s).task:'Escolha uma casa marcada ou um alvo vermelho.')
+ else return flash(moveGoal(p)&&!foes(s).length?objective():'Escolha uma casa marcada ou um alvo vermelho.')
  const captured=!h.hp
  if(resolve())return
  if(captured)return pass()

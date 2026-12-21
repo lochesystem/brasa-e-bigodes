@@ -82,3 +82,9 @@
  #popup .stops button span{height:21px;width:21px;font-size:10px}
  #popup .campaign .folio{padding-block:9px}
 }
+
+/* Only the floor carries the seal. Keep the original tile as the input area. */
+#field.depth #board .spot.goal{border:0;background:none;box-shadow:none}
+#field.depth #board .spot.goal::before,#field.depth #board .spot.goal .mark{display:none}
+#field.depth #board .spot.goal:not(.available){pointer-events:none}
+#field.depth #board .spot.goal:focus-visible{outline:2px solid #fff1ae}

@@ -217,6 +217,29 @@ function detail(g,k,lamps){
   }
  }
 }
+// Both renderers place this seal on the floor, beneath moving miniatures.
+function seal(){
+ const c=document.createElement('canvas');c.width=c.height=128
+ const ctx=c.getContext('2d')
+ ctx.translate(64,64)
+ const stroke=()=>{
+  ctx.lineWidth=10;ctx.strokeStyle='#381a0eb0';ctx.stroke()
+  ctx.lineWidth=4;ctx.strokeStyle='#ffde85';ctx.stroke()
+ }
+ ctx.beginPath()
+ for(let i=0;i<4;i++){
+  ctx.moveTo(54*Math.cos(.18),54*Math.sin(.18))
+  ctx.arc(0,0,54,.18,pi/2-.18);ctx.rotate(pi/2)
+ }
+ stroke()
+ ctx.beginPath()
+ for(let i=0;i<8;i++){
+  const r=i%2?12:39
+  ctx.lineTo(r*Math.cos(i*pi/4),r*Math.sin(i*pi/4))
+ }
+ ctx.closePath();stroke();ctx.fillStyle='#fff1ae';ctx.fill()
+ return c
+}
 const high=(k,i)=>k===2&&i<3?.516:k===0&&i===13?.125:.044
 function floor(k,m,refresh){
  const root=new T.Group(),frame=group(root)
@@ -278,6 +301,8 @@ export function diorama(field,board){
  const shadowMat=new T.MeshBasicMaterial({map:tex,color:0x140915,transparent:true,opacity:.96,depthWrite:false})
  const plane=new T.PlaneGeometry(1.6,1.6);plane.rotateX(-pi/2)
  const templates=[],rooms=[],actors=group(scene),spots=group(scene)
+ const stamp=new T.CanvasTexture(seal());stamp.colorSpace=T.SRGBColorSpace
+ const sealMat=new T.MeshBasicMaterial({map:stamp,transparent:true,depthTest:true,depthWrite:false})
  const ringGeo=new T.RingGeometry(.465,.493,52);ringGeo.rotateX(-pi/2)
  const rings=[0xffde74,0xff6554].map(color=>new T.MeshBasicMaterial({color,side:T.DoubleSide}))
  const light=new T.PointLight(0xff9a49,4.2,6);scene.add(light)
@@ -445,6 +470,13 @@ export function diorama(field,board){
   }
   const next=new Map()
   actors.clear()
+  spots.clear()
+  for(const el of board.querySelectorAll('.goal')){
+   const i=+el.dataset.p,[x,z]=loc(m,i)
+   const decal=new T.Mesh(plane,sealMat)
+   decal.scale.setScalar(.49);decal.position.set(x,high(room,i)+.017,z)
+   spots.add(decal)
+  }
   const units=s.team.concat(s.foes).filter(a=>a.hp)
   for(const u of units){
    const t=u.t??(room===2?6:5),i=u.p,[x,z]=loc(m,i),same=units.filter(a=>a.p===i),count=same.length,id=same.indexOf(u)
@@ -497,7 +529,8 @@ function illustrated(field,board){
  const plate=document.createElement('div')
  field.prepend(plate);plate.className='plate';field.classList.add('depth','baked')
  const layer=document.createElement('div')
- plate.append(layer)
+ const marks=document.createElement('div'),src=seal().toDataURL()
+ plate.append(marks,layer)
  let state,zoom=1,x=0,y=0,drag=null,moved=false,old=new Map()
  const yaw=-.116,pitch=.852,sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch)
  const scale=1/(8.55*(Math.abs(sy)+cy)+.12)
@@ -526,6 +559,13 @@ function illustrated(field,board){
    plate.style.backgroundImage='url(board'+k+'.webp?v=10)';plate.dataset.room=k;camera('home');old.clear();layer.replaceChildren()
   }
   state=s
+  marks.replaceChildren()
+  for(const el of board.querySelectorAll('.goal')){
+   const i=+el.dataset.p,[a,b]=loc(m,i),[px,py]=project(a,high(k,i)+.017,b)
+   const mark=new Image();mark.src=src;mark.alt=''
+   Object.assign(mark.style,{position:'absolute',left:px+'%',top:py+'%',width:78.4*scale+'%',transform:'translate(-50%,-50%) scaleY('+sp+')',pointerEvents:'none'})
+   marks.append(mark)
+  }
   const units=s.team.concat(s.foes).filter(u=>u.hp)
   const next=new Map()
   for(const u of units){
