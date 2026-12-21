@@ -385,3 +385,4 @@ export function stage(canvas,tap){
  }
  return {set,portraits,screen,animate,turn:i=>goal+=i*pi/2,zoom:adjust}
 }
+export {group,box,bar,cone,ball,tube,merge,mouse,bug}

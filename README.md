@@ -4,7 +4,13 @@
 
 Protótipo de fã em português, com fichas, cartas e tabuleiros fornecidos pelo jogador. Escolha quatro dos cinco heróis disponíveis. Lily tem ficha para consulta. Toque em um retrato para conferir equipamentos e passar achados a aliados próximos. A música pode precisar do primeiro toque para começar.
 
-A Sala da Guarda leva à Galeria dos Canos, onde é possível visitar a Cozinha antes do Pátio. Os canos são uma passagem provisória. O jogo usa marcadores 2D e seis cartas de busca. Os dados, poderes, encontros e regras de movimento foram simplificados. A aventura anterior continua disponível com salvamento independente.
+A Sala da Guarda leva à Galeria dos Canos, onde é possível visitar a Cozinha antes do Pátio. Os canos são uma passagem provisória. O jogo usa miniaturas em 3D e seis cartas de busca. Os dados, poderes, encontros e regras de movimento foram simplificados. A aventura anterior continua disponível com salvamento independente.
+
+## Controles do tabuleiro
+
+Arraste para girar ou inclinar e use dois dedos ou a roda do mouse para ampliar. Com zoom, arraste para deslocar. O olho alterna a vista de cima. A seta circular restaura o enquadramento. A câmera esconde os controles para observar a mesa. Em navegadores sem WebGL 2, a versão leve usa as mesmas cenas pré-renderizadas com ângulo fixo.
+
+Toque numa casa verde para andar ou num alvo vermelho para atacar. Um movimento pode ser desfeito antes de agir, desde que não tenha ativado uma ratoeira. A opção de resumir os combates dos inimigos fica em Som e dados. A partida é salva neste navegador.
 
 # Brasa & Bigodes — Os três faróis
 

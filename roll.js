@@ -14,8 +14,11 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const short=mix.fast
  const duration=reduced?110:short?510:move?1250:1450
+ const resizeDice=()=>{
  const size=many?Math.min(75,Math.floor(innerWidth/(Math.max(a.length,d.length)*1.55+1.5)),Math.floor(innerHeight*.146)):Math.min(128,innerHeight*.25,innerWidth*.28)
  tray.style.setProperty('--size',size+'px')
+ }
+ resizeDice();window.addEventListener('resize',resizeDice)
  tray.className=(many?'many ':'')+(first?'waiting':'')
  const group=(list,cls,caption,threshold)=>'<div class="throwSet"><div class="rollLabel">'+(custom?(cls==='azure'?custom.def:custom.caption):caption)+'</div><div class="diceRow">'+list.map(n=>cube(n,cls,threshold,move,custom?.[cls])).join('')+'</div></div>'
  tray.innerHTML='<div class="throwInner"><small>◆　'+label.toUpperCase()+'　◆</small><h2>'+title+'</h2>'+
@@ -28,7 +31,7 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
  const later=(fn,ms)=>timeouts.push(setTimeout(fn,ms))
  function clear(){timeouts.forEach(clearTimeout);timeouts=[]}
  function done(){
-  clear();tray.hidden=true;tray.innerHTML='';hush(false);tray.onclick=null;document.removeEventListener('keydown',key);resolve()
+  clear();window.removeEventListener('resize',resizeDice);tray.hidden=true;tray.innerHTML='';hush(false);tray.onclick=null;document.removeEventListener('keydown',key);resolve()
  }
  function land(){
   clear();phase='land';anims.forEach(a=>a.finish());tray.classList.add('settled')
@@ -40,6 +43,7 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
    const detail=document.createElement('div')
    detail.className='rollBreakdown'
    detail.textContent=hits+(hits===1?' acerto':' acertos')+' · '+blocks+(blocks===1?' bloqueio':' bloqueios')
+   if(custom?.cheese)detail.textContent+=' · '+custom.cheese+(custom.cheese===1?' queijo':' queijos')
    verdict.before(detail)
   }
  }

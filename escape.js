@@ -1,8 +1,23 @@
-import {toss} from './roll.js'
+import {toss} from './roll.js?v=7'
 import {mix,configure,cue} from './sound.js?v=5'
-import {map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter} from './chapter.js'
+import {map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter} from './chapter.js?v=7'
 const $=id=>document.getElementById(id)
 const icons={
+ focus:'M2 6H7L9 3H15L17 6H22V20H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
+ 
+ bow:'M4 4Q24 0 20 20L4 4ZM4 20L20 4M14 4H20V10M4 16V20H8',
+ speed:'M2 6H12M2 12H9M2 18H6M10 20L19 4L22 8L15 17Z',
+ critical:'M7 13L16 3H21V8L11 17ZM4 11L13 20M3 21L8 16M5 3V8M2.5 5.5H7.5M19 14V20M16 17H22',
+ 
+ hour:'M5 3H19M5 21H19M7 3V7L17 17V21M17 3V7L7 17V21M9 7H15M9 18H15',
+ crown:'M4 17L2 6L8 11L12 4L16 11L22 6L20 17ZM5 20H19',
+ heart:'M12 21L3 12A5.7 5.7 0 0 1 12 5A5.7 5.7 0 0 1 21 12Z',
+ bag:'M4 7H20L21 21H3L4 7ZM8 7V5Q12 -1 16 5V7M4 11H20M11 10H13V13H11Z',
+ 
+ topview:'M2 12Q12 -3 22 12Q12 27 2 12ZM16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12',
+ cheese:'M2 11L15 4Q20 6 22 11H2V21H22V17Q17 15 22 13V11M9 16H10M14 8H15',
+ rat:'M8 8Q2 0 2 9Q2 13 6 12L10 20Q12 22 14 20L18 12Q22 13 22 9Q22 0 16 8Q12 6 8 8ZM9 13L10 14M15 13L14 14',
+ 
  flame:'M12 22C0 20 4 9 7 7Q7 12 10 11Q14 7 12 2C26 11 20 21 12 22ZM12 21Q8 20 12 15Q16 20 12 21Z',
  full:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',
  book:'M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20',
@@ -21,12 +36,12 @@ function soundIcon(){
  $('sound').innerHTML=icon(mix.muted||!mix.music&&!mix.fx?'mute':'sound')
 }
 function settings(){
- modal('Som e dados','<div id="mix"><label>Música <output>'+mix.music+'%</output><input type="range" min="0" max="100" value="'+mix.music+'" id="music"></label><label>Efeitos <output>'+mix.fx+'%</output><input type="range" min="0" max="100" value="'+mix.fx+'" id="fx"></label><label>Silenciar tudo<input id="muted" type="checkbox"></label><label>Rolagem rápida<input id="fast" type="checkbox"></label></div><p>Toque para pular o giro. O resultado fica na tela até você continuar.</p>',[['Pronto',()=>{}]])
+ modal('Som e dados','<div id="mix"><label>Música <output>'+mix.music+'%</output><input type="range" min="0" max="100" value="'+mix.music+'" id="music"></label><label>Efeitos <output>'+mix.fx+'%</output><input type="range" min="0" max="100" value="'+mix.fx+'" id="fx"></label><label>Silenciar tudo<input id="muted" type="checkbox"></label><label>Rolagem rápida<input id="fast" type="checkbox"></label><label>Resumir ataques inimigos<input id="brief" type="checkbox"></label></div><p>Toque para pular o giro. O resultado fica na tela até você continuar.</p>',[['Pronto',()=>{}]])
  for(const k of ['music','fx']){
   $(k).oninput=()=>{configure(k,+$(k).value);$(k).previousElementSibling.value=mix[k]+'%';soundIcon()}
  }
  $('fx').onchange=()=>cue('clack')
- for(const k of ['muted','fast']){
+ for(const k of ['muted','fast','brief']){
   $(k).checked=mix[k];$(k).onchange=()=>{configure(k,$(k).checked);soundIcon()}
  }
 }
@@ -39,7 +54,7 @@ let s,busy=false,mode='walk',timer,zoom=1,tx=0,ty=0
 try{s=JSON.parse(localStorage.getItem(key))}catch{}
 const save=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const actor=()=>s.team.find(h=>h.t===s.order[0])
-const name=h=>roster[h.t][0],bug=()=>s.room===2?'Barata':'Rato guerreiro',enemy=()=>s.room===2?'🪳':'🐀'
+const name=h=>roster[h.t][0],bug=()=>s.room===2?'Barata':'Rato guerreiro',enemy=()=>icon(s.room===2?'shield':'rat')
 const faces=[[606,131],[1317,125],[570,632],[1304,600],[588,1107],[1323,1137]]
 function pic(t){
  let [x,y]=faces[t]
@@ -50,48 +65,88 @@ function card(i){return '<div class="cardPic" style="background-position:'+([0,4
 function flash(msg){
  clearTimeout(timer);$('result').textContent=msg;timer=setTimeout(()=>$('result').textContent='',2700)
 }
+function feedback(u,text,kind=''){
+ const tile=$('board').children[u.p]
+ if(!tile)return
+ const t=tile.getBoundingClientRect(),r=$('field').getBoundingClientRect()
+ const label=document.createElement('div');label.className='hitText '+kind
+ label.textContent=text;label.style.left=Math.min(r.width-54,Math.max(54,t.left+t.width/2-r.left))+'px';label.style.top=Math.max(56,t.top-r.top)+'px'
+ $('float').append(label);setTimeout(()=>label.remove(),1420)
+}
 function modal(title,body,actions=[['Voltar',()=>{}]],top='MICE & MYSTICS',wide=false){
  dialog.className=wide?'wide':''
  dialog.innerHTML='<small>'+top+'</small><h2>'+title+'</h2>'+body+'<div class="answers"></div>'
  actions.forEach(([label,cb],i)=>{
   const b=document.createElement('button');b.textContent=label;b.className=i?'':'cta';b.onclick=()=>{dialog.close();cb()};dialog.lastChild.append(b)
  })
- if(!dialog.open)dialog.showModal()
+ if(!dialog.open)dialog.showModal();dialog.querySelector('.cta')?.focus({preventScroll:true})
  dialog.scrollTop=0
 }
 dialog.oncancel=e=>{if(!s||s.over||s.intro||s.choice)e.preventDefault()}
 function select(ids=[0,1,2,3]){
- modal('Escolha quatro heróis','<p>Fuja da prisão e alcance a árvore no pátio.</p><div id="choose">'+roster.map(([n,c],i)=>'<button class="pick '+(ids.includes(i)?'chosen':'')+'" data-t="'+i+'">'+pic(i)+'<b>'+n+'</b><em>'+(i===5?'Entra depois':c)+'</em><small>'+(i===5?'FICHA':ids.includes(i)?'✓ NO GRUPO':'RESERVA')+'</small></button>').join('')+'</div><p class="fine">Adaptação de fã · Cenários e regras simplificados</p><a href="./farois.html">Jogar Brasa &amp; Bigodes</a>',[['Iniciar fuga',()=>{s=start(ids);run()}],...(s&&!s.over?[['Cancelar',()=>{}]]:[])],'CAPÍTULO 1 · FUGA PARA BARKSBURG',true)
+ const picks=roster.map(([n,c],i)=>{
+  const chosen=ids.includes(i)
+  return '<button class="pick p'+i+(chosen?' chosen':'')+'" aria-pressed="'+chosen+'" data-t="'+i+'" style="--pos:'+(i%2?95:34.15)+'% '+[0,49.8,100][Math.floor(i/2)]+'%"><span class="painting"></span><span class="badge">'+(i===5?icon('book'):chosen?'✓':'+')+'</span><b>'+n+'</b><em>'+c.split(' •')[0]+'</em></button>'
+ }).join('')
+ modal('Mice &amp; Mystics','<p class="subtitle">Fuga para Barksburg</p><div class="ruling"><span>Escolha quatro heróis</span> <b>'+ids.length+' / 4</b></div><div id="choose">'+picks+'</div><p class="fine">Toque para trocar os heróis. A ficha de Lily está disponível para consulta.</p>',[['Iniciar fuga',()=>{s=start(ids);cue('loot');run()}],...(s&&!s.over?[['Cancelar',()=>{}]]:[])],'CAPÍTULO I',true)
+ dialog.insertAdjacentHTML('beforeend','<div class="credits">Adaptação de fã <span>◆</span> <a href="./farois.html">Brasa &amp; Bigodes</a></div>')
  dialog.querySelector('.cta').disabled=ids.length!==4
  dialog.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{
   let i=+b.dataset.t
-  if(i===5)return modal('Lily',sheet(5)+'<p>A arqueira ainda não entrou na história.</p>',[['Voltar',()=>select(ids)]])
+  if(i===5)return modal('Lily',sheet(5)+'<p>Arqueira · '+roster[5][9]+'</p><p>Disponível apenas para consulta neste capítulo.</p>',[['Voltar',()=>select(ids)]])
   if(ids.includes(i))ids=ids.filter(v=>v!==i)
-  else{if(ids.length===4)ids.pop();ids.push(i)}
-  select(ids)
+  else if(ids.length===4){
+   modal('Incluir '+roster[i][0],sheet(i)+'<p>Quem vai ficar na reserva?</p><div class="replace">'+ids.map(t=>'<button data-swap="'+t+'">'+pic(t)+roster[t][0]+'</button>').join('')+'</div>',[['Voltar',()=>select(ids)]],'COMPANHIA')
+   dialog.querySelectorAll('[data-swap]').forEach(el=>el.onclick=()=>{cue('clack');select(ids.map(t=>t===+el.dataset.swap?i:t))})
+   return
+  }else ids.push(i)
+  cue("clack",.35);select(ids)
  })
 }
 function showItem(i,h){
  const actions=[],back=()=>inspect(h)
  if(h.items.includes(i)&&h===actor()&&h.hp){
-  if(i===3&&canUse(i,h.t))actions.push(['Ler pergaminho',()=>{s.float=h.t;h.items=h.items.filter(v=>v!==3);cue('magic');record(s,'Levitação ativa até o próximo turno de '+name(h));update()}])
+  if(i===3&&canUse(i,h.t))actions.push(['Ler pergaminho',()=>{delete s.turn.back;s.float=h.t;h.items=h.items.filter(v=>v!==3);cue('magic');record(s,'Levitação ativa até o próximo turno de '+name(h));update()}])
   if(i<2&&canUse(i,h.t))actions.push([h.weapon===i?'Usar arma inicial':'Equipar',()=>{h.weapon=h.weapon===i?-1:i;update()}])
-  for(const v of live(s))if(v!==h&&canUse(i,v.t)&&routes(s,h.p)[v.p].length<=1)actions.push(['Dar a '+name(v),()=>{h.items=h.items.filter(v=>v!==i);if(h.weapon===i)h.weapon=-1;receive(v,i);update()}])
+  for(const v of live(s))if(v!==h&&canUse(i,v.t)&&routes(s,h.p)[v.p].length<=1)actions.push(['Dar a '+name(v),()=>{delete s.turn.back;h.items=h.items.filter(v=>v!==i);if(h.weapon===i)h.weapon=-1;receive(v,i);update()}])
  }
- modal(deck[i][0],card(i)+'<p>'+deck[i][1]+'</p>',[...actions,['Voltar',back]],'CARTA DE BUSCA')
+ const msg=h!==actor()?'Gerencie este item no turno de '+name(h)+'.':!canUse(i,h.t)?'Leve a carta até um aliado compatível na mesma casa ou em uma casa vizinha.':h.weapon===i||i>3?'Equipado por '+name(h):'Na mochila de '+name(h)
+ modal(deck[i][0],card(i)+'<p>'+deck[i][1]+'</p><p class="status">'+msg+'</p>',[...actions,['Voltar',back]],'CARTA DE BUSCA')
 }
 function inspect(h){
  let t=h.t,[n,c,a,d,l,v,hp,kit,skill,text]=roster[t],e=equipment(h)
- modal(n,sheet(t)+'<p>'+c+' · '+h.hp+'/'+hp+' PV · 🧀 '+h.cheese+'</p><p>Combate '+a+' · Defesa '+d+' · Saber '+l+' · Agilidade '+v+'</p><b>'+skill+'</b><p>'+text+'</p><b>Equipamento inicial</b><p>'+kit+'</p><p>Dados atuais · Ataque '+e.atk+' · Defesa '+e.def+'</p><div id="bag">'+h.items.map(i=>'<button data-card="'+i+'">'+deck[i][0]+(h.weapon===i||i>3&&canUse(i,t)?' ✓':'')+'</button>').join('')+'</div>',[['Voltar',()=>{}]],'FICHA DO HERÓI')
+ const stats=[['sword','Combate',a],['shield','Defesa',d],['book','Saber',l],['speed','Agilidade',v]]
+ const bag=h.items.map(i=>'<button data-card="'+i+'">'+deck[i][0]+(h.weapon===i||i>3&&canUse(i,t)?' ✓':'')+'</button>').join('')
+ const left='<div>'+sheet(t)+'<div class="vitals">'+icon('heart')+h.hp+' / '+hp+icon('cheese')+h.cheese+'</div><div class="stats">'+stats.map(([ic,label,v])=>'<div>'+icon(ic)+'<b>'+v+'</b><span>'+label+'</span></div>').join('')+'</div></div>'
+ const right='<div class="info"><small>'+c+'</small><b>'+skill+'</b><p>'+text+'</p><b>Equipamento inicial</b><p>'+kit+'</p><div class="bonus">'+icon(e.ranged?'bow':'sword')+' Ataque '+e.atk+icon('shield')+' Defesa '+e.def+'</div><b>Mochila</b><div id="bag">'+(bag||'<p>Use Buscar para procurar itens.</p>')+'</div></div>'
+ modal(n,'<div class="profile">'+left+right+'</div>',[['Voltar',()=>{}]],'FICHA DO HERÓI')
+ dialog.classList.add('character')
  dialog.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>showItem(+b.dataset.card,h))
 }
 function help(){
- modal('Como jogar','<div class="list"><p><b>Turno</b> · Toque em uma casa azul para andar uma vez, antes ou depois da ação. O dado soma de 1 a 3 à agilidade. Uma casa comporta até quatro peças. Você pode atacar no mesmo espaço ou ao lado. O cajado e a varinha alcançam até quatro conexões.</p><p><b>Combate</b> · Espadas acertam de perto e arcos à distância. Escudos cancelam acertos. Queijos dos heróis pagam poderes. Os dos inimigos enchem a roda. A estrela de busca aparece em duas faces.</p><p><b>Explorar</b> · Sem inimigos, mande um herói até a marca dourada. No pátio todos devem entrar na árvore. O botão Correr dá outro movimento e gasta a ação.</p><p><b>Tempo</b> · A cada seis queijos inimigos, avance a ampulheta e receba reforços. Sem inimigos, cada rodada acrescenta um queijo à roda. Uma captura avança uma página. Os capturados retornam após limpar a sala. Se todos forem capturados ou a ampulheta atingir o limite, a fuga termina.</p><p><b>Adaptação</b> · Os canos substituem os trechos subterrâneos ausentes. Os encontros, o alcance, os poderes e as faces dos dados são simplificados. Há seis cartas de busca. Toque em um retrato para gerenciar os achados.</p></div>')
+ modal('Como jogar','<div class="list"><p><b>Câmera</b> · '+(scene?.fixed?'Vista leve com ângulo fixo. Use + e − para ajustar a escala e arraste para deslocar.':'Arraste para girar e inclinar. Use dois dedos ou a roda do mouse para ampliar. Com zoom, arraste para deslocar. O olho alterna a vista de cima e a seta circular restaura a câmera.')+'</p><p><b>Turno</b> · Toque em uma casa verde para andar uma vez, antes ou depois da ação. O dado soma de 1 a 3 à agilidade. Uma casa comporta até quatro peças. Você pode atacar no mesmo espaço ou ao lado. O cajado e a varinha alcançam até quatro conexões.</p><p><b>Combate</b> · Espadas acertam de perto e arcos à distância. Escudos cancelam acertos. Queijos dos heróis pagam poderes. Os dos inimigos enchem a roda. A estrela de busca aparece em duas faces.</p><p><b>Explorar</b> · Sem inimigos, mande um herói até a marca dourada. No pátio todos devem entrar na árvore. O botão Correr dá outro movimento e gasta a ação.</p><p><b>Tempo</b> · A cada seis queijos inimigos, avance a ampulheta e receba reforços. Sem inimigos, cada rodada acrescenta um queijo à roda. Uma captura avança uma página. Os capturados retornam após limpar a sala. Se todos forem capturados ou a ampulheta atingir o limite, a fuga termina.</p><p><b>Adaptação</b> · Os canos substituem os trechos subterrâneos ausentes. Os encontros, o alcance, os poderes e as faces dos dados são simplificados. Há seis cartas de busca. Toque em um retrato para gerenciar os achados. A câmera oculta a interface para observar as miniaturas.</p></div>')
 }
 $('book').onclick=help
-$('menu').onclick=()=>modal('Fuga para Barksburg','<p>'+map(s).intro+'</p><a href="./farois.html">Abrir a aventura anterior</a>',[['Continuar',()=>{}],['Regras',help],['Som e dados',settings],['Novo grupo',()=>select()]])
+$('menu').onclick=()=>modal('Fuga para Barksburg','<p>'+map(s).intro+'</p><p class="status">'+(scene?.fixed?'Vista leve':scene?'Tabuleiro 3D':'Vista plana')+' · Rodada '+s.round+(s.maggie?' · Maggie é sua aliada':'')+'</p><a href="./farois.html">Abrir a aventura anterior</a>',[['Continuar',()=>{}],['Regras',help],['Som e dados',settings],['Ver tabuleiro',()=>showBoard(true)],['Novo grupo',()=>select()]])
 $('log').onclick=()=>modal('Diário','<p>Iniciativa · '+s.order.map(i=>i==='foes'?bug():roster[i][0]).join(' → ')+'</p><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
+let scene
+try{scene=(await import('./diorama.js?v=7')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+function showBoard(only){
+ document.body.classList.toggle('showcase',only)
+ $('return').hidden=!only
+ $('board').inert=only
+ if(only)$('return').focus({preventScroll:true})
+ else $('focus').focus({preventScroll:true})
+ requestAnimationFrame(()=>scene?.resize())
+}
+$('focus').onclick=()=>{if(!busy&&!dialog.open)showBoard(true)}
+$('return').onclick=()=>showBoard(false)
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&document.body.classList.contains('showcase'))showBoard(false)
+})
 function fit(){
+ if(scene&&$('field').classList.contains('depth'))return
+ 
  const field=$('field'),size=Math.min(field.clientWidth,field.clientHeight)*.985
  const b=$('board');b.style.width=b.style.height=size+'px'
  const lim=size*(zoom-1)*.53
@@ -99,13 +154,16 @@ function fit(){
  b.style.transform='translate('+tx+'px,'+ty+'px) scale('+zoom+')'
 }
 new ResizeObserver(fit).observe($('field'))
-$('plus').onclick=()=>{zoom=Math.min(2.4,zoom+.25);fit()}
-$('minus').onclick=()=>{zoom=Math.max(1,zoom-.25);fit()}
-$('rotate').onclick=()=>{zoom=1;fit()}
+window.addEventListener('resize',fit)
+$('plus').onclick=()=>{if(scene)return scene.camera(.28);zoom=Math.min(2.4,zoom+.25);fit()}
+$('minus').onclick=()=>{if(scene)return scene.camera(-.28);zoom=Math.max(1,zoom-.25);fit()}
+$('topview').onclick=()=>scene?.camera('top')
+$('topview').hidden=!scene||scene.fixed
+$('rotate').onclick=()=>{if(scene)return scene.camera('home');zoom=1;fit()}
 let drag,slid=false
 $('board').onpointerdown=e=>{slid=false;drag=[e.clientX,e.clientY,tx,ty]}
 $('board').onpointermove=e=>{
- if(!drag||zoom===1)return
+ if(scene||!drag||zoom===1)return
  let x=e.clientX-drag[0],y=e.clientY-drag[1]
  if(Math.abs(x)+Math.abs(y)>6){slid=true;tx=drag[2]+x;ty=drag[3]+y;fit()}
 }
@@ -115,16 +173,25 @@ function exitReady(){
  return !foes(s).length&&(s.room===3?live(s).every(v=>v.p===0):s.room===2||live(s).some(v=>v.p===map(s).goal))
 }
 function update(){save();draw()}
+function clearPath(){$('board').querySelectorAll('.path').forEach(b=>b.classList.remove('path'))}
+function preview(i){
+ clearPath()
+ for(let p of routes(s,actor().p)[i])$('board').children[p].classList.add('path')
+}
 function draw(){
  const m=map(s),h=actor(),turn=s.turn,go=!busy&&turn&&h&&!s.over,paths=h?routes(s,h.p):{},range=h&&equipment(h).ranged?4:1
  $('title').textContent=m.name;$('chapter').textContent='CAPÍTULO 1　·　'+['PRISÃO','PASSAGEM','OPCIONAL','FUGA'][s.room]
- $('mission').textContent=exitReady()?'Toque em '+(s.room===3?'Fugir.':'Explorar.'):foes(s).length?(s.room===2?m.task:'Derrote a patrulha. ')+ ' ('+foes(s).length+')':m.task
- $('round').innerHTML='Ampulheta <strong>'+s.page+' / '+s.limit+'</strong>'
- $('alarm').innerHTML='🧀 <b>'+ '●'.repeat(Math.min(6,s.wheel))+'○'.repeat(Math.max(0,6-s.wheel))+'</b> '+(s.maggie?'★ Maggie':'')
+ let count=foes(s).length
+ $('mission').innerHTML=exitReady()?(s.room===3?'Fuja pela árvore':'Explore a passagem'):count?(s.room===2?'Ajude Maggie':'Derrote a patrulha')+' <b>'+count+'</b>':m.task
+ $('round').innerHTML=icon('hour')+'<span>Ampulheta</span><strong>'+s.page+' / '+s.limit+'</strong>'
+ $('alarm').innerHTML='<div class="wheel" style="--deg:'+Math.min(6,s.wheel)*60+'deg"></div><span>Roda de queijo</span><strong>'+s.wheel+' / 6</strong>'
+ $('alarm').title='Quando a roda enche, chegam reforços.'
+ $('mission').title=m.task
+ $('quest').classList.toggle('ally',s.maggie)
  $('queue').innerHTML='<small>INICIATIVA</small><div>'+s.order.map(i=>i==='foes'?'<span>'+enemy()+'</span>':pic(i)).join('')+'</div>'
- $('party').innerHTML='<small>COMPANHIA</small>'+s.team.map(v=>'<button class="hero '+(h===v?'now':'')+(!v.hp?' down':'')+'" data-h="'+v.t+'">'+pic(v.t)+'<div><strong>'+name(v)+'</strong><em>'+(v.hp?roster[v.t][1].split(' •')[0]:'Capturado')+'</em><div class="hp">'+Array.from({length:roster[v.t][6]},(_,i)=>'<b class="'+(i<v.hp?'live':'')+'"></b>').join('')+'</div></div><span class="spark">🧀 '+v.cheese+'</span></button>').join('')
+ $('party').innerHTML='<small>COMPANHIA</small>'+s.team.map(v=>'<button class="hero p'+v.t+' '+(h===v?'now':'')+(!v.hp?' down':'')+'" data-h="'+v.t+'">'+pic(v.t)+'<div><strong>'+name(v)+'</strong><em>'+(v.hp?roster[v.t][1].split(' •')[0]:'Capturado')+'</em><div class="hp">'+Array.from({length:roster[v.t][6]},(_,i)=>'<b class="'+(i<v.hp?'live':'')+'">'+icon('heart')+'</b>').join('')+'</div></div><span class="spark">'+icon('cheese')+' '+v.cheese+'</span>'+(v.items.length?'<i class="bagDot">'+icon('bag')+'</i>':'')+'</button>').join('')
  for(let b of $('party').querySelectorAll('button'))b.onclick=()=>{if(go)inspect(s.team.find(v=>v.t===+b.dataset.h))}
- for(let k of ['menu','book','log','sound'])$(k).disabled=!go
+ for(let k of ['menu','book','log','sound','focus'])$(k).disabled=!go
  const field=$('board')
  field.style.backgroundImage='url('+m.art+'.webp)'
  field.style.backgroundPosition=(m.q%2*100)+'% '+(m.q>1?100:0)+'%'
@@ -133,20 +200,35 @@ function draw(){
   const attack=go&&!turn.acted&&guards.length&&paths[i].length<=range
   const walk=go&&!turn.moved&&i!==h.p&&paths[i].length<=turn.steps&&occ<4&&mode!=='attack'
   const goal=i===m.goal,trap=s.traps.includes(i)
-  let label=attack?'Atacar':walk?'Mover '+paths[i].length:goal?'Saída':'Casa '+i
+  const front=(!scene||scene.fixed)&&m.pts.some(([a,b],j)=>b>y&&b-y<148&&Math.abs(a-x)<53&&live(s).concat(foes(s)).some(t=>t.p===j))
+  let label=(attack?'Atacar':walk?'Mover '+paths[i].length:goal?'Saída':'Casa '+i)+' '+party.map(name).concat(guards.map(bug)).join(', ')
   let inner=party.map(v=>'<i class="token '+(h===v?'current':'')+'">'+pic(v.t)+'</i>').join('')+guards.map(()=>'<i class="token foe">'+enemy()+'</i>').join('')
-  return '<button aria-label="'+label+'" data-p="'+i+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" class="spot '+(goal?'goal ':'')+(attack?'target ':walk?'available ':'')+(occ>1?'stack ':'')+(occ>2?'crowd ':'')+'">'+(inner||(goal?'✦':trap?'×':walk?paths[i].length:''))+'</button>'
+  return '<button aria-label="'+label+'" data-p="'+i+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" class="spot '+(front?'front ':'')+(occ?'hasPiece ':'')+(party.includes(h)?'activePiece ':'')+(guards.length?'hostile ':'')+(trap?'trap ':'')+(goal?'goal ':'')+(attack?'target ':walk?'available ':'')+(occ>1?'stack ':'')+(occ>2?'crowd ':'')+'">'+'<span class="mark">'+(attack?icon('sword'):goal?'✦':trap?'×':walk?paths[i].length:'')+'</span><span class="fallback">'+inner+'</span>'+'</button>'
  }).join('')
- field.querySelectorAll('.spot').forEach(b=>b.onclick=()=>{if(!slid&&go)tap(+b.dataset.p,b)})
- let dock=$('dock');dock.innerHTML=h?'<div id="actor">'+pic(h.t)+'<div><strong>'+name(h)+'</strong><br>'+(turn?(turn.moved?'Já moveu':turn.steps+' passos'):'')+'</div></div>':''
- $('tip').innerHTML=go?'<strong>'+name(h)+'</strong> · '+(exitReady()?'O grupo já pode avançar.':mode==='attack'?'Toque em um inimigo marcado em vermelho.':!turn.moved?'Ande até '+turn.steps+' casas ou faça uma ação.':!turn.acted?'Escolha uma ação ou encerre.':'Encerre o turno.'):(h?'Turno de '+name(h):'Turno dos inimigos')
+ scene?.sync(s,h)
+ field.querySelectorAll('.spot').forEach(b=>{
+  b.onclick=()=>{if(!slid&&go&&!document.body.classList.contains('showcase'))tap(+b.dataset.p,b)}
+  if(go&&b.classList.contains('available'))b.onpointerenter=e=>{if(e.pointerType==='mouse')preview(+b.dataset.p)}
+  b.onpointerleave=clearPath
+ })
+ let dock=$('dock');dock.innerHTML=h?'<button id="actor" aria-label="Abrir ficha de '+name(h)+'">'+pic(h.t)+'<div><strong>'+name(h)+'</strong><br>'+(turn?(turn.moved?'Movimento usado':turn.steps+' passos'):'')+'</div></button>':''
+ if(h)$('actor').onclick=()=>{if(go)inspect(h)}
+ $('tip').innerHTML=go?'<strong>'+name(h)+'</strong> · '+(exitReady()?'O grupo já pode avançar.':mode==='attack'?'Toque em um inimigo marcado em vermelho.':!turn.moved?(turn.acted?'Ação usada. Você ainda pode andar.':'Toque em uma casa verde para andar até '+turn.steps+' passos.') : !turn.acted?(field.querySelector('.target')?'Toque no inimigo em vermelho para atacar.':'Escolha uma ação ou corra mais uma vez.'):'Turno completo. Toque em Encerrar.'):(h?'Turno de '+name(h):'Turno dos inimigos')
  function button(id,label,ic,disabled,fn){
   let el=document.createElement('button');el.id=id;el.innerHTML=icon(ic)+label;el.disabled=!go||!!disabled;el.className=id==='end'?'next':id===mode&&!disabled?'on':'';el.onclick=fn;dock.append(el)
  }
- button('walk',turn?.moved?'Correr':'Mover','move',turn?.moved&&turn?.acted,()=>{if(turn.moved){turn.acted=true;turn.moved=false}mode='walk';update()})
- button('attack','Atacar','sword',turn?.acted,()=>{if(!field.querySelector('.target'))return flash('Sem alvo. Alcance de '+range+' casa(s).');mode=mode==='attack'?'walk':'attack';draw()})
+ button('walk',turn?.moved?'Correr':'Mover','move',turn?.moved&&turn?.acted,()=>{if(turn.moved){delete turn.back;turn.acted=true;turn.moved=false}mode='walk';update()})
+ button('attack','Atacar','sword',turn?.acted||!foes(s).length,()=>{if(!field.querySelector('.target'))return flash('Nenhum alvo a até '+range+(range===1?' casa.':' casas.'));mode=mode==='attack'?'walk':'attack';draw()})
  button('search','Buscar','search',turn?.acted||h?.searched||!s.deck.length,search)
  button('skill','Poder','star',turn?.acted,power)
+ if(field.querySelector('.target'))$('attack').classList.add('ready')
+ if(go&&turn.back!=null){
+  const back=document.createElement('button')
+  back.id='undo';back.innerHTML=icon('rotate')+' Desfazer'
+  back.onclick=()=>{h.p=turn.back;turn.moved=false;delete turn.back;mode='walk';cue('steps',1);update()}
+  $('tip').append(back)
+ }
+ if(turn?.boost)$('skill').classList.add('on')
  button('end',exitReady()?s.room===3?'Fugir':'Explorar':'Encerrar','next',false,()=>{if(exitReady())advance();else pass()})
 }
 function receive(h,i){
@@ -154,11 +236,11 @@ function receive(h,i){
  h.items.push(i);if(i<2&&canUse(i,h.t))h.weapon=i
 }
 async function search(){
- let h=actor();busy=true;s.turn.acted=true;mode='walk';draw()
+ let h=actor();busy=true;delete s.turn.back;s.turn.acted=true;mode='walk';draw()
  let n=die(),ok=n>=5
- await toss({label:'Busca',title:name(h),a:[n],result:ok?'Carta encontrada':'Nada encontrado',custom:{caption:'ENCONTRE UMA ESTRELA',jade:{good:n=>n>=5,face:n=>n>=5?'★':'·'}}})
+ await toss({label:'Busca',title:name(h),a:[n],result:ok?'Carta encontrada':'Nada encontrado',custom:{caption:'ENCONTRE UMA ESTRELA',jade:{good:n=>n>=5,face:n=>n>=5?icon('star'):'·'}}})
  busy=false
- if(!ok){record(s,name(h)+' não encontrou nada.');update();return}
+ if(!ok){feedback(h,'Nada aqui');record(s,name(h)+' não encontrou nada.');update();return}
  h.searched=true;let i=s.deck.shift();receive(h,i)
  record(s,name(h)+' encontrou '+deck[i][0]);cue('loot');update()
  modal(deck[i][0],card(i)+'<p>'+deck[i][1]+'</p><p>'+(i===2?'Evento resolvido':canUse(i,h.t)?i===3?'Use pela ficha do herói.':'Equipado por '+name(h):'Na mochila. Entregue a um aliado compatível pela ficha.')+'</p>')
@@ -167,13 +249,13 @@ function power(){
  let h=actor(),heal=h.t===3,targets=live(s).filter(v=>v.hp<roster[v.t][6])
  let text=heal?'Gaste 1 queijo para curar um ferimento de um aliado.':'Gaste 1 queijo para lançar dois dados extras no próximo ataque deste turno.'
  let actions=[['Voltar',()=>{}]]
- if(h.cheese&&heal)for(let v of targets)actions.unshift(['Curar '+name(v),()=>{v.hp++;h.cheese--;s.turn.acted=true;cue('heal');update()}])
- if(h.cheese&&!heal&&!s.turn.boost)actions.unshift(['Preparar golpe',()=>{h.cheese--;s.turn.boost=true;cue('magic');update()}])
- modal(heal?'Cura':'Golpe reforçado','<p>'+text+'</p><p>🧀 '+h.cheese+' · '+(heal&&!targets.length?'Grupo saudável':s.turn.boost?'Golpe preparado':'Poder provisório')+'</p>',actions)
+ if(h.cheese&&heal)for(let v of targets)actions.unshift(['Curar '+name(v),()=>{delete s.turn.back;v.hp++;h.cheese--;feedback(v,'+1 PV','safe');s.turn.acted=true;cue('heal');update()}])
+ if(h.cheese&&!heal&&!s.turn.boost)actions.unshift(['Preparar golpe',()=>{h.cheese--;s.turn.boost=true;feedback(h,'+2 dados','safe');cue('magic');update()}])
+ modal(heal?'Cura':'Golpe reforçado','<p>'+text+'</p><p>'+icon('cheese')+' '+h.cheese+' · '+(heal&&!targets.length?'Grupo saudável':s.turn.boost?'Golpe preparado':h.cheese?'Disponível':'Falta queijo')+'</p>',actions)
 }
 function wound(h,n){
  h.hp=Math.max(0,h.hp-n)
- if(!h.hp){s.page++;h.cheese=0;record(s,name(h)+' foi capturado. Avance uma página.')}
+ if(!h.hp){if(s.float===h.t)s.float=null;s.page++;h.cheese=0;record(s,name(h)+' foi capturado. Avance uma página.')}
 }
 function resolve(){
  if(!live(s).length||s.page>=s.limit){s.over='loss';finish();return true}
@@ -192,12 +274,19 @@ function resolve(){
 }
 async function battle(h,f,against){
  let r=rollCombat(s,h,against)
- const a={good:n=>r.bow?n===3||n===6:n>=4,face:n=>n===1?'🧀':r.bow?n===3||n===6?'🏹':'·':n===6?'⚔⁕':n>=4?'⚔':'·'}
- const d={good:n=>n>=5,face:n=>n===1?'🧀':n>=5?'🛡':'·'}
+ const a={good:n=>r.bow?n===3||n===6:n>=4,face:n=>n===1?icon('cheese'):r.bow?n===3||n===6?icon('bow'):'·':n===6?icon('critical'):n>=4?icon('sword'):'·'}
+ const d={good:n=>n>=5,face:n=>n===1?icon('cheese'):n>=5?icon('shield'):'·'}
  const title=against?bug()+' × '+name(h):name(h)+' × '+bug()
- const result=r.damage?'−'+r.damage+' PV':'Sem dano'
- await toss({label:'Combate',title,a:r.a,d:r.d,result,custom:{battle:true,caption:r.bow?'ATAQUE · ARCO':'ATAQUE · ESPADA',def:'DEFESA · ESCUDO',hits:r.hits,blocks:r.blocks,azure:d,ember:a,jade:a}})
+ const result=r.damage?(against?name(h):bug())+' −'+r.damage+' PV':'Sem dano'
+ if(!against||!mix.brief)await toss({label:'Combate',title,a:r.a,d:r.d,result,custom:{battle:true,caption:r.bow?'ATAQUE · ARCO':'ATAQUE · ESPADA',def:'DEFESA · ESCUDO',hits:r.hits,blocks:r.blocks,cheese:r.a.concat(r.d).filter(v=>v===1).length,azure:d,ember:a,jade:a}})
+ cue(r.bow?'arrow':'swing')
+ let src=against?f:h,dst=against?h:f
+ const motion=scene?.strike?.(src,dst,r.bow,r.damage)
+ await wait(mix.fast?110:211)
+ feedback(dst,r.damage?'−'+r.damage+' PV':'Bloqueio',r.damage?'hurt':'safe')
  cue(r.damage?'hit':'block');record(s,title+' · '+result)
+ await motion
+ if(against&&mix.brief)await wait(315)
  if(against){if(r.damage)wound(h,r.damage);return}
  if(!r.damage)return
  f.hp=0
@@ -211,16 +300,18 @@ async function battle(h,f,against){
 async function tap(p,b){
  let h=actor(),v=foes(s).find(v=>v.p===p)
  if(b.classList.contains('target')){
-  busy=true;mode='walk';s.turn.acted=true;draw();await battle(h,v,false)
+  busy=true;mode='walk';delete s.turn.back;s.turn.acted=true;draw();await battle(h,v,false)
  }else if(b.classList.contains('available')){
   busy=true;s.turn.moved=true
-  const path=routes(s,h.p)[p];cue('steps',path.length)
+  s.turn.back=h.p;const path=routes(s,h.p)[p];cue('steps',path.length)
   for(const i of path){h.p=i;draw();await wait(160)}
   if(s.traps.includes(p)&&s.float==null){
-   s.traps=s.traps.filter(i=>i!==p);wound(h,1);flash('Ratoeira · 1 ferimento')
+   delete s.turn.back;s.traps=s.traps.filter(i=>i!==p);wound(h,1);flash('Ratoeira · 1 ferimento')
   }
  }else if(v&&live(s).concat(foes(s)).filter(v=>v.p===p).length>=4)return flash('Casa cheia.')
- else return flash(p===map(s).goal?map(s).task:'Escolha uma casa azul ou um alvo vermelho.')
+ else if(v)return flash(bug()+' · '+(s.turn.acted?'Ação já usada.':'Aproxime-se para atacar.'))
+ else if(live(s).some(t=>t.p===p))return inspect(live(s).find(t=>t.p===p))
+ else return flash(p===map(s).goal?map(s).task:'Escolha uma casa verde ou um alvo vermelho.')
  const captured=!h.hp
  if(resolve())return
  if(captured)return pass()
@@ -262,16 +353,16 @@ function advance(){
  }
  next(s.room===0?1:3)
 }
-function next(n){s.choice=false;enter(s,n);zoom=1;fit();run()}
+function next(n){s.choice=false;enter(s,n);zoom=1;fit();cue('loot');run()}
 function finish(){
  busy=false;update();const win=s.over==='win';cue(win?'win':'loss')
- modal(win?'A salvo na árvore':'Fim da fuga','<p>'+(win?'Os quatro heróis alcançaram o abrigo. '+(s.maggie?'Maggie agora é uma aliada.':''):(live(s).length?'A ampulheta chegou ao limite.':'Todos foram capturados.'))+'</p>',[['Novo grupo',()=>select()]],'CAPÍTULO 1 · '+(win?'VITÓRIA':'DERROTA'))
+ modal(win?'A salvo na árvore':'Fim da fuga','<div class="survivors">'+s.team.map(h=>pic(h.t)).join('')+'</div><p>'+(win?'Os quatro heróis alcançaram o abrigo. '+(s.maggie?'Maggie agora é uma aliada.':''):(live(s).length?'A ampulheta chegou ao limite.':'Todos foram capturados.'))+'</p><p class="status">Página '+s.page+' de '+s.limit+' · '+map(s).name+'</p>',[['Novo grupo',()=>select()]],'CAPÍTULO 1 · '+(win?'VITÓRIA':'DERROTA'))
 }
 async function run(){
  busy=true;mode='walk';save();draw()
  if(s.over)return finish()
  if(s.choice)return advance()
- if(s.intro)return modal(map(s).name,'<p>'+map(s).intro+'</p>',[['Entrar',()=>{s.intro=false;run()}]],'FUGA PARA BARKSBURG')
+ if(s.intro)return modal(map(s).name,'<div class="sceneMap" style="background-image:url(board'+s.room+'.webp)"></div><div class="journey">'+['Guarda','Canos','Cozinha','Pátio'].map((n,i)=>'<span class="'+(s.room===i?'here':'')+'">'+n+'</span>').join('')+'</div><p>'+map(s).intro+'</p>'+(s.room===0?'<p class="guide">'+(scene?.fixed?'Use + e − para ampliar. Toque em um retrato para abrir a mochila.':'Arraste para girar a mesa. Toque no olho para ver de cima.')+'</p>':''),[['Entrar',()=>{s.intro=false;run()}]],'FUGA PARA BARKSBURG')
  if(s.order[0]==='foes'){if(!foes(s).length)return pass();await wait(260);return enemies()}
  let h=actor()
  if(!s.turn){
