@@ -1,6 +1,6 @@
 import * as T from './vendor.js'
 import {group,box,bar,cone,ball,tube,merge,mouse,bug} from './art.js?v=7'
-import {maps} from './chapter.js?v=7'
+import {maps} from './chapter.js?v=10'
 const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x663726,brass=0xba7137,gold=0xf8b548,ivory=0xffe69b
 const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328]
 const loc=(m,i)=>m.pts[i].map(n=>n/96-4)
@@ -138,34 +138,42 @@ function detail(g,k,lamps){
    for(let b=0;b<6;b++)ball(g,j<0?brass:steel,j*3.378,.51-b*.077,-3.71+b*.028,b%2?.038:.075,.069,.049,8)
   }
  }else if(k===1){
-  for(let i=0;i<6;i++){
-   let x=(i-2.5)*1.089
-   bar(g,i%2?iron:brass,[x,.177,-3.9],[x,.83,-3.9],.176)
-   cone(g,steel,x,.794,-3.9,.207,.212,.099)
+  // Masonry culvert, stone banks and foam along the sluice.
+  for(let side of [-1,1]){
+   for(let i=0;i<10;i++){
+    let z=-3.22+i*.714
+    box(g,i%2?0x48514a:0x343b3f,side*1.087,.062,z,.112,.128,.696,.028)
+    if(i%2)ball(g,0x537149,side*1.134,.123,z,.091,.065,.22,7)
+   }
+   box(g,0x433b33,side*1.18,.39,-3.535,.37,.78,.55,.053)
+   lantern(g,side*1.18,.78,-3.535,lamps)
   }
-  // Couple pipe sleeves to the actual turns of the silver channel.
-  const node=j=>{let [x,z]=loc(maps[1],j);return [x,-.119,z]}
-  for(const row of [[0,6,7,8,9],[3,9,14,15,19,22,25,26],[7,13,18,21,23],[24,25]]){
-   for(let b=1;b<row.length;b++){
-    let p=new T.Vector3(...node(row[b-1])),q=new T.Vector3(...node(row[b]))
-    bar(g,0x566673,p.toArray(),q.toArray(),.398)
-    for(let f of [.39,.55]){
-     const mid=p.clone().lerp(q,f),end=p.clone().lerp(q,f+.064)
-     bar(g,iron,mid.toArray(),end.toArray(),.443)
-     ball(g,steel,mid.x,.314,mid.z,.037)
-    }
-    ball(g,0x536574,...p.toArray(),.399)
+  for(let i=0;i<11;i++){
+   const a=(i-5)*.27
+   box(g,stone[i%4],1.2*Math.sin(a),.34+1.13*Math.cos(a),-3.58,.316,.32,.5,.027).rotation.z=-a
+  }
+  for(let i=-3;i<=3;i++)bar(g,iron,[i*.247,.03,-3.69],[i*.247,1.32-.042*i*i,-3.69],.034)
+  for(let j=0;j<34;j++){
+   let x=Math.sin(j*71)*.91,z=Math.sin(j*8.17)*2.94
+   ball(g,j%3?0x87b7ad:0xf7eade,x,.05,z,.017,.012,.058+.064*(j%2),6)
+  }
+ }else if(k===4||k===5){
+  // Cluster rocks only in the black portions of each tunnel.
+  const islands=k===4?[[-2.23,-2.45,1.28],[2.38,-2.43,1.33],[-2.55,2.35,1.22],[2.62,2.22,1.17]]:[[0,-.07,1.08],[-2.94,-2.96,.65],[2.85,-2.93,.7]]
+  for(const [x,z,r] of islands){
+   for(let i=0;i<15;i++){
+    const a=i*2.4,t=Math.sqrt(i/15)*r
+    ball(g,[0x372825,0x271f23,0x503a2c,0x443431][i%4],x+t*Math.cos(a),.05,z+t*Math.sin(a),.48*r,.19+.5*r*(1-t/r),.48*r,6)
    }
   }
-  for(const i of [14,18]){
-   let [x,z]=loc(maps[1],i)
-   for(let j of [-1,1])box(g,0xbf2925,x,.317,z,.52,.042,.115).rotation.y=j*.78
+  for(const [x,z] of (k===4?[[-1.34,-1.56],[1.41,1.5]]:[[-1.1,-.54],[1.1,-.36]])){
+   box(g,oak,x,.27,z,.135,.6,.135)
+   lantern(g,x,.54,z,lamps)
   }
-  for(let i of [0,1]){let x=i?2.13:-1.06
-   bar(g,0xb4582b,[x,.009,-3.52],[x,.009,-.56],.235)
-   for(let z of [-3.03,-1.1])bar(g,brass,[x,.001,z],[x,.001,z+.11],.272)
+  for(let i=0;i<25;i++){
+   const x=(i%2?1:-1)*(2.1+1.31*Math.cos(i*1.1)),z=(i%4<2?1:-1)*3.47
+   ball(g,0x89735b,x,.062,z,.074,.065,.092,6)
   }
-  for(let j=0;j<3;j++)bar(g,iron,[-3.9,.22+j*.169,-3.63],[-3.9,.22+j*.169,3.68],.082)
  }else if(k===2){
   box(g,oak,0,.234,-2.426,7.12,.4,2.056,.061)
   box(g,brass,0,.427,-1.395,7.15,.074,.042)
@@ -209,7 +217,7 @@ function detail(g,k,lamps){
   }
  }
 }
-const high=(k,i)=>k===2&&i<3?.516:k===0&&i===13?.125:k===1&&[0,3,6,7,8,9,13,14,15,18,19,21,22,23,24,25,26].includes(i)?.314:.044
+const high=(k,i)=>k===2&&i<3?.516:k===0&&i===13?.125:.044
 function floor(k,m,refresh){
  const root=new T.Group(),frame=group(root)
  box(frame,ink,0,-.34,0,8.33,.48,8.33,.131)
@@ -234,7 +242,7 @@ function floor(k,m,refresh){
  const slab=new T.Mesh(geom,mat);slab.receiveShadow=true;root.add(slab)
  const img=new Image()
  img.onload=()=>{
-  let w=img.width/2,h=img.height/2
+  let parts=m.art.startsWith("under")?1:2,w=img.width/parts,h=img.height/parts
   ctx.drawImage(img,m.q%2*w,Math.floor(m.q/2)*h,w,h,0,0,768,768)
   const pixels=ctx.getImageData(0,0,768,768).data
   for(let i=0;i<geom.attributes.position.count;i++){
@@ -515,7 +523,7 @@ function illustrated(field,board){
  function sync(s,current){
   const k=s.room,m=maps[k]
   if(plate.dataset.room!==String(k)){
-   plate.style.backgroundImage='url(board'+k+'.webp)';plate.dataset.room=k;camera('home');old.clear();layer.replaceChildren()
+   plate.style.backgroundImage='url(board'+k+'.webp?v=10)';plate.dataset.room=k;camera('home');old.clear();layer.replaceChildren()
   }
   state=s
   const units=s.team.concat(s.foes).filter(u=>u.hp)

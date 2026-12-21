@@ -4,7 +4,11 @@
 
 Protótipo de fã em português, com fichas, cartas e tabuleiros fornecidos pelo jogador. Escolha quatro dos cinco heróis disponíveis. Lily tem ficha para consulta. Toque em um retrato para conferir equipamentos e passar achados a aliados próximos. A música pode precisar do primeiro toque para começar.
 
-A Sala da Guarda leva à Galeria dos Canos, onde é possível visitar a Cozinha antes do Pátio. Os canos são uma passagem provisória. O jogo usa miniaturas em 3D e seis cartas de busca. Os poderes, encontros e regras de movimento foram simplificados. A aventura anterior continua disponível com salvamento independente.
+A grade da Sala da Guarda leva ao Esgoto. Atravesse o canal até a margem esquerda e siga pelos Túneis da Cozinha. O alçapão leva à Cozinha e permite voltar aos túneis. A saída norte leva à Entrada do Túnel e depois ao Pátio. Partidas antigas na Galeria dos Canos retomam a travessia no Esgoto.
+
+A trilha mostra a ordem da rodada da esquerda para a direita no celular em pé e de cima para baixo em telas largas. O dourado marca a vez atual e o verde indica a próxima. A marca de verificação identifica quem já agiu. Toque no grupo inimigo para consultar a ordem completa.
+
+O jogo usa miniaturas em 3D e seis cartas de busca. Os poderes, encontros e regras de movimento foram simplificados. A aventura anterior continua disponível com salvamento independente.
 
 ## Livro de campanha
 

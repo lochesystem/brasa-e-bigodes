@@ -1,0 +1,84 @@
+#party{gap:clamp(6px,1.05dvh,13px)}
+#party .hero{position:relative;min-width:0;overflow:visible;transition:background .25s,opacity .25s}
+#party .hero .portrait,#party .creature9{width:clamp(37px,6.2dvh,59px);height:auto;aspect-ratio:1;border-radius:50%;flex:none}
+#party .creature9{background-size:300% 420%;border:1px solid #ef8051}
+#party .host10{background:linear-gradient(110deg,#431b13,#211215);border-color:#ac5d44}
+#party .hero strong{font-size:clamp(13px,1.03vw,17px)}
+#party .hero .spark{font-size:11px;right:5px;top:4px}
+#party .hero.upcoming{border-color:#7abca4;background:linear-gradient(105deg,#243f38,#18241f)}
+#party .hero.played{filter:saturate(.48);opacity:.74}
+#party .hero .rank10{position:absolute;display:grid;place-items:center;top:-4px;left:-7px;font:12px Body;border:1px solid #bd8f56;background:#241814;color:#ffe5b2;border-radius:50%;width:20px;height:20px}
+#party .now .rank10{color:#431e0f;background:#ffd387}
+#party .flag10{position:absolute;right:4px;bottom:3px;font:11px Body;color:#d6c8b8}
+#party .now .flag10{color:#ffe499}
+#party .upcoming .flag10{color:#a2f4d8}
+#party .bagDot{left:28px;bottom:-5px;right:auto}
+#party .count10{font:13px Body;color:#ffd093}
+#party .hero.now:after{display:none}
+#party .hero .hp{gap:1px}
+#party .hero .hp b{width:10px}
+#party .hero.now{border-color:#ffcc75;box-shadow:0 0 13px #ff99372e,inset 0 0 0 1px #c48242}
+#popup .initiative9 .current10{color:#ffcf76}
+#popup .initiative9>div:first-child:not(.current10){color:inherit}
+.under10{height:clamp(146px,32dvh,310px);display:flex;justify-content:center;align-items:center;overflow:hidden;margin:5px 0}
+.under10 img,#popup .roomPrint .under10 img{height:120%;width:100%;object-fit:contain;max-height:none;filter:drop-shadow(0 5px 6px #080409)}
+#popup .journey{gap:3px;flex-wrap:wrap}
+#popup .journey span{padding:3px;font-size:11px}
+#popup .journey .here{background:#6a3628}
+#popup .stops button{padding-block:7px}
+#popup .stops strong{font-size:14px}
+#popup:has(>.under10) .answers{margin-top:8px}
+#popup:has(>.under10) h2{margin:4px 0}
+#popup:has(>.under10) p{margin:8px 0}
+@media(orientation:portrait){
+ #party{display:grid;grid-template-columns:repeat(var(--slots),minmax(0,1fr));gap:5px;bottom:4px}
+ #party .hero{padding:4px 0 14px;min-height:82px;gap:0}
+ #party .hero .portrait,#party .hero .creature9{width:min(8.4vw,40px)}
+ #party .hero strong{font:clamp(10px,2.72vw,15px) Title;display:block;white-space:nowrap;letter-spacing:-.25px}
+ #party .hero .spark{top:0;right:0;font-size:9px;padding:1px;gap:0}
+ #party .hero .spark svg{width:10px}
+ #party .hero .rank10{left:-2px;top:-4px;width:17px;height:17px;font-size:10px}
+ #party .hero .flag10{width:100%;right:0;bottom:1px;text-align:center;font:clamp(10px,2.68vw,13px) Body}
+ #party .hero .hp{margin-top:1px;min-height:11px}
+ #party .hero .count10{font-size:10px}
+ #party .hero .bagDot{left:-3px;bottom:15px}
+ #party .hero .bagDot:before{width:15px}
+ body:not(.showcase) #camera{bottom:104px}
+ #popup .stops strong{font-size:clamp(10px,2.85vw,15px)}
+ #popup .stops button{padding:6px 3px;gap:2px}
+ #popup .roomPrint .under10{height:min(25dvh,250px)}
+ #popup .campaign .folio{margin-block:12px}
+ #popup .journey span{font-size:10px;padding-inline:1px}
+ #mission{font-size:clamp(11px,3vw,15px)}
+}
+@media(orientation:portrait) and (max-height:740px){
+ #party .hero{min-height:74px;padding-top:2px}
+ #party .hero .portrait,#party .hero .creature9{width:28px}
+ body:not(.showcase) #camera{bottom:88px}
+ #field{inset:41px 0 119px}
+}
+@media(orientation:landscape) and (max-width:1150px){
+ #party .hero strong{font-size:12px}
+ #party .hero{gap:6px}
+ #party .hero .portrait,#party .hero .creature9{width:34px}
+ #party .flag10{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #party{gap:5px;top:48%;transform:translateY(-50%);width:clamp(120px,19vw,180px)}
+ #party .hero{min-height:0;height:clamp(33px,11.6dvh,53px);gap:4px;padding:3px}
+ #party .hero .portrait,#party .hero .creature9{width:clamp(24px,8dvh,38px)}
+ #party .hero .rank10{width:15px;height:15px;font-size:9px;left:-6px}
+ #party .hero strong{font-size:11px}
+ #party .hero .hp b{width:8px;height:8px}
+ #party .hero .flag10{font-size:9px;bottom:1px}
+ #party .hero .spark{font-size:9px;top:0}
+ #party .hero .count10{font-size:10px}
+ #popup:has(>.under10){width:min(92vw,720px);padding:16px}
+ #popup>.under10{float:left;width:40%;height:54dvh}
+ #popup .stops{gap:3px}
+ #popup .stops button{padding-block:3px;gap:0 3px}
+ #popup .stops button strong{font-size:11px}
+ #popup .stops button small{font-size:10px}
+ #popup .stops button span{height:21px;width:21px;font-size:10px}
+ #popup .campaign .folio{padding-block:9px}
+}
