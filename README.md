@@ -6,11 +6,15 @@ Protótipo de fã em português, com fichas, cartas e tabuleiros fornecidos pelo
 
 A Sala da Guarda leva à Galeria dos Canos, onde é possível visitar a Cozinha antes do Pátio. Os canos são uma passagem provisória. O jogo usa miniaturas em 3D e seis cartas de busca. Os dados, poderes, encontros e regras de movimento foram simplificados. A aventura anterior continua disponível com salvamento independente.
 
+## Livro de campanha
+
+A capa oferece acesso à partida salva e ao roteiro do primeiro capítulo. As prévias mostram os locais, inclusive o desvio opcional, sem avançar a partida. O Compêndio reúne os dez materiais por função. A garra, o rato de elite e o encantamento são referências para encontros futuros. O retrato de Nez usa a região ilustrada da textura fornecida. Os demais símbolos foram reinterpretados em SVG.
+
 ## Controles do tabuleiro
 
 Arraste para girar ou inclinar e use dois dedos ou a roda do mouse para ampliar. Com zoom, arraste para deslocar. O olho alterna a vista de cima. A seta circular restaura o enquadramento. A câmera esconde os controles para observar a mesa. Em navegadores sem WebGL 2, a versão leve usa as mesmas cenas pré-renderizadas com ângulo fixo.
 
-Toque numa casa verde para andar ou num alvo vermelho para atacar. Um movimento pode ser desfeito antes de agir, desde que não tenha ativado uma ratoeira. A opção de resumir os combates dos inimigos fica em Som e dados. A partida é salva neste navegador.
+Passe o cursor ou segure um ponto dourado por meio segundo para consultar o caminho e seu custo. Toque rapidamente no ponto para andar ou num alvo vermelho para atacar. Um movimento pode ser desfeito antes de agir, desde que não tenha ativado uma ratoeira. A opção de resumir os combates dos inimigos fica em Ajustes. A partida é salva neste navegador.
 
 # Brasa & Bigodes — Os três faróis
 

@@ -1,0 +1,135 @@
+/* The story opens on the cover. The play surface retains its own coordinates. */
+#popup.bookPage{border:none;border-radius:0;max-width:none;max-height:none;width:100vw;height:100dvh;box-shadow:none;margin:0;padding:0;background:#07121d url(cover.webp) 68% 50%/cover no-repeat;overflow:auto;isolation:isolate}
+#popup.bookPage[open]{display:grid;place-items:center}
+#popup.bookPage:before{content:'';position:fixed;inset:0;background:linear-gradient(90deg,#040f1c73,transparent 70%),linear-gradient(0deg,#030911ad,transparent 24%);pointer-events:none;z-index:-1}
+#popup.bookPage:after{content:'';position:fixed;inset:12px;box-shadow:0 0 0 1px #dfb97e61,0 0 0 4px #080d172e;pointer-events:none}
+#popup.cover{justify-items:start}
+.coverBody{width:min(44vw,680px);margin:35px 0 54px 3vw;animation:arrive .5s ease both}
+@keyframes arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.royal,.tagline,.twins,.chapterActions,.gloss button,.detail,.homeLinks .leaf{display:flex;align-items:center;justify-content:center}
+.royal{gap:14px}
+.royal:before,.royal:after{content:'';height:1px;width:22%;background:linear-gradient(90deg,transparent,#e3b66e)}
+.royal:after{transform:rotate(180deg)}
+.royal svg{width:clamp(46px,7.5vh,88px);height:auto;filter:drop-shadow(0 4px 10px #201013)}
+#popup.cover h2,#popup .folio h2{font:clamp(35px,4.45vw,79px)/1.1 Title;letter-spacing:-.035em;background:linear-gradient(#fff6da 20%,#ffd48d 60%,#c88140);background-clip:text;color:transparent;filter:drop-shadow(0 3px 3px #060917);text-shadow:none;margin:14px auto 0}
+.cover h2 i{font-style:normal;font-size:.72em}
+#popup.cover .tagline{font:clamp(15px,1.56vw,24px) Title;color:#f5dec0;letter-spacing:.07em;margin:9px 0 0;text-shadow:0 1px 4px #000}
+.homeLinks{display:grid;gap:11px;width:min(75%,367px);margin:clamp(20px,7vh,74px) auto 0}
+#popup .homeLinks button,#popup .folio button{margin:0;border-radius:6px}
+#popup .homeLinks button{background:linear-gradient(115deg,#182635ed,#071421da);border-color:#dcaf6a80;color:#ffe5b3}
+#popup .homeLinks .leaf{justify-content:start;padding:14px 19px;text-align:left;font:20px Title;gap:17px;box-shadow:inset 0 0 0 3px #0002,0 5px 18px #0005}
+#popup .homeLinks .leaf svg:last-child{margin-left:auto;width:17px}
+.homeLinks .leaf svg:first-child{width:27px;height:27px}
+.homeLinks small{font:13px Body;letter-spacing:0;color:inherit;opacity:.87;margin-top:3px}
+#popup .bookPage button:focus-visible,#popup.bookPage button:focus-visible{outline:2px solid #fff4be;outline-offset:2px}
+#popup .homeLinks .primary,#popup .folio .primary{background:linear-gradient(120deg,#dfa34f,#ffe4a1 43%,#ecb368);color:#372018;border:1px solid #ffe9bd;box-shadow:inset 0 0 0 3px #9754263d,0 4px 16px #11080c80}
+.twins{gap:10px}
+.twins button{flex:1;padding:12px 4px;font:14px Body;white-space:nowrap}
+.twins svg{width:17px;height:17px}
+.bottomNote{position:absolute;bottom:23px;left:3vw;width:min(44vw,680px);font-size:12px;color:#c3bba7}
+#popup.bookPage:not(.cover):before{background:#040e1cbb;backdrop-filter:blur(6px)}
+.folio{position:relative;width:min(90vw,850px);margin:23px auto;padding:35px 40px;background:radial-gradient(ellipse at 45% 0,#2a4146,#101d2a 68%,#0c1421);border:1px solid #c99e62;border-radius:12px;box-shadow:inset 0 0 0 5px #07121c,inset 0 0 0 6px #c9a45d66,0 12px 50px #0006;animation:arrive .3s ease both}
+#popup .folio h2{font-size:clamp(24px,3vw,41px);margin-top:7px}
+#popup .goBack{position:absolute;left:22px;top:20px;padding:9px 12px;background:none;box-shadow:none;color:#ffda94;font-size:14px}
+.spread{display:grid;grid-template-columns:40% 1fr;align-items:center;gap:5%;margin:23px 0 25px}
+.stops{display:grid;gap:8px}
+.stops button{display:grid;text-align:left;grid-template-columns:39px 1fr;gap:4px 10px;justify-items:start;padding:11px 14px;background:#0b162299}
+.stops button span{width:36px;height:36px;display:grid;place-items:center;grid-row:span 2;font:15px Title;background:#111927;color:#ffdea8;border-radius:50%;border:1px solid #b5894f}
+.stops strong{font:16px Title}
+.stops small{font:12px Body;color:#d8c9bd;letter-spacing:.03em}
+#popup .folio [aria-pressed=true]{border:1px solid #ffd593;background:linear-gradient(110deg,#754534,#42252b);box-shadow:inset 0 0 0 3px #c398642e}
+.roomPrint img{display:block;max-width:100%;height:min(30vh,290px);object-fit:contain;margin:auto;filter:drop-shadow(0 10px 8px #0007)}
+#popup .roomPrint p{margin:10px auto 0;line-height:1.45;font-size:15px;min-height:4.4em}
+.chapterActions{gap:9px}
+#popup .folio .primary{font:16px Title;padding:13px 25px}
+.gloss{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:24px 0}
+.gloss button{flex-direction:column;font-size:13px;padding:10px 3px;gap:5px}
+.gloss .badgeArt,.gloss .portrait{width:48px;height:48px}
+.detail{gap:18px;justify-content:start;text-align:left;min-height:116px;background:#07111d8c;padding:14px 20px;border-block:1px solid #d6ae6040;margin:0 0 22px}
+.detail .badgeArt,.detail .portrait{width:75px;height:75px}
+.detail h3{font:21px Title;margin:3px 0}
+#popup .detail p{margin:0;font-size:14px}
+.portrait.p2{background:url(nez.webp) 1% 99%/203% auto!important}
+.powerSeal svg{width:74px;height:74px;margin-top:10px}
+#queue .badgeArt{width:96%;height:96%}
+#queue span:has(.badgeArt){border:none;background:none}
+.statusStun{position:absolute;left:0;bottom:-3px}
+.statusStun svg{width:25px;height:25px}
+#quest #round svg{width:24px;height:24px}
+#quest #round strong,#quest #alarm strong{letter-spacing:.04em}
+#popup.wide h2{font-size:clamp(20px,3.25vw,42px);margin-bottom:10px}
+/* Reachability is deliberately quiet. Hit areas remain full size. */
+body:not(.numbers) #board .spot.available:not(.goal,.trap),body:not(.numbers) #board .spot.available:not(.goal,.trap):before{box-shadow:none;background:none;border:0}
+body:not(.numbers) #board .spot.available:not(.goal,.trap) .mark{display:block;position:absolute;inset:auto;top:auto;width:clamp(6px,calc(var(--unit,60px)*.105),11px);height:auto;aspect-ratio:1;font-size:0;color:transparent;border:1px solid #fff2c5;border-radius:50%;background:#edcb82cc;box-shadow:0 0 0 1.5px #22111ab8,0 1px 4px #100811aa;opacity:.88}
+body:not(.numbers) #board .spot.available.front .mark{top:8%}
+body:not(.numbers) #board .spot.available.hasPiece .mark{top:74%}
+body:not(.numbers) #board .spot.available.path:not(.goal,.trap) .mark{background:#fff3b1;opacity:1;box-shadow:0 0 0 2px #855733,0 0 10px #ffe493}
+body:not(.numbers) #board .spot.available.dest:not(.goal,.trap) .mark{display:grid;place-items:center;inset:auto;min-width:24px;width:calc(var(--unit)*.46);font:700 clamp(12px,calc(var(--unit)*.21),19px) Body;color:#fff5d2;text-shadow:none;background:#2a1c17;border:1px solid #ffdc88}
+body:not(.numbers) #board .spot.trap .mark{display:grid;place-items:center;background:#612329;color:#ffdda6;border:1px solid #ee9767;border-radius:50%;width:1.4em;aspect-ratio:1}
+#board .spot.trap.hasPiece .mark{bottom:-4%}
+@media(orientation:portrait){
+ #popup.cover{background:#06111e;align-items:end;justify-items:center}
+ #popup.cover:before{background:linear-gradient(0deg,#06111e 0 34%,transparent 64%),url(cover.webp) 84% 0/auto 61% no-repeat}
+ .coverBody{margin:0 0 max(60px,8dvh);width:93vw}
+ .royal svg{width:47px}
+ #popup.cover h2{font-size:clamp(32px,9.45vw,63px);margin-top:7px}
+ #popup.cover .tagline{font-size:clamp(14px,4vw,23px);margin-top:4px}
+ .homeLinks{width:min(83vw,408px);margin-top:clamp(18px,4vh,46px)}
+ .bottomNote{left:0;width:100%;bottom:24px}
+ .folio{padding:54px 16px 21px;width:94vw}
+ .folio>small{font-size:9px;letter-spacing:1.4px}
+ #popup .goBack{top:12px;left:12px;border:0}
+ .spread{grid-template-columns:1fr;gap:4px;margin:16px 0}
+ .stops{grid-template-columns:repeat(2,1fr);gap:6px}
+ .stops button{grid-template-columns:24px 1fr;padding:8px 4px;gap:3px 4px}
+ .stops button span{width:23px;height:23px;font-size:11px}
+ .stops button strong{font-size:clamp(10px,2.9vw,15px)}
+ .stops small{font-size:10px}
+ .roomPrint img{height:clamp(100px,24vh,280px)}
+ #popup .roomPrint p{font-size:14px;margin-top:2px}
+ #popup .folio .primary,.chapterActions button{padding:11px 12px;font-size:13px}
+ .gloss{grid-template-columns:repeat(3,1fr);gap:5px;margin:15px 0}
+ .gloss button{padding:6px 1px;font-size:11px}
+ .gloss .portrait,.gloss .badgeArt{width:34px;height:34px}
+ .detail{gap:8px;margin-bottom:10px;padding:10px;min-height:114px}
+ .detail .portrait,.detail .badgeArt{width:50px;height:50px}
+ .detail h3{font-size:16px}
+ #popup .detail p{font-size:12px}
+ #quest #round svg{width:18px;height:18px}
+ #popup .homeLinks .leaf{font-size:18px;padding:12px 14px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ .coverBody{width:43vw;margin:16px 0 36px 3vw}
+ #popup.cover h2{font-size:4.15vw;margin-top:3px}
+ #popup.cover .tagline{font-size:13px;margin-top:1px}
+ .homeLinks{width:min(95%,290px);margin-top:14px;gap:6px}
+ #popup .homeLinks .leaf{padding:7px 14px;font-size:16px;gap:9px}
+ .homeLinks small{font-size:11px;margin-top:1px}
+ .homeLinks .twins button{font-size:12px;padding:7px 1px}
+ .bottomNote{font-size:10px;bottom:15px}
+ .royal svg{width:32px}
+ #popup.bookPage:after{inset:7px}
+ .folio{margin:8px auto;padding:14px 22px;width:min(95vw,760px)}
+ #popup .goBack{top:12px;left:12px;font-size:12px;padding:6px 10px}
+ .folio>small{font-size:8px}
+ .spread{margin:7px 0;grid-template-columns:36% 1fr}
+ .stops{gap:5px}
+ .stops button{padding:6px 9px;gap:1px 6px;grid-template-columns:26px 1fr}
+ .stops button span{width:25px;height:25px;font-size:11px}
+ .stops strong{font-size:12px}.stops small{font-size:10px}
+ .roomPrint img{height:31vh}
+ #popup .roomPrint p{font-size:12px;margin-top:1px;min-height:0}
+ #popup .folio .primary,.chapterActions button{font-size:13px;padding:8px 14px}
+ .gloss{margin:7px 0}
+ .gloss button{padding:4px 2px;font-size:11px;gap:1px}
+ .gloss .portrait,.gloss .badgeArt{width:29px;height:29px}
+ .detail{margin-bottom:7px;padding:5px 9px;min-height:66px}
+ .detail .portrait,.detail .badgeArt{width:44px;height:44px}
+ .detail h3{font-size:14px;margin:1px 0}
+ #popup .detail p{font-size:11px}
+ #popup.wide h2{font-size:19px;margin-top:0}
+}
+#popup.bookPage.cover[open]{justify-items:start}
+@media(orientation:portrait){#popup.bookPage.cover[open]{align-items:end;justify-items:center}}
+#board .spot{-webkit-touch-callout:none;user-select:none}
+body.numbers #board .spot.available.front:not(.hasPiece,.goal,.trap) .mark{font:700 clamp(12px,calc(var(--unit)*.21),19px) Body;width:calc(var(--unit)*.43);background:#0d3030ed}
