@@ -1,6 +1,14 @@
+# Fuga para Barksburg
+
+[Iniciar a fuga](https://lochesystem.github.io/brasa-e-bigodes/)
+
+Protótipo de fã em português, com fichas, cartas e tabuleiros fornecidos pelo jogador. Escolha quatro dos cinco heróis disponíveis. Lily tem ficha para consulta. Toque em um retrato para conferir equipamentos e passar achados a aliados próximos. A música pode precisar do primeiro toque para começar.
+
+A Sala da Guarda leva à Galeria dos Canos, onde é possível visitar a Cozinha antes do Pátio. Os canos são uma passagem provisória. O jogo usa marcadores 2D e seis cartas de busca. Os dados, poderes, encontros e regras de movimento foram simplificados. A aventura anterior continua disponível com salvamento independente.
+
 # Brasa & Bigodes — Os três faróis
 
-[Abrir o jogo](https://lochesystem.github.io/brasa-e-bigodes/)
+[Abrir o jogo](https://lochesystem.github.io/brasa-e-bigodes/farois.html)
 
 Uma aventura tática original para navegador em português. Conduza quatro camundongos por três dioramas e acenda os faróis do vale. Jogo local por turnos, com salvamento automático no navegador. Não é adaptação oficial de outro jogo.
 
