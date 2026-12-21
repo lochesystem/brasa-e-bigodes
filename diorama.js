@@ -4,6 +4,19 @@ import {maps} from './chapter.js?v=10'
 const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x663726,brass=0xba7137,gold=0xf8b548,ivory=0xffe69b
 const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328]
 const loc=(m,i)=>m.pts[i].map(n=>n/96-4)
+// Shared by the WebGL and illustrated boards. Occupancy only changes position.
+const pawnSize=t=>t===5?.70:t===6?.62:.85
+const formation=[
+ [],[[0,0]],
+ [[-.36,-.04],[.36,.04]],
+ [[0,-.38],[-.36,.29],[.36,.29]],
+ [[-.36,-.36],[.36,-.36],[-.36,.36],[.36,.36]]
+]
+function seat(m,units,u){
+ const [x,z]=loc(m,u.p),same=units.filter(v=>v.p===u.p)
+ const [dx,dz]=formation[same.length]?.[same.indexOf(u)]??[0,0]
+ return [x+dx,z+dz]
+}
 function pawn(i){
  const root=new T.Group(),base=group(root),body=group(root)
  cone(base,ink,0,.05,0,.4,.42,.1,32)
@@ -419,7 +432,6 @@ export function diorama(field,board){
    let i=0
    for(let a of actors.children){
     const body=a.children[0].children[1],v=Math.sin(t*2.89+i++*1.768)
-    body.scale.y=1+v*.017
     body.rotation.y=v*.037
     body.position.y=.059+.006*v
    }
@@ -479,10 +491,9 @@ export function diorama(field,board){
   }
   const units=s.team.concat(s.foes).filter(a=>a.hp)
   for(const u of units){
-   const t=u.t??(room===2?6:5),i=u.p,[x,z]=loc(m,i),same=units.filter(a=>a.p===i),count=same.length,id=same.indexOf(u)
+   const t=u.t??(room===2?6:5),i=u.p,[x,z]=seat(m,units,u)
    const dest=new T.Vector3(x,high(room,i),z)
-   if(count>1){dest.x+=id%2?.278:-.278;if(count>2)dest.z+=id>1?.241:-.241}
-   const model=(templates[t]??=pawn(t)).clone(),size=count>2?.53:count===2?.654:t===5?.926:1.04
+   const model=(templates[t]??=pawn(t)).clone(),size=pawnSize(t)
    let a=group(actors);a.add(model);a.scale.setScalar(size)
    if(u===current||board.children[i]?.classList.contains('target')){
     const ring=new T.Mesh(ringGeo,rings[u===current?0:1]);ring.position.y=.045;a.add(ring)
@@ -556,7 +567,7 @@ function illustrated(field,board){
  function sync(s,current){
   const k=s.room,m=maps[k]
   if(plate.dataset.room!==String(k)){
-   plate.style.backgroundImage='url(board'+k+'.webp?v=10)';plate.dataset.room=k;camera('home');old.clear();layer.replaceChildren()
+   plate.style.backgroundImage='url(board'+k+'.webp?v=12)';plate.dataset.room=k;camera('home');old.clear();layer.replaceChildren()
   }
   state=s
   marks.replaceChildren()
@@ -569,11 +580,10 @@ function illustrated(field,board){
   const units=s.team.concat(s.foes).filter(u=>u.hp)
   const next=new Map()
   for(const u of units){
-   let [a,b]=loc(m,u.p),same=units.filter(q=>q.p===u.p),j=same.indexOf(u),n=same.length
-   if(n>1){a+=j%2?.278:-.278;if(n>2)b+=j>1?.241:-.241}
+   const [a,b]=seat(m,units,u)
    let [px,py]=project(a,high(k,u.p),b)
    let el=old.get(u)||document.createElement('i'),t=u.t??(k===2?6:5)
-   el.style.width=scale*164*(n>2?.53:n===2?.65:t===5?.926:1.04)+'%'
+   el.style.width=scale*164*pawnSize(t)+'%'
    el.style.backgroundPosition=(t*100/6)+'% 0';el.style.left=px+'%';el.style.top=py+'%';el.style.zIndex=Math.round(py*20)
    if(!old.has(u))layer.append(el)
    next.set(u,el)
