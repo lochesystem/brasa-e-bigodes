@@ -1,5 +1,5 @@
-import {toss} from './dice.js'
-import {mix,configure,cue} from './sound.js'
+import {toss} from './dice.js?v=5'
+import {mix,configure,cue} from './sound.js?v=5'
 import {room,active,start,paths,targets,types,heroes,alive,bad,walk,cast,strike,finish,plan,note,dist} from './rules.js'
 import {stage} from './art.js?v=3'
 const $=id=>document.getElementById(id)
@@ -63,7 +63,7 @@ function soundIcon(){
  $('sound').innerHTML=icon(mix.muted||!mix.music&&!mix.fx?'mute':'sound')
 }
 function settings(){
- modal('Som e dados','<div id="mix"><label>Música <output>'+mix.music+'%</output><input type="range" min="0" max="100" value="'+mix.music+'" id="music"></label><label>Efeitos <output>'+mix.fx+'%</output><input type="range" min="0" max="100" value="'+mix.fx+'" id="fx"></label><label>Silenciar tudo<input id="muted" type="checkbox"></label><label>Rolagem rápida<input id="fast" type="checkbox"></label></div><p>Toque nos dados para acelerar a rolagem.</p>',[['Pronto',()=>{}]])
+ modal('Som e dados','<div id="mix"><label>Música <output>'+mix.music+'%</output><input type="range" min="0" max="100" value="'+mix.music+'" id="music"></label><label>Efeitos <output>'+mix.fx+'%</output><input type="range" min="0" max="100" value="'+mix.fx+'" id="fx"></label><label>Silenciar tudo<input id="muted" type="checkbox"></label><label>Rolagem rápida<input id="fast" type="checkbox"></label></div><p>Toque para pular o giro. O resultado fica na tela até você continuar.</p>',[['Pronto',()=>{}]])
  for(const k of ['music','fx']){
   $(k).oninput=()=>{configure(k,+$(k).value);$(k).previousElementSibling.value=mix[k]+'%';soundIcon()}
  }

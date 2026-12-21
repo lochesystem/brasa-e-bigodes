@@ -1,4 +1,4 @@
-import {cue,hush,mix} from './sound.js'
+import {cue,hush,mix} from './sound.js?v=5'
 const tray=document.createElement('div')
 tray.id='tray';tray.hidden=true;tray.setAttribute('role','dialog');tray.setAttribute('aria-label','Rolagem de dados')
 document.body.append(tray)
@@ -12,8 +12,8 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
  return new Promise(resolve=>{
  const battle=!move&&label!=='Busca',many=a.length+d.length>1
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- const short=mix.fast||enemy||move&&!first
- const duration=reduced?110:mix.fast?330:short?620:1160
+ const short=mix.fast
+ const duration=reduced?110:short?510:move?1250:1450
  const size=many?Math.min(75,Math.floor(innerWidth/(Math.max(a.length,d.length)*1.55+1.5)),Math.floor(innerHeight*.146)):Math.min(128,innerHeight*.25,innerWidth*.28)
  tray.style.setProperty('--size',size+'px')
  tray.className=(many?'many ':'')+(first?'waiting':'')
@@ -24,7 +24,7 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
  '<div class="verdict" aria-live="polite"></div><button class="rollButton">'+(first?'Rolar dado':'Pular')+'</button></div>'
  tray.hidden=false
  const cubes=[...tray.querySelectorAll('.tumble')],btn=tray.querySelector('button'),verdict=tray.querySelector('.verdict')
- let phase='wait',timeouts=[],anims=[]
+ let phase='wait',timeouts=[],anims=[],landedAt=0
  const later=(fn,ms)=>timeouts.push(setTimeout(fn,ms))
  function clear(){timeouts.forEach(clearTimeout);timeouts=[]}
  function done(){
@@ -33,7 +33,15 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
  function land(){
   clear();phase='land';anims.forEach(a=>a.finish());tray.classList.add('settled')
   verdict.textContent=result;btn.textContent='Continuar';cue('clack',.52);cue('reveal')
-  later(done,mix.fast?290:short?540:1030)
+  landedAt=performance.now()
+  hush(false)
+  if(battle){
+   const hits=a.filter(n=>n>=4).length,blocks=d.filter(n=>n>=5).length
+   const detail=document.createElement('div')
+   detail.className='rollBreakdown'
+   detail.textContent=hits+(hits===1?' acerto':' acertos')+' · '+blocks+(blocks===1?' bloqueio':' bloqueios')
+   verdict.before(detail)
+  }
  }
  function spin(){
   phase='roll';tray.classList.remove('waiting');btn.textContent='Pular';hush(true);cue('roll')
@@ -54,8 +62,8 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
   if(!reduced)for(let [when,v] of [[.31,1],[.64,.78],[.84,.5]]){later(()=>cue('clack',v),when*duration);if(many)later(()=>cue('clack',v*.55),when*duration+33)}
   later(land,duration)
  }
- function advance(){if(phase==='wait')spin();else if(phase==='roll')land();else done()}
- function key(e){if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat)advance()}}
+ function advance(){if(phase==='wait')spin();else if(phase==='roll')land();else if(performance.now()-landedAt>280)done()}
+ function key(e){if(e.target.id!=='enableAudio'&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat)advance()}}
  tray.onclick=advance;document.addEventListener('keydown',key)
  if(first)btn.focus({preventScroll:true});else spin()
  })

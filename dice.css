@@ -38,3 +38,8 @@
 .waiting .rollButton{text-shadow:none}
 .rollButton:focus:not(:focus-visible){outline:none}
 @media(max-height:390px){.throwInner{padding:2px}.throwInner .diceRow{padding:calc(var(--size)*.27) 0}}
+.rollBreakdown{font-size:clamp(13px,2.1vmin,17px);color:#c7eff2;margin:3px 0;text-shadow:0 2px 5px #060f1a}
+.settled .rollButton,#enableAudio{color:#342119;border:1px solid #ffe7a1;background:linear-gradient(#ffe9ad,#d39143);border-radius:9px;text-shadow:none;padding:10px 26px;font:bold 15px Body}
+#enableAudio{position:fixed;top:max(9px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:25;font-size:14px;white-space:nowrap;box-shadow:0 4px 18px #01081199}
+#enableAudio[hidden]{display:none}
+@media(max-height:510px){.settled .rollButton,#enableAudio{padding:5px 14px;font-size:13px}#enableAudio{left:auto;right:6px;transform:none;top:5px}.settled .diceRow{padding:calc(var(--size)*.19) 0}.settled .rollLabel{margin:2px}.settled .verdict{min-height:1.3em}}
