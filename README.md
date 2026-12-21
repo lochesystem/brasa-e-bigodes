@@ -6,7 +6,7 @@ Uma aventura tática original para navegador em português. Conduza quatro camun
 
 ## Teste local
 
-Use um servidor HTTP estático, por exemplo `python -m http.server 8000`, e abra http://localhost:8000 em um navegador com WebGL 2. Consulte o livro no cabeçalho para as regras. A lupa + permite ampliar e arrastar o mapa.
+Use um servidor HTTP estático, por exemplo `python -m http.server 8000`, e abra http://localhost:8000 em um navegador moderno. Quando WebGL 2 está indisponível, lite.js usa Canvas 2D com as miniaturas pré-renderizadas de figures.webp. Consulte o livro no cabeçalho para as regras. A lupa + permite ampliar e arrastar o mapa.
 
 ## Organização
 

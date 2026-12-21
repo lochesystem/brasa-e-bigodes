@@ -1,5 +1,5 @@
 import {room,active,start,paths,targets,types,heroes,alive,bad,walk,cast,strike,finish,plan,note,dist} from './rules.js'
-import {stage} from './art.js'
+import {stage} from './art.js?v=3'
 const $=id=>document.getElementById(id)
 const icons={
  flame:'M12 22C0 20 4 9 7 7Q7 12 10 11Q14 7 12 2C26 11 20 21 12 22ZM12 21Q8 20 12 15Q16 20 12 21Z',
@@ -35,7 +35,15 @@ function modal(title,content,actions=[['Voltar',()=>{}]],top='BRASA & BIGODES'){
 }
 popup.oncancel=e=>{if(s.over||s.intro)e.preventDefault()}
 let board
-try{board=stage($('scene'),tap)}catch(err){$('loading')?.remove();console.error(err);modal('Falha no 3D','<p>Abra o jogo em uma aba do Chrome ou Safari com WebGL 2 ativo.</p>',[['Recarregar',()=>location.reload()]]);throw err}
+try{
+ const canvas=$('scene')
+ if(!canvas.getContext('webgl2',{antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'high-performance'}))throw Error('WebGL 2 indisponível')
+ board=stage(canvas,tap)
+}catch(err){
+ const canvas=$('scene').cloneNode(false)
+ $('scene').replaceWith(canvas)
+ board=await (await import('./lite.js')).lite(canvas,tap)
+}
 function avatar(t){return '<img class="avatar" alt="" style="--c:'+types[t][2]+'" src="'+board.portraits[t]+'">'}
 function bars(u){return Array.from({length:types[u.t][3]},(_,i)=>'<b class="'+(i<u.hp?'live':'')+'"></b>').join('')}
 function inspect(u){
