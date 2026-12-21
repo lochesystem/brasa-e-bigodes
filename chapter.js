@@ -1,3 +1,4 @@
+import {faces} from './faces.js'
 // Each walkable space has its own position in the supplied tile, in 768-unit coordinates.
 const layouts=[
  [[105,89],[237,91],[366,89],[500,91],[659,93],
@@ -92,10 +93,10 @@ export function rollCombat(s,u,enemy=false){
  const a=Array.from({length:enemy?(s.room===2?1:2):atk+(s.turn?.boost?2:0)},die)
  const d=Array.from({length:enemy?def:s.room===2?0:1},die)
  const bow=!enemy&&ranged
- let hits=a.filter(n=>bow?n===3||n===6:n>=4).length
- if(!enemy&&u.weapon===0)hits+=a.filter(n=>n===6).length
- const blocks=d.filter(n=>n>=5).length
- const cheese=l=>l.filter(n=>n===1).length
+ let hits=a.filter(n=>faces[n][bow?'bow':'sword']).length
+ if(!enemy&&u.weapon===0)hits+=a.filter(n=>faces[n].sword&&faces[n].star).length
+ const blocks=d.filter(n=>faces[n].shield).length
+ const cheese=l=>l.filter(n=>faces[n].cheese).length
  u.cheese+=cheese(enemy?d:a)*(!enemy&&u.t===1?2:1)
  s.wheel+=cheese(enemy?a:d)
  return {a,d,hits,blocks,bow,damage:Math.max(0,hits-blocks)}

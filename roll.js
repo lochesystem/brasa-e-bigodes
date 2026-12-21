@@ -1,11 +1,19 @@
+import {printFace,describe} from './faces.js'
 import {cue,hush,mix} from './sound.js?v=5'
 const tray=document.createElement('div')
 tray.id='tray';tray.hidden=true;tray.setAttribute('role','dialog');tray.setAttribute('aria-label','Rolagem de dados')
 document.body.append(tray)
 const faces=['','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)']
-function cube(n,kind,threshold,d3,symbols){
- let values=d3?[n,n%3+1,(n+1)%3+1,(n+1)%3+1,n%3+1,n]:[n,...[1,2,3].filter(i=>i!==Math.min(n,7-n)),...[3,2,1].filter(i=>i!==Math.min(n,7-n)).map(i=>7-i),7-n]
- return '<div class="rollSlot '+kind+((symbols?symbols.good(n):n>=threshold)?' success':'')+'"><div class="tumble">'+values.map((v,i)=>'<div class="facet" style="transform:'+faces[i]+' translateZ(calc(var(--size)*.499))"><span>'+(symbols?symbols.face(v):v)+'</span></div>').join('')+'</div></div>'
+// Front, right, bottom, top, left, back. Rotate the same set for each result.
+const orientations=[null,[1,2,3,4,5,6],[2,6,3,4,1,5],[3,2,6,1,5,4],
+ [4,2,1,6,5,3],[5,1,3,4,6,2],[6,5,3,4,2,1]]
+function cube(n,kind,symbols){
+ const success=!symbols||symbols.good(n)
+ const sides=orientations[n].map((v,i)=>{
+  const rotation=faces[i]+' translateZ(calc(var(--size)*.499))'
+  return '<div class="facet" aria-hidden="'+(i!==0)+'" style="transform:'+rotation+'"><span>'+printFace(v)+'</span><div class="previewDice" aria-hidden="true">'+printFace(orientations[4][i])+'</div></div>'
+ })
+ return '<div class="rollSlot '+kind+(success?' success':'')+'"><div class="tumble">'+sides.join('')+'</div></div>'
 }
 const pose=(dx,dy,rx,ry,rz,scale=1)=>'translate3d('+dx+'%,'+dy+'%,0) rotateZ('+rz+'deg) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+scale+')'
 export function toss({title,label,a,d=[],result,first=false,move=false,enemy=false,custom}){
@@ -20,24 +28,30 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
  }
  resizeDice();window.addEventListener('resize',resizeDice)
  tray.className=(many?'many ':'')+(first?'waiting':'')
- const group=(list,cls,caption,threshold)=>'<div class="throwSet"><div class="rollLabel">'+(custom?(cls==='azure'?custom.def:custom.caption):caption)+'</div><div class="diceRow">'+list.map(n=>cube(n,cls,threshold,move,custom?.[cls])).join('')+'</div></div>'
+ const group=(list,cls,caption)=>'<div class="throwSet"><div class="rollLabel">'+(custom?(cls==='azure'?custom.def:custom.caption):caption)+'</div><div class="diceRow">'+list.map(n=>cube(n,cls,custom?.[cls])).join('')+'</div></div>'
  tray.innerHTML='<div class="throwInner"><small>◆　'+label.toUpperCase()+'　◆</small><h2>'+title+'</h2>'+
- group(a,battle?'ember':'jade',battle?'ATAQUE　·　4+':move?'2 PASSOS + DADO (1 A 3)':'BÔNUS COM 5 OU 6',battle?4:move?1:5)+
- (d.length?group(d,'azure','DEFESA　·　5+',5):'')+
+ group(a,battle?'ember':'jade',battle?'Ataque':move?'Movimento':'Busca')+
+ (d.length?group(d,'azure','Defesa'):'')+
  '<div class="verdict" aria-live="polite"></div><button class="rollButton">'+(first?'Rolar dado':'Pular')+'</button></div>'
- tray.hidden=false
+ tray.hidden=false;document.querySelectorAll('body>header,body>main,body>footer').forEach(el=>el.inert=true)
  const cubes=[...tray.querySelectorAll('.tumble')],btn=tray.querySelector('button'),verdict=tray.querySelector('.verdict')
  let phase='wait',timeouts=[],anims=[],landedAt=0
  const later=(fn,ms)=>timeouts.push(setTimeout(fn,ms))
  function clear(){timeouts.forEach(clearTimeout);timeouts=[]}
  function done(){
-  clear();window.removeEventListener('resize',resizeDice);tray.hidden=true;tray.innerHTML='';hush(false);tray.onclick=null;document.removeEventListener('keydown',key);resolve()
+  clear();document.querySelectorAll('body>header,body>main,body>footer').forEach(el=>el.inert=false);window.removeEventListener('resize',resizeDice);tray.hidden=true;tray.innerHTML='';hush(false);tray.onclick=null;document.removeEventListener('keydown',key);resolve()
  }
  function land(){
   clear();phase='land';anims.forEach(a=>a.finish());tray.classList.add('settled')
   verdict.textContent=result;btn.textContent='Continuar';cue('clack',.52);cue('reveal')
   landedAt=performance.now()
   hush(false)
+  if(!battle){
+   const note=document.createElement('div')
+   note.className='rollBreakdown'
+   note.textContent=describe(a[0])
+   verdict.before(note)
+  }
   if(battle){
    const hits=custom?.hits??a.filter(n=>n>=4).length,blocks=custom?.blocks??d.filter(n=>n>=5).length
    const detail=document.createElement('div')
@@ -69,6 +83,6 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
  function advance(){if(phase==='wait')spin();else if(phase==='roll')land();else if(performance.now()-landedAt>280)done()}
  function key(e){if(e.target.id!=='enableAudio'&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat)advance()}}
  tray.onclick=advance;document.addEventListener('keydown',key)
- if(first)btn.focus({preventScroll:true});else spin()
+ btn.focus({preventScroll:true});if(!first)spin()
  })
 }

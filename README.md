@@ -4,11 +4,31 @@
 
 Protótipo de fã em português, com fichas, cartas e tabuleiros fornecidos pelo jogador. Escolha quatro dos cinco heróis disponíveis. Lily tem ficha para consulta. Toque em um retrato para conferir equipamentos e passar achados a aliados próximos. A música pode precisar do primeiro toque para começar.
 
-A Sala da Guarda leva à Galeria dos Canos, onde é possível visitar a Cozinha antes do Pátio. Os canos são uma passagem provisória. O jogo usa miniaturas em 3D e seis cartas de busca. Os dados, poderes, encontros e regras de movimento foram simplificados. A aventura anterior continua disponível com salvamento independente.
+A Sala da Guarda leva à Galeria dos Canos, onde é possível visitar a Cozinha antes do Pátio. Os canos são uma passagem provisória. O jogo usa miniaturas em 3D e seis cartas de busca. Os poderes, encontros e regras de movimento foram simplificados. A aventura anterior continua disponível com salvamento independente.
 
 ## Livro de campanha
 
-A capa oferece acesso à partida salva e ao roteiro do primeiro capítulo. As prévias mostram os locais, inclusive o desvio opcional, sem avançar a partida. O Compêndio reúne os dez materiais por função. A garra, o rato de elite e o encantamento são referências para encontros futuros. O retrato de Nez usa a região ilustrada da textura fornecida. Os demais símbolos foram reinterpretados em SVG.
+A capa oferece acesso à partida salva e ao roteiro do primeiro capítulo. As prévias mostram os locais, inclusive o desvio opcional, sem avançar a partida. O Compêndio reúne os seis heróis, nove entradas do bestiário, o dado de ação, os marcadores, as regras e o acervo de busca. Cada local tem uma abertura ilustrada.
+
+## Cartas e dados
+
+- O baralho jogável contém seis cartas. A aba Acervo agrupa as ilustrações de busca em 61 nomes, com traduções de trabalho. As demais cartas servem para consulta.
+- Depois de uma busca bem-sucedida, toque no retrato de um aliado compatível para entregar o item. O destinatário deve estar na mesma casa ou em uma casa adjacente. Também é possível administrar a mochila pelo retrato na mesa.
+- No turno do herói, abra a arma equipada para voltar à inicial. Abra o pergaminho para ativar a levitação. Armaduras e acessórios compatíveis entram em uso automaticamente.
+- A textura fornecida em DiceUV define os números e símbolos das faces. O módulo faces.js é compartilhado por chapter.js e roll.js. Execute `npm test` para verificar as seis combinações, a busca, ataques, bloqueios e bônus de equipamento.
+
+| Movimento | Símbolos |
+| --- | --- |
+| 1 | Queijo |
+| 1 | Arco e estrela |
+| 2 | Arco |
+| 2 | Espada e estrela |
+| 3 | Espada e escudo |
+| 3 | Espada, escudo e estrela |
+
+## Materiais do protótipo
+
+As pranchas de busca e iniciativa fornecidas pelo jogador foram separadas em ilustrações para o acervo e o bestiário. Os retratos, os seis itens jogáveis, os ícones de ação e os ambientes receberam novas pinturas. Os arquivos originais do Drive não são necessários para jogar.
 
 ## Controles do tabuleiro
 
