@@ -1,0 +1,40 @@
+#tray[hidden]{display:none}
+#tray{position:fixed;inset:0;z-index:15;background:radial-gradient(ellipse at center,#173444ed,#060b19e3 66%,#060a14ef);display:grid;place-items:center;cursor:pointer;overflow:hidden;backdrop-filter:blur(4px)}
+.throwInner{display:flex;align-items:center;flex-direction:column;isolation:isolate;width:100%;padding:10px;text-align:center;position:relative}
+.throwInner:before,.throwInner:after{content:"";position:absolute;z-index:-1;top:50%;left:50%;translate:-50% -50%;width:min(79vw,63vh,500px);aspect-ratio:1;border:1px solid #e5bb6444;box-shadow:0 0 0 6px #f6c4580a,0 0 0 7px #e9b25028,inset 0 0 68px #0f111a84;border-radius:100%;background:radial-gradient(closest-side,#f2b97022,transparent),repeating-conic-gradient(#ffd08350 0deg 1deg,transparent 1deg 6deg);mask:radial-gradient(closest-side,transparent 91%,black 92%);animation:orbit 45s linear infinite}
+.throwInner:after{width:min(69vw,55vh,436px);animation-direction:reverse;opacity:.58}
+@keyframes orbit{to{rotate:360deg}}
+.throwInner h2{color:#fff0cd;font-size:clamp(18px,4.2vmin,34px);margin:6px 0}
+.throwInner small{letter-spacing:3px}
+.throwSet{position:relative;display:grid;justify-items:center}
+.rollLabel{letter-spacing:2px;font-size:clamp(9px,1.45vmin,12px);margin:10px 0;color:#d0e1e5}
+.diceRow{display:flex;justify-content:center;gap:calc(var(--size)*.38);padding:calc(var(--size)*.34) 0}
+.rollSlot{width:var(--size);height:var(--size);perspective:calc(var(--size)*6);position:relative;--high:#ff9652;--mid:#ac3020;--dark:#4f101c;--rim:#ffc777;--light:#ffb265}
+.rollSlot.jade{--high:#6ae7c7;--mid:#137469;--dark:#08223b;--light:#60ffdb}
+.rollSlot.azure{--high:#9ddffc;--mid:#31569b;--dark:#161d4c;--rim:#98dbff;--light:#83cdff}
+.rollSlot:before{content:"";position:absolute;inset:90% 0 -13%;border-radius:50%;background:#0009;filter:blur(6px)}
+.tumble{width:100%;height:100%;transform-style:preserve-3d}
+.facet{position:absolute;inset:0;border-radius:13%;border:max(1px,calc(var(--size)*.031)) solid var(--rim);background:linear-gradient(142deg,var(--high),var(--mid) 34%,var(--dark));box-shadow:inset 0 0 0 1px #362011aa,inset 0 3px 5px #fff4;display:grid;place-items:center;backface-visibility:hidden;font:calc(var(--size)*.586) Title;color:#fff1c9;text-shadow:0 2px 3px #1b1723}
+.facet:before{content:"";position:absolute;inset:9%;border:1px solid var(--rim);border-radius:12%;opacity:.6;clip-path:polygon(0 0,28% 0,50% 15%,72% 0,100% 0,100% 28%,85% 50%,100% 72%,100% 100%,72% 100%,50% 85%,28% 100%,0 100%,0 72%,15% 50%,0 28%)}
+.facet span{line-height:1;transform:translateY(-3%)}
+.waiting .tumble{transform:rotateX(-26deg) rotateY(35deg);animation:hoverDie 2.3s ease-in-out infinite alternate}
+.waiting .facet span{visibility:hidden}
+.waiting .facet:after{content:'✦';position:absolute;font-size:.64em}
+@keyframes hoverDie{to{transform:translateY(-8%) rotateX(-18deg) rotateY(53deg)}}
+.settled .success .facet:first-child{box-shadow:0 0 calc(var(--size)*.46) var(--light),inset 0 0 10px var(--high)}
+.settled .rollSlot:not(.success) .facet:first-child{filter:saturate(.55) brightness(.82)}
+.verdict{font:clamp(18px,3.6vmin,28px) Title;min-height:1.55em;color:var(--gold);text-shadow:0 2px 6px #000;margin-top:9px}
+.settled .verdict{animation:seal .25s ease-out}
+@keyframes seal{from{opacity:0;transform:scale(1.25)}}
+.rollButton{border:0;background:none;box-shadow:none;color:#c1d7da;font-size:14px;padding:6px 18px}
+.waiting .rollButton{font:17px Title;color:#342119;border:1px solid #ffda8b;background:linear-gradient(#ffe9ad,#d39143);box-shadow:inset 0 0 0 3px #9a6c3655,0 0 26px #fad18c24;border-radius:7px;padding:11px 32px}
+.waiting .verdict{display:none}
+#mix label{display:grid;grid-template-columns:1fr auto;gap:3px;text-align:left;margin:16px 0;align-items:center}
+#mix input{grid-column:span 2;width:100%;accent-color:#ffbc66}
+#mix input[type=checkbox]{grid-column:2;width:19px;height:19px}
+@media(max-height:520px){.throwInner h2{font-size:17px;margin:2px}.rollLabel{margin:3px}.verdict{margin:2px 0 0;font-size:16px}.throwInner small{font-size:9px}.rollButton{font-size:12px;padding:4px 11px}}
+@media(prefers-reduced-motion:reduce){#tray *,.throwInner:before,.throwInner:after{animation:none!important}}
+.throwInner h2,.verdict,.rollLabel,.throwInner small,.rollButton{text-shadow:0 0 6px #071628,0 0 12px #071628}
+.waiting .rollButton{text-shadow:none}
+.rollButton:focus:not(:focus-visible){outline:none}
+@media(max-height:390px){.throwInner{padding:2px}.throwInner .diceRow{padding:calc(var(--size)*.27) 0}}
