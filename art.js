@@ -133,8 +133,6 @@ export function stage(canvas,tap){
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-7,right:7,bottom:-6,top:6,near:.1,far:24})
  sun.shadow.bias=-.00035;sun.shadow.normalBias=.018
  const rim=new T.DirectionalLight(0x98ddff,1.5);rim.position.set(3,4,-5);scene.add(rim)
- const missile=new T.Sprite(new T.SpriteMaterial({map:tex,color:0xffde72,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
- missile.visible=false;scene.add(missile)
  const portraits=[]
  for(let t=0;t<7;t++){
   let o=group(scene);figure(o,t);o.rotation.y=.29
@@ -150,6 +148,8 @@ export function stage(canvas,tap){
  let c=document.createElement('canvas');c.width=c.height=96;let ctx=c.getContext('2d')
  let grad=ctx.createRadialGradient(48,48,0,48,48,48);grad.addColorStop(0,'#fff');grad.addColorStop(.22,'#ffffff77');grad.addColorStop(1,'#ffffff00');ctx.fillStyle=grad;ctx.fillRect(0,0,96,96)
  const tex=new T.CanvasTexture(c)
+ const missile=new T.Sprite(new T.SpriteMaterial({map:tex,color:0xffde72,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
+ missile.visible=false;scene.add(missile)
  function flame(x,y,z,col){
   let m=new T.Sprite(new T.SpriteMaterial({map:tex,color:col,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
   m.position.set(x,y,z);world.add(m);glow.push(m)
