@@ -1,3 +1,4 @@
+import {effectFor} from './status-fx.js?v=41'
 import {correnteza} from "./rio.js?v=38"
 import {leg as lightLeg} from './lantern.js?v=29'
 import {kind,types} from './encounters.js?v=37'
@@ -692,6 +693,15 @@ export function diorama(field,board){
   if(animating)animating(now)
   if(moving||animating)renderer.shadowMap.needsUpdate=true
   rooms[room]?.waterFX?.(reduced.matches?0:now,actors.children)
+  for(const a of actors.children){
+   const el=a.userData.fx
+   if(!el)continue
+   const {x,y,z}=a.position,[px,py]=project(x,y,z)
+   const size=a.scale.x*scale
+   el.style.transform='translate('+px+'px,'+py+'px)'
+   el.style.fontSize=Math.max(23,size)+'px'
+   el.style.setProperty('--head',Math.max(size*.56,size*1.43*Math.cos(pitch))+'px')
+  }
   renderer.render(scene,cam)
   if(moving||animating){renderer.shadowMap.needsUpdate=true;refresh()}
   else if((slow<3||room===1)&&!reduced.matches){
@@ -764,6 +774,7 @@ export function diorama(field,board){
    camera('home')
   }
   const next=new Map()
+  const previousFX=new Map(actors.children.filter(a=>a.userData.fx).map(a=>[a.userData.unit,a.userData.fx]))
   actors.clear()
   rooms[room].captive.visible=s.chapter!==4
   spots.clear()
@@ -829,9 +840,12 @@ export function diorama(field,board){
    d.gait=gait?.unit===u?gait.clip:u===current&&typeof gait==='string'&&['Walk','Run'].includes(gait)?gait:null
    d.duration=d.gait?pace(d.gait==='Run'?2:1):157
    d.last=performance.now()
+   d.fx=effectFor(u,canvas.parentNode,previousFX.get(u))
+   previousFX.delete(u)
    bind(a)
    next.set(u,dest)
   }
+  for(const el of previousFX.values())el.remove()
   prev=next;renderer.shadowMap.needsUpdate=true;align();refresh()
  }
  field.prepend(canvas);field.classList.add('depth')
@@ -890,6 +904,7 @@ function illustrated(field,board){
    el.style.setProperty('width',size+'px','important');el.style.setProperty('height',size+'px','important')
    el.style.setProperty('transform','translate('+((w+rail-size)/2+x)+'px,'+((h-size)/2+y)+'px) scale('+zoom+')','important')
   }
+  plate.style.setProperty('--piece41',scale*size+'px')
   board.style.setProperty('--unit',scale*size+'px');board.style.setProperty('--tilt',sp)
  }
  const tracker=tracking(()=>[zoom,x,y],(z,a,b)=>{zoom=z;x=a;y=b;resize()},(unit,other)=>{
@@ -947,6 +962,8 @@ function illustrated(field,board){
     el.style.cssText+=';background:url(foes.webp) '+idx%3*50+'% '+Math.floor(idx/3)*50+'%/300% 300%;border-radius:50%;box-shadow:0 0 0 2px #f99a49;aspect-ratio:1;height:auto'
    }else el.style.backgroundPosition=(t*100/6)+'% 0'
    el.style.left=px+'%';el.style.top=py+'%';el.style.zIndex=Math.round(py*20)
+   const effect=effectFor(u,el,el.querySelector('.condition41'))
+   if(effect){effect.style.setProperty('--size41',pawnSize(t));effect.style.setProperty('--head','1.03em')}
    if(!old.has(u))layer.append(el)
    next.set(u,el)
   }
