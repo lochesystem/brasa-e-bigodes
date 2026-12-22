@@ -52,6 +52,41 @@ maps.forEach((m,k)=>{
  }
  }
 })
+// Original side story using the supplied dining hall, laboratory and webbed cellar.
+export const rescue=[6,7,8]
+const chapters2=[
+ {name:'Salão do Banquete',art:'castle',q:3,spawn:[26,27,28,29],enemies:[0,6,11],goal:8,
+ task:'Pegue a chave no tapete.',
+ intro:'Uma flecha de Lily atravessou a janela da árvore. Na haste há um fio de teia e um recado: “Debaixo da sala das runas”. Vença a patrulha e leve um herói à chave, na ponta do tapete.',
+ rows:[[110,95],[231,94],[355,92],[476,94],[592,92],[673,102],
+ [98,222],[218,202],[321,240],[456,219],[563,217],[681,227],
+ [104,345],[235,327],[352,323],[452,343],[548,319],[679,348],
+ [104,450],[220,456],[342,445],[466,438],[553,451],[677,455],
+ [105,564],[231,559],[342,556],[460,561],[560,554],[677,563],
+ [98,681],[220,678],[343,676],[455,681],[575,673],[674,678]]},
+ {name:'Sala das Runas',art:'resgate',q:0,spawn:[19,20,21,22],enemies:[0,5,12],goal:7,second:10,
+ task:'Ocupe as duas runas ao mesmo tempo.',
+ intro:'A chave gira, mas o chão continua fechado. Maginos lê a inscrição: “Duas vozes, uma só passagem”. Derrote os guardas e deixe um herói sobre cada uma das duas runas ao mesmo tempo.',
+ rows:[[90,337],[190,346],[302,346],[421,336],[552,331],[666,334],
+ [91,442],[191,449],[306,448],[410,430],[549,445],[665,432],
+ [91,544],[204,548],[320,550],[467,543],[570,547],[672,551],
+ [90,652],[191,662],[307,668],[437,665],[551,665],[662,663]]},
+ {name:'Ninho de Seda',art:'resgate',q:2,spawn:[0,1,5,6],enemies:[4,9,13,18,22,24],goal:14,second:19,
+ task:'Reúna dois heróis junto à teia.',
+ intro:'Lily está presa na teia ao lado do botão vermelho. Elimine as baratas e ocupe as duas marcas junto à teia. Um herói sustenta os fios enquanto o outro corta o casulo.',
+ rows:[[100,101],[226,105],[341,107],[454,101],[565,152],
+ [91,217],[222,222],[333,231],[461,228],[579,265],
+ [102,344],[211,335],[327,350],[426,335],[508,422],
+ [107,473],[219,474],[330,474],[420,484],[562,531],
+ [111,605],[227,604],[341,602],[450,607],[578,640]]}
+]
+for(const m of chapters2){
+ m.pts=m.rows
+ const cols=m===chapters2[2]?5:6
+ m.edges=m.pts.map((_,i)=>[i-cols,i+cols,...(i%cols?[i-1]:[]),...((i+1)%cols?[i+1]:[])].filter(j=>m.pts[j]))
+ maps.push(m)
+}
+export const insects=s=>s.room===2||s.room===8
 export const roster=[
  ['Collin','Líder • Guerreiro',2,1,2,2,3,'Espada de Collin · Peitoral de couro','Líder nato','Recebe 1 queijo quando não fica em primeiro na iniciativa.'],
  ['Maginos','Místico',1,1,3,2,3,'Cajado de Maginos','Canalizar poder','Ao atacar, ganha 2 queijos por símbolo de queijo.'],
@@ -82,9 +117,9 @@ export function routes(s,p){
  return paths
 }
 export function record(s,msg){s.log.unshift(msg);s.log.length=Math.min(65,s.log.length)}
-export function start(ids){
+export function start(ids,chapter=1){
  let s={team:ids.map(t=>({t,hp:roster[t][6],cheese:0,items:[],weapon:-1})),page:1,limit:6,wheel:0,deck:shuffle([0,1,2,3,4,5]),log:[],maggie:false}
- enter(s,0);return s
+ s.chapter=chapter;enter(s,chapter===2?6:0);return s
 }
 export const itinerary=[0,1,4,2,5,3]
 export const water=(s,p)=>s.room===1&&p>=24
@@ -100,6 +135,11 @@ export function walkPaths(s,p){
 export function exitFor(s){
  if(foes(s).length)return null
  const party=live(s),at=p=>party.some(v=>v.p===p)
+ if(s.chapter===2){
+  const m=map(s)
+  if(!at(m.goal)||m.second!=null&&!at(m.second))return null
+  return s.room===8?'win':s.room+1
+ }
  if(s.room===3)return party.every(v=>v.p===0)?'win':null
  if(s.room===1&&!party.every(v=>bank(v.p)))return null
  if(s.room===4&&!s.kitchen&&at(8))return 2
@@ -111,7 +151,7 @@ export function track(s){
 }
 export function enter(s,n){
  const returning=n===4&&s.room===2
- s.room=n;s.round=1;s.float=null;s.traps=n===4?(returning?s.tunnelTraps||[]:[10]):n===5?[2,22]:[]
+ s.room=n;s.round=1;s.float=null;s.traps=n===4?(returning?s.tunnelTraps||[]:[10]):n===5?[2,22]:n===6?[16]:n===7?[9,14]:n===8?[12]:[]
  s.team.forEach((u,i)=>{u.p=returning?8:map(s).spawn[i];u.searched=false;u.stun=false;if(!u.hp)u.hp=roster[u.t][6]})
  s.foes=returning?[]:map(s).enemies.map(p=>({p,hp:1}))
  if(returning){
@@ -132,7 +172,7 @@ export function equipment(u){
 }
 export function combatPool(s,u,enemy=false){
  let {atk,def,ranged}=equipment(u)
- return {attack:enemy?(s.room===2?1:2):atk+(s.turn?.boost?2:0),defense:enemy?def:s.room===2?0:1,bow:!enemy&&ranged}
+ return {attack:enemy?(insects(s)?1:2):atk+(s.turn?.boost?2:0),defense:enemy?def:insects(s)?0:1,bow:!enemy&&ranged}
 }
 export function rollCombat(s,u,enemy=false,incoming){
  const {attack,defense,bow}=combatPool(s,u,enemy)

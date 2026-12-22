@@ -5,7 +5,7 @@ import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js'
 import {toss} from './roll.js?v=16'
 import {mix,configure,cue,score,listen,tracks} from './sound.js?v=16'
-import {itinerary,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=14'
+import {itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=22'
 const $=id=>document.getElementById(id)
 const icons={
  focus:'M2 6H7L9 3H15L17 6H22V20H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
@@ -75,9 +75,15 @@ soundIcon();$('sound').onclick=settings
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{flash('Tela cheia indisponível neste navegador.')}}
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);if(el.title)el.setAttribute('aria-label',el.title)})
 for(let i=0;i<85;i++)$('stars').insertAdjacentHTML('beforeend','<i style="top:'+Math.random()*100+'%;left:'+Math.random()*100+'%;animation-delay:-'+Math.random()*9+'s"></i>')
-const key='barksburg-fan-1',dialog=$('popup'),wait=ms=>new Promise(r=>setTimeout(r,ms))
+const dialog=$('popup'),wait=ms=>new Promise(r=>setTimeout(r,ms))
 let s,busy=false,mode='walk',timer,zoom=1,tx=0,ty=0
-try{s=JSON.parse(localStorage.getItem(key))}catch{}
+const slots={}
+let book=1
+try{if(localStorage.getItem('barksburg-recent')==='2')book=2}catch{}
+for(const id of [1,2]){
+ try{slots[id]=JSON.parse(localStorage.getItem('barksburg-fan-'+id))}catch{}
+}
+s=slots[1]
 // Keep existing inventories and stable room ids. Only the obsolete Pipes board has no equivalent cells.
 if(s&&s.routeVersion!==10){
  if(s.room===1&&!s.over){
@@ -86,9 +92,20 @@ if(s&&s.routeVersion!==10){
  }
  s.routeVersion=10
 }
-const save=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
+s=slots[book]
+const save=()=>{
+ slots[book]=s
+ try{
+  localStorage.setItem('barksburg-fan-'+book,JSON.stringify(s))
+  localStorage.setItem('barksburg-recent',book)
+ }catch{}
+}
+function openBook(id){
+ book=id;s=slots[id];campaign()
+}
+const rescueAction=()=>['Pegar chave','Abrir piso','Libertar'][s.room-6]
 const actor=()=>s.team.find(h=>h.t===s.order[0])
-const name=h=>roster[h.t][0],bug=()=>s.room===2?'Barata':'Rato guerreiro',enemy=()=>badge(s.room===2?'insect':'rat')
+const name=h=>roster[h.t][0],bug=()=>insects(s)?'Barata':'Rato guerreiro',enemy=()=>badge(insects(s)?'insect':'rat')
 const atlasPos=i=>(i%3*50)+'% '+Math.floor(i/3)*100+'%'
 const pic=t=>'<span class="portrait p'+t+'" style="--art:'+atlasPos(t)+'"></span>'
 function sheet(t){return heroArt(t)+stats(t)}
@@ -136,16 +153,19 @@ function home(){
  const btn=(id,symbol,label,sub,primary=false)=>'<button id="'+id+'" class="leaf '+(primary?'primary':'')+'">'+symbol+'<span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span>'+icon('next')+'</button>'
  const sprig='<svg aria-hidden="true" viewBox="0 0 120 32"><path fill="none" stroke="currentColor" d="M3 17Q56 5 117 17M60 12Q76 17 88 27"/><path fill="currentColor" d="M25 13Q12 17 3 9Q17 8 25 13M46 12Q36 11 27 3Q41 3 46 12M58 12Q46 23 34 21Q45 13 58 12M78 13Q65 12 58 3Q73 3 78 13M89 27Q80 29 72 21Q83 21 89 27M93 14Q105 3 113 7Q105 14 93 14M100 16Q111 15 117 23Q107 23 100 16"/></svg>'
  const crest='<div class="crest15">'+sprig+'<svg class="crown15" viewBox="0 0 80 55" aria-hidden="true"><path fill="#a3291f" stroke="#f4c87f" stroke-width="2" d="M11 18L27 29L40 8L53 29L69 18L62 43Q39 37 18 43Z"/><path fill="#f7d091" d="M9 14L24 33L40 6L55 33L71 14L64 43Q40 37 16 43ZM18 46Q40 40 62 46V50Q40 45 18 50Z"/><path fill="#812116" stroke="#fff1bc" d="M40 20L46 29L40 38L34 29Z"/><circle fill="#ffdd92" cx="9" cy="14" r="3"/><circle fill="#ffdd92" cx="71" cy="14" r="3"/><circle fill="#ffdd92" cx="40" cy="6" r="3"/></svg>'+sprig+'</div>'
- screen('cover','<canvas id="autumn" aria-hidden="true"></canvas><div class="dusk15"></div><button id="motion15"><i></i></button><div class="coverBody">'+crest+'<h2>Mice <i>&amp;</i> Mystics</h2><p class="tagline">Fuga para Barksburg</p><div class="homeLinks">'+
+ screen('cover','<canvas id="autumn" aria-hidden="true"></canvas><div class="dusk15"></div><button id="motion15"><i></i></button><div class="coverBody">'+crest+'<h2>Mice <i>&amp;</i> Mystics</h2><p class="tagline">Crônicas de Barksburg</p><div class="homeLinks">'+
  (saved?btn('continue',icon('flag'),'Continuar',map(s).name+' · Rodada '+s.round,true):'')+
- btn('campaign',icon('book'),'Campanha',saved?'':'Capítulo I · A fuga do castelo',!saved)+
+ btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I e II',!saved)+
  '<div class="twins"><button id="codex">'+icon('bag')+' Compêndio</button><button id="options">'+icon('sound')+' Ajustes</button></div></div></div><div class="bottomNote">Adaptação de fã　·　<a href="./farois.html">Brasa &amp; Bigodes</a></div>',{continue:resume,campaign:()=>campaign(),codex:()=>codex(),options:()=>settings(home)})
  openCover(dialog)
 }
-function campaign(n=s?.room??0){
+function campaign(n=s?.room??(book===2?6:0)){
+ const second=book===2
+ const tabs='<div class="bookTabs">'+[1,2].map(id=>'<button data-book="'+id+'" aria-pressed="'+(book===id)+'">'+(id===1?'I · A fuga':'II · O resgate')+(slots[id]?.over==='win'?' ✓':'')+'</button>').join('')+'</div>'
  const saved=s&&!s.over
- const stops=itinerary.map((i,j)=>'<button aria-pressed="'+(i===n)+'" data-stop="'+i+'"><span>'+['I','II','III','IV','V','VI'][j]+'</span><strong>'+maps[i].name+'</strong><small>'+(saved&&s.room===i?'Você está aqui':['Peça 1 · Frente','Peça 1 · Verso','Peça 2 · Verso','Peça 2 · Opcional','Peça 3 · Verso','Peça 3 · Frente'][j])+'</small></button>').join('')
- screen('campaign','<div class="folio"><button class="goBack" id="back">‹　Início</button><small>LIVRO DE CAMPANHA　·　CAPÍTULO I</small><h2>Fuga para Barksburg</h2><div class="spread"><div class="stops">'+stops+'</div><div class="roomPrint">'+place(n)+'<p>'+maps[n].intro+'</p></div></div><div class="chapterActions">'+(saved?'<button id="continue" class="primary">Continuar partida</button>':'')+'<button id="new" class="'+(saved?'':'primary')+'">'+(saved?'Novo grupo':s?.over?'Jogar novamente':'Escolher heróis')+icon('next')+'</button></div></div>',{back:home,continue:resume,new:()=>select()},home)
+ const stops=(second?rescue:itinerary).map((i,j)=>'<button aria-pressed="'+(i===n)+'" data-stop="'+i+'"><span>'+['I','II','III','IV','V','VI'][j]+'</span><strong>'+maps[i].name+'</strong><small>'+(saved&&s.room===i?'Você está aqui':second?['A chave','Duas runas','O casulo'][j]:['Peça 1 · Frente','Peça 1 · Verso','Peça 2 · Verso','Peça 2 · Opcional','Peça 3 · Verso','Peça 3 · Frente'][j])+'</small></button>').join('')
+ screen('campaign','<div class="folio"><button class="goBack" id="back">‹　Início</button><small>LIVRO DE CAMPANHA</small>'+tabs+'<h2>'+(second?'O resgate de Lily':'Fuga para Barksburg')+'</h2><div class="spread"><div class="stops">'+stops+'</div><div class="roomPrint">'+place(n)+'<p>'+maps[n].intro+'</p></div></div><div class="chapterActions">'+(saved?'<button id="continue" class="primary">Continuar partida</button>':'')+'<button id="new" class="'+(saved?'':'primary')+'">'+(saved?'Novo grupo':s?.over?'Jogar novamente':'Escolher heróis')+icon('next')+'</button></div></div>',{back:home,continue:resume,new:()=>select()},home)
+ dialog.querySelectorAll('[data-book]').forEach(el=>el.onclick=()=>openBook(+el.dataset.book))
  dialog.querySelectorAll('[data-stop]').forEach(el=>el.onclick=()=>campaign(+el.dataset.stop))
 }
 function codex(){
@@ -190,9 +210,9 @@ function tokens(i=0){
  dialog.querySelectorAll('[data-entry]').forEach(el=>el.onclick=()=>tokens(+el.dataset.entry))
 }
 function begin(ids){
- const startGame=()=>{coverOpen=false;s=start(ids);cue('loot');run()}
+ const startGame=()=>{coverOpen=false;s=start(ids,book);cue('loot');run()}
  if(!s||s.over)return startGame()
- modal('Recomeçar a fuga?','<p>O novo grupo vai substituir a partida salva em '+map(s).name+'.</p>',[['Manter partida',()=>select(ids)],['Recomeçar',startGame]])
+ modal('Recomeçar este capítulo?','<p>O novo grupo vai substituir a partida salva em '+map(s).name+'.</p>',[['Manter partida',()=>select(ids)],['Recomeçar',startGame]])
  escapeTo=()=>select(ids)
 }
 document.addEventListener('keydown',e=>{
@@ -212,7 +232,7 @@ function select(ids=[0,1,2,3]){
   const chosen=ids.includes(i)
   return '<button class="pick p'+i+(chosen?' chosen':'')+'" aria-pressed="'+chosen+'" data-t="'+i+'" style="--pos:' +atlasPos(i)+'"><span class="painting"></span><span class="badge">'+(i===5?icon('book'):chosen?'✓':'+')+'</span><b>'+n+'</b><em>'+c.split(' •')[0]+'</em></button>'
  }).join('')
- modal('Escolha quatro heróis','<div class="ruling"><span>Companhia</span> <b>'+ids.length+' / 4</b></div><div id="choose">'+picks+'</div><p class="fine">Toque para trocar os heróis. A ficha de Lily está disponível para consulta.</p>',[['Iniciar fuga',()=>begin(ids)],['Voltar',()=>campaign()]],'CAPÍTULO I',true)
+ modal('Escolha quatro heróis','<div class="ruling"><span>Companhia</span> <b>'+ids.length+' / 4</b></div><div id="choose">'+picks+'</div><p class="fine">Toque para trocar os heróis. A ficha de Lily está disponível para consulta.</p>',[[book===2?'Iniciar resgate':'Iniciar fuga',()=>begin(ids)],['Voltar',()=>campaign()]],book===2?'CAPÍTULO II · MISSÃO AUTORAL':'CAPÍTULO I',true)
  escapeTo=()=>campaign()
  dialog.querySelector('.cta').disabled=ids.length!==4
  dialog.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{
@@ -313,12 +333,12 @@ function inspect(h){
  dialog.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>showItem(+b.dataset.card,h))
 }
 function help(back){
- modal('Como jogar','<div class="list"><p><b>Câmera</b> · '+(scene?.fixed?'Vista leve com ângulo fixo. Use + e − para ajustar a escala e arraste para deslocar.':'Arraste para girar e inclinar. Use dois dedos ou a roda do mouse para ampliar. Com zoom, arraste para deslocar. O olho alterna a vista de cima e a seta circular restaura a câmera.')+'</p><p><b>Turno</b> · Passe o cursor ou segure um ponto dourado por meio segundo para consultar o percurso sem andar. Um toque rápido move o herói uma vez, antes ou depois da ação. O dado soma de 1 a 3 à agilidade. Uma casa comporta até quatro peças. Você pode atacar no mesmo espaço ou ao lado. O cajado e a varinha alcançam até quatro conexões.</p><p><b>Iniciativa</b> · Leia os retratos de cima para baixo. O aro dourado mostra quem age, o verde indica quem vem depois e ✓ marca quem já jogou. Os inimigos do mesmo tipo agem juntos. Ao fim da rodada, a vez volta ao primeiro.</p><p><b>Esgoto</b> · Entrar na água encerra o movimento. Para subir na margem, tire uma estrela. Cada aliado na casa de destino dá um dado extra. A corrente leva quem termina o turno na água uma casa para baixo. Se sair do mapa, o herói é capturado.</p><p><b>Combate</b> · Espadas acertam de perto e arcos à distância. Escudos cancelam acertos. Queijos dos heróis pagam poderes. Os dos inimigos enchem a roda. A estrela de busca aparece em três faces.</p><p><b>Explorar</b> · Sem inimigos, mande um herói até a marca dourada. No pátio todos devem entrar na árvore. O botão Correr dá outro movimento e gasta a ação.</p><p><b>Tempo</b> · A cada seis queijos inimigos, avance a ampulheta e receba reforços. Sem inimigos, cada rodada acrescenta um queijo à roda. Uma captura avança uma página. Os capturados retornam após limpar a sala. Se todos forem capturados ou a ampulheta atingir o limite, a fuga termina.</p><p><b>Adaptação</b> · As salas usam encontros fixos. Os encontros, o alcance e os poderes são simplificados. Há seis cartas de busca. Toque em um retrato para gerenciar os achados. A câmera oculta a interface para observar as miniaturas.</p></div>',[['Voltar',typeof back==='function'?back:()=>{}]])
+ modal('Como jogar','<div class="list"><p><b>Câmera</b> · '+(scene?.fixed?'Vista leve com ângulo fixo. Use + e − para ajustar a escala e arraste para deslocar.':'Arraste para girar e inclinar. Use dois dedos ou a roda do mouse para ampliar. Com zoom, arraste para deslocar. O olho alterna a vista de cima e a seta circular restaura a câmera.')+'</p><p><b>Turno</b> · Passe o cursor ou segure um ponto dourado por meio segundo para consultar o percurso sem andar. Um toque rápido move o herói uma vez, antes ou depois da ação. O dado soma de 1 a 3 à agilidade. Uma casa comporta até quatro peças. Você pode atacar no mesmo espaço ou ao lado. O cajado e a varinha alcançam até quatro conexões.</p><p><b>Iniciativa</b> · Leia os retratos de cima para baixo. O aro dourado mostra quem age, o verde indica quem vem depois e ✓ marca quem já jogou. Os inimigos do mesmo tipo agem juntos. Ao fim da rodada, a vez volta ao primeiro.</p><p><b>Esgoto</b> · Entrar na água encerra o movimento. Para subir na margem, tire uma estrela. Cada aliado na casa de destino dá um dado extra. A corrente leva quem termina o turno na água uma casa para baixo. Se sair do mapa, o herói é capturado.</p><p><b>Combate</b> · Espadas acertam de perto e arcos à distância. Escudos cancelam acertos. Queijos dos heróis pagam poderes. Os dos inimigos enchem a roda. A estrela de busca aparece em três faces.</p><p><b>Explorar</b> · Sem inimigos, mande um herói até a marca dourada. No pátio todos devem entrar na árvore. No capítulo II, ocupe as duas marcas com heróis diferentes nas duas últimas salas. O botão Correr dá outro movimento e gasta a ação.</p><p><b>Tempo</b> · A cada seis queijos inimigos, avance a ampulheta e receba reforços. Sem inimigos, cada rodada acrescenta um queijo à roda. Uma captura avança uma página. Os capturados retornam após limpar a sala. Se todos forem capturados ou a ampulheta atingir o limite, a missão termina.</p><p><b>Adaptação</b> · As salas usam encontros fixos. Os encontros, o alcance e os poderes são simplificados. Há seis cartas de busca. Toque em um retrato para gerenciar os achados. A câmera oculta a interface para observar as miniaturas.</p></div>',[['Voltar',typeof back==='function'?back:()=>{}]])
  if(typeof back==='function')escapeTo=back
 }
 $('book').onclick=help
 function place(n){
- if([1,4,5].includes(n))return '<div class="under10"><img src="board'+n+'.webp?v=12" alt="'+maps[n].name+'"></div>'
+ if(n>=6||[1,4,5].includes(n))return '<div class="under10"><img src="board'+n+'.webp?v=12" alt="'+maps[n].name+'"></div>'
  return '<div class="place9" style="background-position:'+n%2*100+'% '+Math.floor(n/2)*100+'%"></div>'
 }
 function pause(){
@@ -329,7 +349,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+track(s).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(i==='foes'?enemy():pic(i))+'<span>'+(i==='foes'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=21')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=22')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -370,16 +390,20 @@ window.addEventListener('pointerup',()=>drag=null)
 window.addEventListener('pointercancel',()=>drag=null)
 function exitReady(){return exitFor(s)!=null}
 function moveGoal(i){
- return i===map(s).goal||(s.room===4&&!s.kitchen&&i===8)||(s.room===1&&i===12)
+ return i===map(s).goal||i===map(s).second||(s.room===4&&!s.kitchen&&i===8)||(s.room===1&&i===12)
 }
 function objective(){
+ if(map(s).second!=null){
+  const occupied=[map(s).goal,map(s).second].filter(p=>live(s).some(h=>h.p===p)).length
+  return (s.room===7?'Runas ocupadas':'Marcas na teia')+' · '+occupied+'/2'
+ }
  if(s.room===1)return live(s).every(v=>bank(v.p))?'Saída azul à esquerda':'Na margem esquerda · '+live(s).filter(v=>bank(v.p)).length+'/4'
  if(s.room===4&&s.kitchen)return 'Siga para a saída norte.'
  return map(s).task
 }
 function initiative(h,go){
  const line=track(s),active=line.indexOf(s.order[0]),next=active<0?-1:line.indexOf(s.order.slice(1).find(id=>line.includes(id))??line[0])
- const title=i=>i==='foes'?(s.room===2?'Baratas':'Ratos'):roster[i][0]
+ const title=i=>i==='foes'?(insects(s)?'Baratas':'Ratos'):roster[i][0]
  const node=$('party')
  node.setAttribute('aria-label','Iniciativa da rodada '+s.round)
  node.style.setProperty('--slots',line.length)
@@ -390,7 +414,7 @@ function initiative(h,go){
   const label=now?'Agora':soon?next===0?'Reinicia':'A seguir':done?'Jogou':''
   const details=v?'<div class="hp">'+Array.from({length:roster[v.t][6]},(_,i)=>'<b class="'+(i<v.hp?'live':'')+'">'+icon('heart')+'</b>').join('')+'</div>':'<div class="count10">× '+foes(s).length+'</div>'
   const cls=(now?' now':soon?' upcoming':'')+(done&&!soon?' played':'')
-  return '<button class="hero '+(v?'p'+id:'host10')+cls+'" data-h="'+id+'" aria-label="'+(j+1)+'. '+title(id)+' · '+(soon?then:label)+'" '+(now?'aria-current="step"':'')+'><i class="rank10">'+(done&&!soon?'✓':j+1)+'</i>'+(v?pic(id):creature(s.room===2?1:0))+'<div><strong>'+title(id)+'</strong>'+details+'</div><span class="flag10">'+label+'</span>'+(v?(v.cheese?'<span class="spark">'+icon('cheese')+' '+v.cheese+'</span>':'')+(v.stun?'<i class="statusStun">'+badge('stun')+'</i>':'')+(v.items.length?'<i class="bagDot">'+icon('bag')+'</i>':''):'')+'</button>'
+  return '<button class="hero '+(v?'p'+id:'host10')+cls+'" data-h="'+id+'" aria-label="'+(j+1)+'. '+title(id)+' · '+(soon?then:label)+'" '+(now?'aria-current="step"':'')+'><i class="rank10">'+(done&&!soon?'✓':j+1)+'</i>'+(v?pic(id):creature(insects(s)?1:0))+'<div><strong>'+title(id)+'</strong>'+details+'</div><span class="flag10">'+label+'</span>'+(v?(v.cheese?'<span class="spark">'+icon('cheese')+' '+v.cheese+'</span>':'')+(v.stun?'<i class="statusStun">'+badge('stun')+'</i>':'')+(v.items.length?'<i class="bagDot">'+icon('bag')+'</i>':''):'')+'</button>'
  }).join('')
  for(const b of node.querySelectorAll('button'))b.onclick=()=>{
   if(!go)return
@@ -413,12 +437,14 @@ function preview(i){
  for(let p of walkPaths(s,actor().p)[i]||[])$('board').children[p].classList.add('path')
 }
 function draw(gait){
- if(!coverOpen)score(s)
+ if(!coverOpen)score(book===2?{...s,room:[0,4,2][s.room-6]}:s)
  previousTip=null
  const m=map(s),h=actor(),turn=s.turn,go=!busy&&turn&&h&&!s.over,paths=h?routes(s,h.p):{},walks=h?walkPaths(s,h.p):{},range=h&&equipment(h).ranged?4:1
- $('title').textContent=m.name;$('chapter').textContent='CAPÍTULO 1　·　'+['PRISÃO','ESGOTO','OPCIONAL','FUGA','TÚNEIS','PASSAGEM'][s.room]
+ document.querySelector('.brand small').textContent=book===2?'O RESGATE DE LILY':'FUGA PARA BARKSBURG'
+ $('title').textContent=m.name;$('chapter').textContent=book===2?'CAPÍTULO II · RESGATE': 'CAPÍTULO 1　·　'+['PRISÃO','ESGOTO','OPCIONAL','FUGA','TÚNEIS','PASSAGEM'][s.room]
  let count=foes(s).length
  $('mission').innerHTML=exitReady()?(s.room===3?'Fuja pela árvore':exitFor(s)===2?'Ajude Maggie ou siga ao norte':'Explore a passagem'):count?(s.room===2?'Ajude Maggie':'Derrote a patrulha')+' <b>'+count+'</b>':objective()
+ if(book===2)$('mission').textContent=count?(insects(s)?'Elimine as baratas':'Derrote a patrulha')+' · '+count:exitReady()?rescueAction():objective()
  $('round').innerHTML=badge('hour')+'<span>Ampulheta</span><strong>'+s.page+' / '+s.limit+'</strong>'
  $('alarm').innerHTML='<div class="wheel" style="--deg:'+Math.min(6,s.wheel)*60+'deg"></div><span>Roda de queijo</span><strong>'+s.wheel+' / 6</strong>'
  $('alarm').title='Quando a roda enche, chegam reforços.'
@@ -485,7 +511,7 @@ function draw(gait){
   $('tip').append(back)
  }
  if(turn?.boost)$('skill').classList.add('on')
- button('end',exitReady()?s.room===3?'Fugir':exitFor(s)===2?'Subir':s.room===2?'Descer':'Explorar':'Encerrar','next',false,()=>{if(exitReady())advance();else pass()})
+ button('end',exitReady()?book===2?rescueAction():s.room===3?'Fugir':exitFor(s)===2?'Subir':s.room===2?'Descer':'Explorar':'Encerrar','next',false,()=>{if(exitReady())advance();else pass()})
 }
 function receive(h,i){
  if(i===2){s.page=Math.max(1,s.page-1);s.deck=shuffle([...s.deck,i]);return}
@@ -519,7 +545,7 @@ function clockStrip(){
 }
 $('quest').onclick=()=>{
  if(busy)return
- modal('A corrida contra o tempo',clockStrip()+'<p>Vocês estão na página '+s.page+'. Ao chegar à página '+s.limit+', a fuga termina em derrota.</p><div class="list"><p><b>Captura</b> · Perder o último coração de um herói avança uma página.</p><p><b>Roda de queijo</b> · '+s.wheel+' de 6 fatias. Cada queijo inimigo e cada rodada encerrada sem inimigos acrescentam uma fatia. Ao completar a roda, a ampulheta avança e chegam reforços se ainda houver tempo.</p></div>',undefined,'PÁGINA '+s.page+' DE '+s.limit)
+ modal('A corrida contra o tempo',clockStrip()+'<p>Vocês estão na página '+s.page+'. Ao chegar à página '+s.limit+', a missão termina em derrota.</p><div class="list"><p><b>Captura</b> · Perder o último coração de um herói avança uma página.</p><p><b>Roda de queijo</b> · '+s.wheel+' de 6 fatias. Cada queijo inimigo e cada rodada encerrada sem inimigos acrescentam uma fatia. Ao completar a roda, a ampulheta avança e chegam reforços se ainda houver tempo.</p></div>',undefined,'PÁGINA '+s.page+' DE '+s.limit)
 }
 function timeNotice(events){
  return new Promise(done=>{
@@ -605,7 +631,7 @@ async function battle(h,f,against){
  if(against){if(r.damage)wound(h,r.damage);return}
  if(!r.damage)return
  f.hp=0
- if(h.t===4){h.cheese++;if(s.room!==2&&s.wheel)s.wheel--}
+ if(h.t===4){h.cheese++;if(!insects(s)&&s.wheel)s.wheel--}
  if(s.room===2&&!s.maggie){
   let n=die(),ok=!!dice[n].star||!foes(s).length
   if(ok){s.maggie=true;s.limit++;s.foes=[];record(s,'Maggie se tornou aliada. Limite ampliado.');cue('win');flash('Maggie ajudou o grupo! +1 página.')}
@@ -688,18 +714,25 @@ function advance(){
   s.tunnelTraps=[...s.traps]
   if(live(s).some(v=>v.p===0))return modal('Dois caminhos',place(2)+'<p>Suba para ajudar Maggie ou siga ao norte com o grupo.</p>',[['Ajudar Maggie',()=>next(2)],['Seguir ao norte',()=>next(5)]],'TÚNEIS DA COZINHA')
  }
+ if(book===2)record(s,s.room===6?'A chave abriu a sala das runas.':'O piso se abriu sobre o ninho.')
  next(dest)
 }
 function next(n){s.choice=false;enter(s,n);zoom=1;fit();cue('loot');run()}
 function finish(){
  busy=false;update();const win=s.over==='win';cue(win?'win':'loss')
- modal(win?'A salvo na árvore':'Fim da fuga',place(win?3:s.room)+'<div class="survivors">'+s.team.map(h=>pic(h.t)).join('')+'</div><p>'+(win?'Os quatro heróis alcançaram o abrigo. '+(s.maggie?'Maggie agora é uma aliada.':''):(live(s).length?'A ampulheta chegou ao limite.':'Todos foram capturados.'))+'</p><p class="status">Página '+s.page+' de '+s.limit+' · '+map(s).name+'</p>',[['Início',home],['Jogar novamente',()=>campaign(0)]],'CAPÍTULO 1 · '+(win?'VITÓRIA':'DERROTA'))
+ if(book===2)return modal(win?'Lily está livre!':'O resgate falhou',place(s.room)+'<div class="survivors">'+s.team.map(h=>pic(h.t)).join('')+(win?pic(5):'')+'</div><p>'+(win?'Um fio se rompe. A teia cede e Lily salta para o chão. “A próxima flecha vai com uma corda”, promete ela. Os cinco voltam juntos para a árvore.':live(s).length?'A ampulheta chegou ao limite.':'Todos foram capturados.')+'</p><p class="status">Página '+s.page+' de '+s.limit+'</p>',[['Campanha',()=>campaign(6)],['Início',home]],'CAPÍTULO II · '+(win?'VITÓRIA':'DERROTA'))
+ modal(win?'A salvo na árvore':'Fim da fuga',place(win?3:s.room)+'<div class="survivors">'+s.team.map(h=>pic(h.t)).join('')+'</div><p>'+(win?'Os quatro heróis alcançaram o abrigo. '+(s.maggie?'Maggie agora é uma aliada.':''):(live(s).length?'A ampulheta chegou ao limite.':'Todos foram capturados.'))+'</p><p class="status">Página '+s.page+' de '+s.limit+' · '+map(s).name+'</p>',[...(win?[['Capítulo II',()=>openBook(2)]]:[]),['Início',home],['Jogar novamente',()=>campaign(0)]],'CAPÍTULO 1 · '+(win?'VITÓRIA':'DERROTA'))
 }
 async function run(){
  busy=true;mode='walk';save();draw()
  if(s.over)return finish()
 
  if(s.intro){
+  if(book===2){
+   const m=map(s)
+   const path=rescue.map((id,i)=>'<span class="'+(s.room===id?'here':'')+'">'+['Chave','Runas','Teia'][i]+'</span>').join('')
+   return modal(m.name,place(s.room)+'<div class="journey">'+path+'</div><p>'+m.intro+'</p><p class="lesson14">'+(s.room===6?'Resgate Lily antes da página '+s.limit+'. Cada captura ou roda de queijo cheia avança a ampulheta.':'Mantenha um herói em cada marca e toque em “'+rescueAction()+'”.')+'</p>',[['Entrar',()=>{s.intro=false;run()}],['Início',home]],'CAPÍTULO II · SALA '+(s.room-5)+' DE 3')
+  }
   const returning=s.room===4&&s.kitchen
   const story=returning?'De volta aos túneis. Siga pela passagem ao norte para chegar à entrada do túnel.':map(s).intro
   const leg=itinerary.indexOf(s.room)

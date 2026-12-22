@@ -1,6 +1,6 @@
 import * as T from './vendor.js'
 import {group,box,bar,cone,ball,tube,merge,mouse,bug} from './art.js?v=7'
-import {maps} from './chapter.js?v=10'
+import {maps} from './chapter.js?v=22'
 const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x663726,brass=0xba7137,gold=0xf8b548,ivory=0xffe69b
 const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328]
 const loc=(m,i)=>m.pts[i].map(n=>n/96-4)
@@ -206,6 +206,54 @@ function detail(g,k,lamps){
   }
   bar(g,oak,[2.01,.222,.86],[3.49,1.39,-2.87],.075)
   for(let i=-3;i<=3;i++)bar(g,0xb59154,[2.01,.222,.86],[1.846+i*.129,.06,1.42],.094,.113)
+ }else if(k===6){
+  // Table, crockery, brass key and the high-backed chairs
+  for(let i=0;i<7;i++){
+   box(g,[0x733b21,0x88472a,0x713822][i%3],-2.08,.158,.69+(i-3)*.49,3.53,.28,.48,.026)
+   for(let x of [-3.71,-.45])ball(g,brass,x,.301,.69+(i-3)*.49,.032,.014,.032)
+  }
+  for(let [x,v] of [[-2.85,.61],[-1.45,.19],[-1.97,1.5]]){
+   cone(g,ivory,x,.32,v,.306,.259,.065,22)
+   for(let i=0;i<5;i++)ball(g,i%2?0x852139:0xbb642a,x+.13*Math.sin(i*3),.38,v+.106*Math.cos(i),.074)
+  }
+  for(const x of [-3.39,3.4])lantern(g,x,.43,-3.79,lamps)
+  const key=group(g,-.66,.14,-1.5)
+  key.rotation.y=-.65
+  for(let j=0;j<12;j++)ball(key,gold,Math.sin(j*pi/6)*.132,0,Math.cos(j*pi/6)*.132,.049)
+  box(key,gold,0,0,.34,.077,.08,.49)
+  box(key,gold,.075,0,.54,.206,.08,.086)
+ }else if(k===7){
+  box(g,oak,-1.84,.46,-2.47,3.32,.85,1.77,.065).rotation.y=.22
+  for(let i=0;i<5;i++)box(g,i%2?0x804027:0x925436,-1.84,.94,-2.47+(i-2)*.366,3.41,.13,.36,.018)
+  for(let i=0;i<2;i++){
+   box(g,0x874326,-2.56+i*1.38,.49,-1.394-i*.31,1.28,.44,.057,.024).rotation.y=.22
+   ball(g,brass,-2.55+i*1.38,.49,-1.33-i*.31,.08)
+  }
+  for(let j=0;j<6;j++){
+   let x=1.75+.34*j
+   box(g,[0x6d2441,0x236468,0x835733][j%3],x,.56,-3.42,.31,1+j%3*.18,.64,.036)
+   box(g,brass,x,.71,-3.084,.31,.05,.04)
+  }
+  for(let j=0;j<5;j++){
+   let x=-3.1+j*.49,v=-2.52+.23*Math.cos(j*4)
+   ball(g,[0x24bba9,0x812e65,0x3f97d3][j%3],x,1.17,v,.17,.21,.17)
+   cone(g,brass,x,1.42,v,.066,.074,.21)
+  }
+  lantern(g,-.62,1.02,-2.68,lamps)
+  for(let i of [7,10]){
+   const [x,v]=loc(maps[k],i)
+   for(let j=0;j<12;j++)box(g,0x85f5e9,x+.41*Math.sin(j*pi/6),.061,v+.41*Math.cos(j*pi/6),.126,.022,.053).rotation.y=j*pi/6
+  }
+ }else if(k===8){
+  for(let j=0;j<8;j++){
+   const u=pi*j/4,x=2.92,z=.3
+   bar(g,ivory,[x,.8,z],[x+Math.sin(u)*1.08,.09,z+Math.cos(u)*1.2],.015)
+   for(const r of [.42,.77])bar(g,ivory,[x+Math.sin(u)*r,.8-.6*r,z+Math.cos(u)*r],[x+Math.sin(u+pi/4)*r,.8-.6*r,z+Math.cos(u+pi/4)*r],.012)
+  }
+  for(let i=0;i<8;i++)ball(g,0xe4dbbb,3.22+.22*Math.sin(i*2),.19+.17*(i%3),-2.34+.3*Math.cos(i*2),.22,.32,.2)
+  cone(g,0xb43627,1.15,.091,.44,.376,.39,.11,24)
+  for(let x of [-1,1])ball(g,ink,1.15+x*.112,.153,.44,.048,.021,.048)
+  lantern(g,-3.7,.21,2.16,lamps)
  }else{
   for(let i=0;i<23;i++){
    const x=(i%12-5.5)*.63,v=i<12?-3.89:3.897
@@ -253,7 +301,7 @@ function seal(){
  ctx.closePath();stroke();ctx.fillStyle='#fff1ae';ctx.fill()
  return c
 }
-const high=(k,i)=>k===2&&i<3?.516:k===0&&i===13?.125:.044
+const high=(k,i)=>k===2&&i<3?.516:k===6&&[12,13,14,18,19,20,24,25,26].includes(i)?.345:k===0&&i===13?.125:.044
 function floor(k,m,refresh){
  const root=new T.Group(),frame=group(root)
  box(frame,ink,0,-.34,0,8.33,.48,8.33,.131)
@@ -271,6 +319,10 @@ function floor(k,m,refresh){
  }
  const lamps=[]
  detail(frame,k,lamps);merge(frame)
+ if(k===8)import("./miniatures.js").then(mod=>mod.miniature(5)).then(lily=>{
+  lily.root.scale.setScalar(1.02);lily.root.position.set(2.98,.09,.15);lily.root.rotation.y=-.65
+  root.add(lily.root);refresh()
+ }).catch(e=>console.warn("Lily",e))
  const canvas=document.createElement('canvas');canvas.width=canvas.height=768
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  const mat=new T.MeshStandardMaterial({roughness:.88})
@@ -571,7 +623,7 @@ export function diorama(field,board){
   }
   const units=s.team.concat(s.foes).filter(a=>a.hp)
   for(const u of units){
-   const t=u.t??(room===2?6:5),i=u.p,[x,z]=seat(m,units,u)
+   const t=u.t??([2,8].includes(room)?6:5),i=u.p,[x,z]=seat(m,units,u)
    const dest=new T.Vector3(x,high(room,i),z)
    const model=(templates[t]??=pawn(t)).clone(),size=pawnSize(t)
    let a=group(actors);a.add(model);a.scale.setScalar(size)
@@ -678,7 +730,7 @@ function illustrated(field,board){
   for(const u of units){
    const [a,b]=seat(m,units,u)
    let [px,py]=project(a,high(k,u.p),b)
-   let el=old.get(u)||document.createElement('i'),t=u.t??(k===2?6:5)
+   let el=old.get(u)||document.createElement('i'),t=u.t??([2,8].includes(k)?6:5)
    el.style.width=scale*164*pawnSize(t)+'%'
    el.style.backgroundPosition=(t*100/6)+'% 0';el.style.left=px+'%';el.style.top=py+'%';el.style.zIndex=Math.round(py*20)
    if(!old.has(u))layer.append(el)
