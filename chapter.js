@@ -1,3 +1,4 @@
+import {chapters} from './storybook.js'
 import {setupV,exitV,defenseV} from './copper.js?v=36'
 import {setup,lightExit,shell} from './lantern.js?v=29'
 import {prepareEncounter,kind,types,occupancy,footprint} from './encounters.js?v=34'
@@ -234,7 +235,7 @@ export function playCard(s,h,i){
  return true
 }
 export function start(ids,chapter=1){
- let s={team:ids.map(t=>({t,hp:roster[t][6],cheese:0,items:[],weapon:-1})),page:1,limit:6,wheel:0,searchVersion:1,discard:[],stash:[],deck:shuffle(cards.map((_,i)=>i)),log:[],maggie:false}
+ let s={team:ids.map(t=>({t,hp:roster[t][6],cheese:0,items:[],weapon:-1})),page:1,limit:chapter===1?chapters[1].limit:6,wheel:0,searchVersion:1,discard:[],stash:[],deck:shuffle(cards.map((_,i)=>i)),log:[],maggie:false}
  s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===5?6:chapter===4?7:chapter===3?5:chapter===2?6:0);return s
 }
 export const itinerary=[0,1,4,2,5,3]
@@ -312,7 +313,7 @@ export function enter(s,n){
  if(n===2)s.counter=6
  const returning=n===4&&s.room===2
  s.slow=false;s.room=n;s.round=1;s.float=null;s.traps=n===4?(returning?s.tunnelTraps||[]:[10]):n===5?[2,22]:n===6?[16]:n===7?[9,14]:n===8?[12]:[]
- s.team.forEach((u,i)=>{if(u.searched&&from!=null)(u.roomsFound??={})[from]=true;u.p=returning?8:map(s).spawn[i];u.searched=!!u.roomsFound?.[n];u.stun=false;if(!u.hp)u.hp=roster[u.t][6]})
+ s.team.forEach((u,i)=>{if(u.searched&&from!=null)(u.roomsFound??={})[from]=true;u.p=returning?8:s.chapter===1&&n===0?chapters[1].space:map(s).spawn[i];u.searched=!!u.roomsFound?.[n];u.stun=false;if(!u.hp)u.hp=roster[u.t][6]})
  s.foes=returning?[]:map(s).enemies.map(p=>({p,hp:1}))
  if(s.chapter===3){
   if(n===0){
