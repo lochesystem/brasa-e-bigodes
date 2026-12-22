@@ -7,6 +7,7 @@ const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x6637
 const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328,0x81c548,0x9b63c5,0xec773d,0xd9b126]
 const loc=(m,i)=>m.pts[i].map(n=>n/96-4)
 // Shared by the WebGL and illustrated boards. Occupancy only changes position.
+const largeBase=1.12
 const pawnSize=t=>t===5?.70:t===6?.62:.85
 const formation=[
  [],[[0,0]],
@@ -747,10 +748,15 @@ export function diorama(field,board){
   for(const u of units){
    const t=u.t===5?7:u.t??({w:8,s:8,c:9,g:10,b:6,r:5,e:5}[kind(s,u)]),i=u.p,[x,z]=seat(m,units,u)
    const dest=new T.Vector3(x,high(room,i),z)
-   const model=(templates[t]??=pawn(t)).clone(),size=u.kind==='w'?1.12:t===10?.65:pawnSize(t)
+   const model=(templates[t]??=pawn(t)).clone(),size=u.kind==='w'?largeBase:t===10?.65:pawnSize(t)
    let a=group(actors),crown;a.add(model)
+   // Match the Weaver's footprint without stretching the centipede or its gait.
+   const baseScale=u.kind==='c'?largeBase/size:1
+   if(u.kind==='c'||u.kind==='w'){
+    model.children[0].scale.set(baseScale,1,baseScale)
+    cone(a,gold,0,.112,0,.435*baseScale,.44*baseScale,.054,32)
+   }
    if(u.kind==='w'){
-    cone(a,gold,0,.112,0,.435,.44,.054,32)
     crown=group(a)
     cone(crown,brass,0,.738,-.12,.179,.15,.095,10)
     for(let j=0;j<5;j++)cone(crown,gold,.15*Math.cos(j*tau/5),.838,-.12+.15*Math.sin(j*tau/5),.006,.065,.176,5)
@@ -759,7 +765,7 @@ export function diorama(field,board){
    if(u.kind==='e')cone(a,gold,0,.13,0,.44,.44,.07,32)
    a.scale.setScalar(size)
    if(u===current||board.children[i]?.classList.contains('target')){
-    const ring=new T.Mesh(ringGeo,rings[u===current?0:1]);ring.position.y=.045;a.add(ring)
+    const ring=new T.Mesh(ringGeo,rings[u===current?0:1]);ring.scale.set(baseScale,1,baseScale);ring.position.y=.045;a.add(ring)
    }
    const shadow=new T.Mesh(plane,shadowMat);shadow.position.y=.029;a.add(shadow)
    const from=prev.get(u)||dest
