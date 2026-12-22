@@ -7,6 +7,19 @@
 #popup .bookTabs button[aria-pressed=true]{color:#321b0b;background:linear-gradient(#ffdf9f,#dfa456);box-shadow:inset 0 0 0 2px #fff3}
 #popup.campaign .roomPrint .under10{width:min(100%,30vh);margin:auto}
 @media(max-width:550px){#popup .bookTabs button{font-size:clamp(10px,3.1vw,13px);padding:10px 5px;flex:1}}
+#popup .relic.crop27{display:grid;align-items:center;overflow:hidden;background:radial-gradient(ellipse,#634529,#1a1010);width:100%}
+#popup .crop27:before,#popup .crop27:after{display:none}
+#popup .crop27 .gear{width:100%;height:auto;aspect-ratio:2.32;border-block:1px solid #af8554}
+#popup .item9 .crop27{aspect-ratio:auto;padding:22px 0 17px}
+#popup #bag9 .crop27{width:46px}
+#popup .stock27{color:#ffd688;font-weight:bold}
+#search{position:relative}
+#search:after{content:attr(data-left);position:absolute;top:2px;right:3px;color:#ffdf9a;font:bold 11px Body;text-shadow:0 1px 3px black}
+#popup .crop27 .gear{clip-path:inset(0 0 22%);transform:translateY(11%);border:0}
+#popup .crop27:not(.ref47,.ref48) .gear{mask-image:linear-gradient(#000 65%,transparent 79%)}
+#popup .crop27.ref51 .gear{clip-path:inset(10% 0 22%)}
+#popup .crop27.ref17 .gear,#popup .crop27.ref35 .gear,#popup .crop27.ref52 .gear,#popup .crop27.ref60 .gear{clip-path:none;mask-image:none;transform:none}
+#popup .item9 .crop27{height:clamp(125px,27dvh,244px);background:radial-gradient(ellipse,#734826,#23130e)}
 </style></head>
 <body><div id="loading"><strong>Mice &amp; Mystics</strong><small>PREPARANDO O TABULEIRO</small></div><div id="stars"></div>
 <header><div class="brand"><span class="seal" data-icon="crown"></span><div><strong>Mice &amp; Mystics</strong><small>FUGA PARA BARKSBURG</small></div></div>
@@ -21,4 +34,4 @@
 </main>
 <footer><div id="tip" aria-live="polite"></div><div id="dock"></div></footer>
 <dialog id="popup"></dialog>
-<script type="module" src="./escape.js?v=26"></script></body></html>
+<script type="module" src="./escape.js?v=27"></script></body></html>

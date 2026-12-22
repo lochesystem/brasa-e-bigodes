@@ -1,3 +1,4 @@
+import {cards,isWeapon} from './search.js?v=27'
 import {faces} from './faces.js'
 // Each walkable space has its own position in the supplied tile, in 768-unit coordinates.
 const layouts=[
@@ -128,7 +129,8 @@ export const deck=[
  ['Anel da força felina','+1 dado em ataques corpo a corpo. Exige agilidade 2.'],
  ['Escudo de botão','+1 dado de defesa. Guerreiro ou curandeira.']
 ]
-export const canUse=(i,t)=>[[0,1,2],[1,3],[],[0,1,2,3],[0,1,3,4,5],[0,2,3]][i].includes(t)
+for(const c of cards.slice(6))deck.push([c.name,c.text])
+export const canUse=(i,t)=>i>=6?!!cards[i]&&!cards[i].auto:[[0,1,2],[1,3],[],[0,1,2,3],[0,1,3,4,5],[0,2,3]][i].includes(t)
 export const live=s=>s.team.filter(u=>u.hp>0),foes=s=>s.foes.filter(u=>u.hp>0),map=s=>maps[s.room]
 export const die=()=>Math.floor(Math.random()*6)+1
 export function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -142,8 +144,44 @@ export function routes(s,p){
  return paths
 }
 export function record(s,msg){s.log.unshift(msg);s.log.length=Math.min(65,s.log.length)}
+export function upgradeDeck(s){
+ if(!s||s.searchVersion===1)return
+ // Retain old IDs, including any copies already held or consumed.
+ s.discard=[]
+ if(!s.deck.includes(3)&&!s.team.some(h=>h.items.includes(3)))s.discard.push(3)
+ s.deck=shuffle([...s.deck,...cards.slice(6).map((_,i)=>i+6)])
+ s.searchVersion=1
+}
+export function drawCard(s,h){
+ if(!s.deck.length||s.deck.length===1&&s.deck[0]===2&&s.discard.length){
+  s.deck=shuffle([...s.deck,...s.discard]);s.discard=[]
+ }
+ if(!s.deck.length)return
+ const i=s.deck.shift(),card=cards[i]
+ if(i===2){s.page=Math.max(1,s.page-1);s.deck=shuffle([...s.deck,i])}
+ else if(card.auto){card.auto(s,h);s.discard.push(i)}
+ else{h.items.push(i);if(isWeapon(i)&&canUse(i,h.t))h.weapon=i}
+ return i
+}
+export function playCard(s,h,i){
+ if(!s.turn||s.order[0]!==h.t||!h.hp||!h.items.includes(i)||!canUse(i,h.t))return false
+ if(i===3)s.float=h.t
+ else{
+  const party=live(s),paths=routes(s,h.p)
+  const heal=(v,n)=>{const prev=v.hp;v.hp=Math.min(roster[v.t][6],v.hp+n);return v.hp>prev}
+  const hit=(count,range=Infinity)=>{
+   const targets=foes(s).filter(v=>paths[v.p].length<=range).sort((a,b)=>paths[a.p].length-paths[b.p].length).slice(0,count)
+   targets.forEach(v=>v.hp=0)
+   return !!targets.length
+  }
+  if(!cards[i].use||cards[i].use({s,h,party,heal,hit})===false)return false
+ }
+ delete s.turn.back
+ h.items.splice(h.items.indexOf(i),1);s.discard.push(i)
+ return true
+}
 export function start(ids,chapter=1){
- let s={team:ids.map(t=>({t,hp:roster[t][6],cheese:0,items:[],weapon:-1})),page:1,limit:6,wheel:0,deck:shuffle([0,1,2,3,4,5]),log:[],maggie:false}
+ let s={team:ids.map(t=>({t,hp:roster[t][6],cheese:0,items:[],weapon:-1})),page:1,limit:6,wheel:0,searchVersion:1,discard:[],deck:shuffle(cards.map((_,i)=>i)),log:[],maggie:false}
  s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===3?5:chapter===2?6:0);return s
 }
 export const itinerary=[0,1,4,2,5,3]
@@ -180,7 +218,7 @@ export function track(s){
 }
 export function enter(s,n){
  const returning=n===4&&s.room===2
- s.room=n;s.round=1;s.float=null;s.traps=n===4?(returning?s.tunnelTraps||[]:[10]):n===5?[2,22]:n===6?[16]:n===7?[9,14]:n===8?[12]:[]
+ s.slow=false;s.room=n;s.round=1;s.float=null;s.traps=n===4?(returning?s.tunnelTraps||[]:[10]):n===5?[2,22]:n===6?[16]:n===7?[9,14]:n===8?[12]:[]
  s.team.forEach((u,i)=>{u.p=returning?8:map(s).spawn[i];u.searched=false;u.stun=false;if(!u.hp)u.hp=roster[u.t][6]})
  s.foes=returning?[]:map(s).enemies.map(p=>({p,hp:1}))
  if(s.chapter===3){
@@ -204,15 +242,24 @@ export function enter(s,n){
  s.routeVersion=10;s.intro=true;s.turn=null;record(s,map(s).name+' · Página '+s.page)
 }
 export function equipment(u){
- const [,,atk,def,lore]=roster[u.t],ranged=u.weapon===1||[1,5].includes(u.t)&&u.weapon<0
- return {atk:ranged?(u.t===5?atk:lore):atk+(u.weapon===0?1:u.t===2?2:1)+Number(u.items.includes(4)&&canUse(4,u.t)),def:def+Number([0,3].includes(u.t))+Number(u.items.includes(5)&&canUse(5,u.t)),ranged}
+ const [,,atk,def,lore]=roster[u.t],w=cards[u.weapon]
+ const range=w?.range??(u.weapon===1||[1,5].includes(u.t)&&u.weapon<0?4:1)
+ const protection={Peitoral:Number([0,3].includes(u.t))}
+ for(const i of u.items){
+  const c=cards[i]
+  if(c.slot&&c.def&&canUse(i,u.t))protection[c.slot]=Math.max(protection[c.slot]||0,c.def)
+ }
+ const ranged=range>=4
+ const damage=w?.atk!=null?atk+w.atk:ranged?(u.t===5?atk:lore):atk+(u.weapon===0?1:u.t===2?2:1)
+ return {atk:damage+Number(!ranged&&u.items.includes(4)&&canUse(4,u.t)),def:def+(w?.def||0)+Object.values(protection).reduce((a,b)=>a+b,0),ranged,range}
 }
 export function combatPool(s,u,enemy=false){
  let {atk,def,ranged}=equipment(u)
- return {attack:enemy?(insects(s)?1:2):atk+(s.turn?.boost?2:0),defense:enemy?def:insects(s)?0:1,bow:!enemy&&ranged}
+ return {attack:enemy?(insects(s)?1:2):atk+(s.turn?.boost?2:0)+(u.extra||0),defense:enemy?def+(u.guard||0):insects(s)?0:1,bow:!enemy&&ranged}
 }
 export function rollCombat(s,u,enemy=false,incoming){
  const {attack,defense,bow}=combatPool(s,u,enemy)
+ if(enemy)u.guard=0;else u.extra=0
  const a=incoming??Array.from({length:attack},die)
  const d=Array.from({length:defense},die)
  let hits=a.filter(n=>faces[n][bow?'bow':'sword']).length
