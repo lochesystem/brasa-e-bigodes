@@ -1,6 +1,6 @@
 import {setup,lightExit,shell} from './lantern.js?v=29'
-import {prepareEncounter,kind,types,occupancy,footprint} from './encounters.js?v=30'
-import {cards,isWeapon} from './search.js?v=27'
+import {prepareEncounter,kind,types,occupancy,footprint} from './encounters.js?v=34'
+import {cards,isWeapon} from './search.js?v=34'
 import {faces} from './faces.js'
 // Each walkable space has its own position in the supplied tile, in 768-unit coordinates.
 const layouts=[
@@ -23,8 +23,8 @@ const layouts=[
  [[395,95],[377,189],[473,199],[563,265],[619,345],[682,353],[682,439],[605,435],[628,537],[556,521],[586,611],[514,623],[448,526],[415,651],[337,605],[341,499],[235,605],[229,505],[137,535],[116,432],[95,334],[145,226],[247,202]]
 ]
 export const maps=[
- {name:'Sala da Guarda',art:'castle',q:2,spawn:[0,1,5,6],enemies:[2,28,32],goal:13,task:'Leve um herói até a grade.',intro:'Uma grade solta no centro da sala dá acesso às passagens do castelo. Derrote a patrulha e leve um herói até a grade.'},
- {name:'Esgoto',art:'under48',q:0,spawn:[28,28,28,28],enemies:[0,2,23],goal:8,task:'Reúna todos na margem esquerda.',intro:'A grade cede e os quatro caem na correnteza. Alcance a margem esquerda com todo o grupo e explore a saída azul.'},
+ {name:'Sala da Guarda',art:'castle',q:2,spawn:[0,1,5,6],enemies:[2,28,32],goal:13,task:'Leve um herói até a grade.',intro:'Uma grade solta no centro da sala dá acesso às passagens do castelo. Derrote a patrulha e leve um herói até a grade. No elmo do canto inferior direito, uma busca com estrela permite escolher o Tesouro do Funileiro.'},
+ {name:'Esgoto',art:'under48',q:0,spawn:[28,28,28,28],enemies:[0,2,23],goal:8,task:'Reúna todos na margem esquerda.',intro:'A correnteza segue as setas e arrasta cada herói uma casa no fim do turno. Busque na água para encontrar o Anzol e Linha. Alcance a margem esquerda com todo o grupo e explore a saída azul.'},
  {name:'Cozinha',art:'castle',q:1,spawn:[18,18,18,18],enemies:[0,2,3,8,10,15,21,26],goal:18,task:'Volte pelo alçapão.',intro:'Ajude Maggie a combater as baratas. Cada barata derrotada dá uma chance de chamar a atenção dela. Conquiste sua amizade para ganhar uma página extra.'},
  {name:'Pátio',art:'castle',q:0,spawn:[16,16,16,16],enemies:[4,29,34],goal:0,task:'Leve todos à árvore.',intro:'A entrada da árvore fica entre as raízes, no alto à esquerda. Um corvo ronda o pátio. Quem tirar 1 no movimento sofre um ferimento, até os inimigos.'},
  {name:'Túneis da Cozinha',art:'under47',q:0,spawn:[3,3,3,3],enemies:[16,13],goal:0,flip:8,task:'Saída ao norte ou alçapão dourado.',intro:'A voz de Maggie ecoa nas galerias. Suba pelo alçapão dourado para ajudá-la ou siga pela passagem ao norte até a entrada do túnel.'},
@@ -146,21 +146,71 @@ export function routes(s,p,allowed=()=>true){
  return paths
 }
 export function record(s,msg){s.log.unshift(msg);s.log.length=Math.min(65,s.log.length)}
+export const cardId=ref=>cards.findIndex(c=>c.ref===ref)
+export function migrateParty(s){
+ s.stash??=[]
+ for(const h of s.team){
+  for(const i of h.items.filter(i=>cards[i]?.party)){
+   if(!s.stash.includes(i))s.stash.push(i)
+   if(h.weapon===i)h.weapon=-1
+  }
+  h.items=h.items.filter(i=>!cards[i]?.party)
+  if(h.searched)remember(s,h)
+ }
+}
+export function remember(s,h){
+ h.searched=true
+ ;(h.roomsFound??={})[s.room]=true
+}
+export function specialAt(s,h){
+ if((s.chapter??1)!==1||h.searched)return
+ const ref=s.room===0&&h.p===27?3:water(s,h.p)?50:null
+ if(ref!=null&&!s.specials?.[ref]&&s.deck.includes(cardId(ref)))return cardId(ref)
+}
+export function exchangeOptions(s){
+ return s.deck.filter(i=>cards[i].weapon||['Peitoral','Escudo','Elmo'].includes(cards[i].slot))
+}
+export function exchange(s,h,i){
+ const id=cardId(3)
+ if(h.t!==2||!h.items.includes(id)||!exchangeOptions(s).includes(i))return false
+ h.items.splice(h.items.indexOf(id),1);s.discard.push(id)
+ s.deck=shuffle(s.deck.filter(j=>j!==i))
+ h.items.push(i)
+ if(isWeapon(i)&&canUse(i,h.t))h.weapon=i
+ return true
+}
+export function discardForCheese(s,h,i,previous){
+ if(!h.items.includes(i)||cards[i].auto||cards[i].party)return false
+ h.items.splice(h.items.indexOf(i),1)
+ if(h.weapon===i)h.weapon=h.items.includes(previous)?previous:-1
+ s.discard.push(i);h.cheese++
+ return true
+}
 export function upgradeDeck(s){
- if(!s||s.searchVersion===1)return
+ if(!s)return
+ s.chapter??=1
+ migrateParty(s)
+ if(s.searchVersion===1)return
  // Retain old IDs, including any copies already held or consumed.
  s.discard=[]
  if(!s.deck.includes(3)&&!s.team.some(h=>h.items.includes(3)))s.discard.push(3)
  s.deck=shuffle([...s.deck,...cards.slice(6).map((_,i)=>i+6)])
  s.searchVersion=1
 }
-export function drawCard(s,h){
+export function drawCard(s,h,chosen){
+ if(chosen!=null&&chosen!==specialAt(s,h))return
+ if(chosen!=null){
+  ;(s.specials??={})[cards[chosen].ref]=true
+  s.deck=[chosen,...shuffle(s.deck.filter(i=>i!==chosen))]
+ }
  if(!s.deck.length||s.deck.length===1&&s.deck[0]===2&&s.discard.length){
   s.deck=shuffle([...s.deck,...s.discard]);s.discard=[]
  }
  if(!s.deck.length)return
+ remember(s,h)
  const i=s.deck.shift(),card=cards[i]
  if(i===2){s.page=Math.max(1,s.page-1);s.deck=shuffle([...s.deck,i])}
+ else if(card.party)(s.stash??=[]).push(i)
  else if(card.auto){card.auto(s,h);s.discard.push(i)}
  else{h.items.push(i);if(isWeapon(i)&&canUse(i,h.t))h.weapon=i}
  return i
@@ -183,11 +233,24 @@ export function playCard(s,h,i){
  return true
 }
 export function start(ids,chapter=1){
- let s={team:ids.map(t=>({t,hp:roster[t][6],cheese:0,items:[],weapon:-1})),page:1,limit:6,wheel:0,searchVersion:1,discard:[],deck:shuffle(cards.map((_,i)=>i)),log:[],maggie:false}
+ let s={team:ids.map(t=>({t,hp:roster[t][6],cheese:0,items:[],weapon:-1})),page:1,limit:6,wheel:0,searchVersion:1,discard:[],stash:[],deck:shuffle(cards.map((_,i)=>i)),log:[],maggie:false}
  s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===4?7:chapter===3?5:chapter===2?6:0);return s
 }
 export const itinerary=[0,1,4,2,5,3]
 export const water=(s,p)=>s.room===1&&p>=24
+// Channel indices increase toward the bottom. Painted arrows point toward rows 24/25.
+export function downstream(s,p){
+ if(!water(s,p)||s.float!=null)return p
+ if(p<26)return -1
+ return occupancy(s,p-2)<4?p-2:p
+}
+export function linked(s,a,b){return a!==b&&s.hook?.includes(a)&&s.hook.includes(b)}
+export function targets(s,f,used=new Set()){
+ const path=routes(s,f.p)
+ return live(s).filter(h=>s.room!==3||h.p!==0).sort((a,b)=>
+  Number(used.has(a))-Number(used.has(b))||path[a.p].length-path[b.p].length||
+  s.sequence.indexOf(a.t)-s.sequence.indexOf(b.t))
+}
 export const bank=p=>p<24&&p%4<2
 // Attack distances use the original graph. Movement must respect capacity.
 export function approach(s,f,target){
@@ -196,12 +259,19 @@ export function approach(s,f,target){
  return paths[target]??map(s).edges[target].map(i=>paths[i]).filter(Boolean).sort((a,b)=>a.length-b.length)[0]
 }
 export function walkPaths(s,p){
- const paths=routes(s,p,i=>s.float!=null||occupancy(s,i)<4)
- if(s.float!=null)for(const i of Object.keys(paths))if(+i!==p&&occupancy(s,+i)>=4)delete paths[i]
- if(s.room!==1||s.float!=null)return paths
- for(const [i,path] of Object.entries(paths)){
-  if(water(s,p)?path.length>1||+i===p-2&&water(s,+i):path.slice(0,-1).some(j=>water(s,j)))delete paths[i]
+ // Only heroes traverse the line. Do not let attacks or enemies use this shortcut.
+ const paths={[p]:[]},queue=[p],air=s.float!=null
+ for(const i of queue){
+  if(!air&&i!==p&&(water(s,i)||water(s,p)))continue
+  let edges=map(s).edges[i]
+  if(s.hook?.includes(i))edges=[...edges,s.hook.find(j=>j!==i)]
+  for(const j of edges){
+   if(paths[j]||(!air&&occupancy(s,j)>=4))continue
+   if(!air&&water(s,i)&&water(s,j)&&j===i+2)continue
+   paths[j]=[...paths[i],j];queue.push(j)
+  }
  }
+ if(air)for(const i of queue)if(i!==p&&occupancy(s,i)>=4)delete paths[i]
  return paths
 }
 export function exitFor(s){
@@ -227,9 +297,20 @@ export function track(s){
  return s.sequence.filter(i=>i==='foes'?foes(s).length:s.team.find(h=>h.t===i)?.hp)
 }
 export function enter(s,n){
+ const from=s.room
+ if(s.grape){
+  s.deck=shuffle([...s.deck,s.grape.id]);delete s.grape
+ }
+ for(const key of ['hook','fork']){
+  if(s[key]!=null){
+   const id=cards.findIndex(c=>c.party===key)
+   s.deck=shuffle([...s.deck,id]);delete s[key]
+  }
+ }
+ if(n===2)s.counter=6
  const returning=n===4&&s.room===2
  s.slow=false;s.room=n;s.round=1;s.float=null;s.traps=n===4?(returning?s.tunnelTraps||[]:[10]):n===5?[2,22]:n===6?[16]:n===7?[9,14]:n===8?[12]:[]
- s.team.forEach((u,i)=>{u.p=returning?8:map(s).spawn[i];u.searched=false;u.stun=false;if(!u.hp)u.hp=roster[u.t][6]})
+ s.team.forEach((u,i)=>{if(u.searched&&from!=null)(u.roomsFound??={})[from]=true;u.p=returning?8:map(s).spawn[i];u.searched=!!u.roomsFound?.[n];u.stun=false;if(!u.hp)u.hp=roster[u.t][6]})
  s.foes=returning?[]:map(s).enemies.map(p=>({p,hp:1}))
  if(s.chapter===3){
   if(n===0){
@@ -237,8 +318,12 @@ export function enter(s,n){
    if(s.shot!=='lure')s.foes.push({p:10,hp:1},{p:26,hp:1})
   }
   if(n===3)s.foes.push({p:21,hp:1})
-  if(n!==5)for(const h of s.team)if(h.t===5)h.cheese+=2
+
  }
+ if(s.chapter!==4&&!returning&&s.log.length&&!s.visited?.[n]){
+  for(const h of s.team)if(h.t===5)h.cheese+=2
+ }
+ ;(s.visited??={})[n]=true
  prepareEncounter(s,map(s),shuffle,returning)
  if(s.chapter===4)setup(s)
  if(returning){
@@ -283,3 +368,4 @@ export function rollCombat(s,u,enemy=false,incoming,f){
  s.wheel+=cheese(enemy?a:d)
  return {a,d,hits,blocks,bow,damage:Math.max(0,hits-blocks)}
 }
+

@@ -100,7 +100,11 @@ body > #tray {
   #popup.discover .item9 .relic:not(.crop27) {height:33dvh}
 }
 #artView .artPan {max-height:min(65dvh,calc(95dvh - 130px))}
-</style><link rel="stylesheet" href="encounter.css?v=28"><link rel="stylesheet" href="lantern.css?v=29"></head>
+</style><link rel="stylesheet" href="encounter.css?v=28"><link rel="stylesheet" href="lantern.css?v=29"><style>
+#popup .select34{width:min(82vw,58dvh,480px);aspect-ratio:1;position:relative;margin:12px auto}
+#popup.craft .select34 button{position:absolute;transform:translate(-50%,-50%);min-height:0;width:11%;aspect-ratio:1;border:2px solid #ffd37a;border-radius:50%;background:#0d4343dc;padding:0;color:white;font:bold 17px Body}
+#popup.craft .select34 button:disabled{background:#a5321c;opacity:1}
+</style></head>
 <body><div id="loading"><strong>Mice &amp; Mystics</strong><small>PREPARANDO O TABULEIRO</small></div><div id="stars"></div>
 <header><div class="brand"><span class="seal" data-icon="crown"></span><div><strong>Mice &amp; Mystics</strong><small>FUGA PARA BARKSBURG</small></div></div>
 <div class="heading"><small id="chapter"></small><h1 id="title"></h1></div>
@@ -150,4 +154,5 @@ new MutationObserver(()=>{
 }).observe(popup,{childList:true})
 </script>
 
-<script type="module" src="./escape.js?v=33"></script></body></html>
+<script type="module" src="./escape.js?v=34"></script></body></html>
+

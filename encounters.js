@@ -41,7 +41,7 @@ export function prepareEncounter(s,m,shuffle,back=false,legacy=false){
  if(!s.packs)s.packs=[false,true].map(d=>shuffle(sheets.map((_,i)=>i).filter(i=>hard(i)===d)))
  if(back&&s.tunnelCard){s.encounter=s.tunnelCard;s.encounter.pending=false;return}
  const special=legacy||back||[0,2,8].includes(s.room)
- const tier=Number(s.page>=3)
+ const tier=s.chapter===1?0:Number(s.page>=3)
  if(!s.packs[tier].length)s.packs[tier]=shuffle(sheets.map((_,i)=>i).filter(i=>hard(i)===!!tier))
  const id=special?-1:s.packs[tier].pop()
  const title=legacy?'Encontro em curso':special?({0:s.chapter===3?'A guarda do badalo':'A guarda da prisão',2:'O jantar de Maggie',8:'O casulo de Lily'}[s.room]||'Caminho de volta'):id<12?'Ratoeiras':id<15?'Emboscada':'Patrulha'
@@ -70,3 +70,4 @@ export function spawnWave(s,m,row,shuffle){
  }
  return added.length
 }
+
