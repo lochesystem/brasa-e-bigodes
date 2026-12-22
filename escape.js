@@ -1,7 +1,8 @@
 import {tutorial} from './tutorial.js?v=48'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
-import * as C from './campaign.js?v=40'
+import * as C from './campaign.js?v=49'
+import * as Fields from './fields.js?v=49'
 const {titles,chapters}=C
 import {showStudio} from './studio.js?v=16'
 import {openCover} from './autumn.js?v=15'
@@ -113,8 +114,8 @@ const dialog=$('popup'),wait=ms=>new Promise(r=>setTimeout(r,ms))
 let s,busy=false,mode='walk',timer,zoom=1,tx=0,ty=0
 const slots={}
 let book=1
-try{const id=+localStorage.getItem('barksburg-livro-recente');if([2,3,4,5].includes(id))book=id}catch{}
-for(const id of [1,2,3,4,5]){
+try{const id=+localStorage.getItem('barksburg-livro-recente');if([2,3,4,5,6].includes(id))book=id}catch{}
+for(const id of [1,2,3,4,5,6]){
  try{slots[id]=JSON.parse(localStorage.getItem('barksburg-book37-'+id))}catch{}
 }
 s=slots[book]
@@ -204,7 +205,7 @@ function home(){
  const crest='<div class="crest15">'+sprig+'<svg class="crown15" viewBox="0 0 80 55" aria-hidden="true"><path fill="#a3291f" stroke="#f4c87f" stroke-width="2" d="M11 18L27 29L40 8L53 29L69 18L62 43Q39 37 18 43Z"/><path fill="#f7d091" d="M9 14L24 33L40 6L55 33L71 14L64 43Q40 37 16 43ZM18 46Q40 40 62 46V50Q40 45 18 50Z"/><path fill="#812116" stroke="#fff1bc" d="M40 20L46 29L40 38L34 29Z"/><circle fill="#ffdd92" cx="9" cy="14" r="3"/><circle fill="#ffdd92" cx="71" cy="14" r="3"/><circle fill="#ffdd92" cx="40" cy="6" r="3"/></svg>'+sprig+'</div>'
  screen('cover','<canvas id="autumn" aria-hidden="true"></canvas><div class="dusk15"></div><button id="motion15"><i></i></button><div class="coverBody">'+crest+'<h2>Mice <i>&amp;</i> Mystics</h2><p class="tagline">Crônicas de Barksburg</p><div class="homeLinks">'+
  (saved?btn('continue',icon('flag'),'Continuar',map(s).name+' · Rodada '+s.round,true):'')+
- btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I a V',!saved)+
+ btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I a VI',!saved)+
  '<div class="twins"><button id="tutorial">Tutorial</button><button id="codex">'+icon('bag')+' Compêndio</button><button id="options">'+icon('sound')+' Ajustes</button></div></div></div><div class="bottomNote">Adaptação de fã　·　<a href="./farois.html">Brasa &amp; Bigodes</a></div>',{tutorial:learn,continue:resume,campaign:()=>campaign(),codex:()=>codex(),options:()=>settings(home)})
  openCover(dialog)
 }
@@ -213,9 +214,9 @@ function surface(n){
  return 'background-image:url('+m.art+'.webp);background-size:'+size+' '+size+';background-position:'+m.q%2*100+'% '+(m.q>1?100:0)+'%'
 }
 function campaign(){
- const d=chapters[book],saved=s&&!s.over
+ const d=chapters[book],startTile=book===6&&Fields.startRoom(slots[5])===2?'galley':d.start,saved=s&&!s.over
  const tabs=titles.slice(1).map((v,i)=>'<button data-book="'+(i+1)+'" aria-pressed="'+(book===i+1)+'">'+v+(slots[i+1]?.over==='win'?' ✓':'')+'</button>').join('')
- const tiles=d.grid.flat().map(t=>t?'<div class="piece37" style="'+surface(C.tile[t])+'"><span>'+maps[C.tile[t]].name+'</span>'+(t===d.start?'<b>Início</b>':'')+'</div>':'<div></div>').join('')
+ const tiles=d.grid.flat().map(t=>t?'<div class="piece37"><i style="position:absolute;inset:0;'+surface(C.tile[t])+(book===6&&t==='entrance'?';transform:rotate(-90deg)':'')+'"></i><span>'+maps[C.tile[t]].name+'</span>'+(t===startTile?'<b>Início</b>':'')+'</div>':'<div></div>').join('')
  screen('campaign atlas37','<div class="folio"><button class="goBack" id="back">‹　Início</button><small>TRISTEZA E LEMBRANÇA</small><div class="tabs37">'+tabs+'</div><h2>'+d.title+'</h2><div class="layout37"><div class="tiles37" style="--cols:'+d.grid[0].length+'">'+tiles+'</div><section><small>CAPÍTULO '+titles[book]+'　◆　'+d.count+' HERÓIS</small><p>'+C.goals[book]+'</p><p>'+C.rules[book]+'</p><strong>Fim do capítulo · página '+d.limit+'</strong></section></div><div class="chapterActions">'+(saved?'<button id="continue" class="primary">Continuar · '+map(s).name+'</button>':'')+'<button id="new" class="'+(saved?'':'primary')+'">'+(saved?'Recomeçar':book===4?'Reunir os seis':'Escolher heróis')+icon('next')+'</button></div></div>',{back:home,continue:resume,new:()=>select()},home)
  dialog.querySelectorAll('[data-book]').forEach(el=>el.onclick=()=>openBook(+el.dataset.book))
 }
@@ -279,7 +280,7 @@ function tokens(i=0){
 }
 function begin(ids){
  const startGame=()=>{
-  const state=C.beginBook(ids,book,{maggie:book===3&&slots[1]?.over==='win'&&slots[1].maggie})
+  const state=C.beginBook(ids,book,{previous:slots[5],maggie:book===3&&slots[1]?.over==='win'&&slots[1].maggie})
   A.inherit(state,slots[book-1])
   if(book>3&&slots[3]?.over==='win'&&slots[3].meeps)state.meepsUnlocked=true
   prepareParty(state,()=>select(ids))
@@ -376,7 +377,8 @@ function gallery(back,all=false,query='',scroll=0){
  render();dialog.scrollTop=scroll
 }
 function showItem(i,h,found=false,page=null,back=found?leave:()=>inspect(h),previous=-1){
- const [kind,ic,bonus,desc,req,color]=treasures[i],own=h&&h===actor()&&h.hp&&h.items.includes(i),usable=h&&canUse(i,h.t)
+ const catnip=s?.chapter===6&&cards[i].ref===65
+ const [kind,ic,bonus,originalDesc,req,color]=treasures[i],desc=catnip?'Afaste Brodie do Pátio após a derrota do corvo.':originalDesc,own=h&&h===actor()&&h.hp&&h.items.includes(i),usable=h&&canUse(i,h.t)
  const actions=[]
  const armed=h&&usable&&isWorn(h,i)
  let state=!h?(i>=6?'Busca · Efeito adaptado':'Baralho de busca'):cards[i].auto?'Evento resolvido · Descartado':i===2?(page===s.page?'Já na primeira página':'Página '+page+' → '+s.page):armed?'Equipado por '+name(h):'Na mochila de '+name(h)
@@ -395,7 +397,14 @@ function showItem(i,h,found=false,page=null,back=found?leave:()=>inspect(h),prev
    delete s.turn.back;record(s,'Nez escolheu '+deck[j][0]);update();showItem(j,h,false,null,leave)
   })
  }])
- if(own&&usable&&(i===3||cards[i].use))actions.push([i===3?'Ler pergaminho':'Usar carta',async()=>{
+ if(own&&catnip)actions.push(['Afastar Brodie',async()=>{
+  const cat=Fields.cat(s)
+  if(!s.crowGone||!cat||s.room!==3){dialog.querySelector('.state9').textContent='Espere Brodie interceptar o corvo no Pátio.';return}
+  cat.hp=0;h.items.splice(h.items.indexOf(i),1);s.discard.push(i);delete s.turn.back
+  record(s,'A erva de gato afastou Brodie.');dialog.close();busy=true
+  if(!await resolve()){busy=false;update()}
+ }])
+ if(own&&!catnip&&usable&&(i===3||cards[i].use))actions.push([i===3?'Ler pergaminho':'Usar carta',async()=>{
   if(!playCard(s,h,i)){dialog.querySelector('.state9').textContent='Sem efeito agora · Carta preservada';return}
   const msg=deck[i][0]+' · '+treasures[i][2]
   record(s,msg);cue('magic');dialog.close();busy=true
@@ -412,7 +421,7 @@ function showItem(i,h,found=false,page=null,back=found?leave:()=>inspect(h),prev
  const title=deck[i][0]
  const art='<article class="item9 item'+i+'" style="--enamel:'+color+'"><div class="ribbon9">'+icon(ic)+kind+'</div>'+relic(i)+'<div class="paper9"><h2>'+title+'</h2><strong>'+bonus+'</strong><p>'+desc+'</p><div class="req9">'+req+'</div></div></article>'
  const recipients=allies.map(v=>'<button data-gift="'+v.t+'" '+(!near(v)?'disabled':'')+'>'+pic(v.t)+'<span>'+name(v)+'</span>'+(!near(v)?'<small>Distante</small>':'')+'</button>').join('')
- const info=cards[i].party?'':cards[i].tinker?'Entregue a Nez para escolher uma arma ou armadura.':i>=6&&h?'Efeito adaptado · '+(cards[i].auto?'Já aplicado':cards[i].slot&&!armed?'Outra proteção prevalece.':h===actor()?'Gerencie pela ficha.':'Use no turno de '+name(h)):!h||i===2?'':i===4&&usable&&equipment(h).ranged?'O bônus fica inativo enquanto você ataca à distância.':h!==actor()?'Gerencie no turno de '+name(h)+'.':allies.length&&!allies.some(near)?'Aproxime-se de um aliado para entregar.':!usable&&!allies.length?'Nenhum aliado disponível pode usar este item.':''
+ const info=s?.chapter===6&&cards[i].tinker&&s.claw?'Guarde para Nez. Com uma ação livre, use Construir para fazer o berrante.':cards[i].party?'':cards[i].tinker?'Entregue a Nez para escolher uma arma ou armadura.':i>=6&&h?'Efeito adaptado · '+(cards[i].auto?'Já aplicado':cards[i].slot&&!armed?'Outra proteção prevalece.':h===actor()?'Gerencie pela ficha.':'Use no turno de '+name(h)):!h||i===2?'':i===4&&usable&&equipment(h).ranged?'O bônus fica inativo enquanto você ataca à distância.':h!==actor()?'Gerencie no turno de '+name(h)+'.':allies.length&&!allies.some(near)?'Aproxime-se de um aliado para entregar.':!usable&&!allies.length?'Nenhum aliado disponível pode usar este item.':''
  const buttons=actions.map(([label],j)=>'<button data-action="'+j+'">'+label+'</button>').join('')
  const heading=found?'Busca bem-sucedida':h?'Equipamento':'Compêndio'
  panel('discover','<div class="reveal9">'+art+'<section class="use9"><small>'+heading+'</small><div class="state9">'+(h?pic(h.t):'')+state+'</div>'+(info?'<p>'+info+'</p>':'')+(recipients?'<div class="gifts"><small>Entregar a</small>'+recipients+'</div>':'')+'<div class="choice9"><button data-back class="gold9">'+(found?'Continuar':'Voltar')+'</button>'+buttons+'</div></section></div>',back)
@@ -634,8 +643,8 @@ function draw(gait){
    const n=die();turn.steps=roster[h.t][5]+dice[n].steps
    const caught=checkWeb(h,dice[n].steps)
    await toss({label:'Correr',title:name(h),move:true,a:[n],result:caught?'Preso na teia':turn.steps+' passos'})
-   if(s.room===3&&dice[n].steps===1&&h.p!==0){
-    await crowAttack(h);wound(h,1)
+   if(Fields.dives(s,h,dice[n].steps)){
+    if(await crowAttack(h))wound(h,1)
     if(await resolve())return
     if(!h.hp)return pass()
    }
@@ -652,8 +661,10 @@ function draw(gait){
 
  if(go&&h.searched)$('search').title='Já encontrou uma carta nesta sala.'
  if(go&&s.hook?.includes(h.p)&&!turn.moved)$('tip').textContent='Anzol · escolha a outra ponta para atravessar em um passo.'
- const shared=!!(s.stash?.length||s.hook||s.fork!=null||s.grape)
- button('skill',go&&canLevel(h)?'Evoluir':shared?'Grupo':'Poder','star',false,go&&canLevel(h)?power:shared?groupMenu:power)
+ const forge=go&&Fields.canBuild(s,h)
+ if(forge)$('tip').textContent='Nez · Construa o berrante em vez de correr.'
+ const shared=!!(forge||book===6&&(s.horn||s.claw)||s.stash?.length||s.hook||s.fork!=null||s.grape)
+ button('skill',forge?'Construir':go&&canLevel(h)?'Evoluir':shared?'Grupo':'Poder','star',false,forge?groupMenu:go&&canLevel(h)?power:shared?groupMenu:power)
  if(go&&canLevel(h))$('skill').classList.add('level39')
  if(field.querySelector('.target'))$('attack').classList.add('ready')
  if(go&&turn.back!=null){
@@ -729,6 +740,15 @@ function groupMenu(){
  const h=actor(),here=h.p,actions=[]
  if(h.stun)return power()
  const commit=msg=>{delete s.turn.back;record(s,msg);update();flash(msg)}
+ if(Fields.canBuild(s,h))actions.push(['Construir berrante · 5 ou mais',async()=>{
+  if(!await ask('Berrante de Garra de Gato','Use a ação de Nez no lugar de Correr. Some os dados de Sabedoria. Com 5 ou mais, descarte o tesouro e ganhe uma página. Se falhar, os queijos vão para a roda.',[['Construir',true]]))return
+  busy=true;draw()
+  const r=Fields.build(s,h)
+  await toss({title:'Nez',label:'Berrante',first:true,a:r.a,result:r.total+(r.ok?' · +1 página':' · Tente em outro turno'),custom:{caption:'SABEDORIA · SOME 5 OU MAIS'}})
+  if(await resolve())return
+  busy=false;update()
+  if(r.ok)modal('Berrante pronto','<p>O grupo ganhou uma página. No Pátio, qualquer herói pode dedicar seu turno a chamar os defensores de Barksburg.</p>',[['Continuar',leave]])
+ }])
  actions.push(['Habilidades de '+name(h),power])
  const stash=s.stash??=[]
  const grape=stash.find(i=>cards[i].party==='grape')
@@ -764,7 +784,7 @@ function groupMenu(){
   })])
  }
  actions.push(['Voltar',leave])
- const list=stash.map(i=>cards[i].name).join(' · ')||'Reserva vazia'
+ const list=stash.map(i=>cards[i].name).concat(book===6&&s.claw?['Garra de Brodie']:book===6&&s.horn?['Berrante de Garra de Gato']:[]).join(' · ')||'Reserva vazia'
  modal('Grupo e poderes','<p>'+list+'</p>'+(s.grape?'<p>Uva · casa '+s.grape.p+'</p>':'')+(s.hook?'<p>Anzol entre '+s.hook.join(' e ')+'. Use Mover em uma das pontas. Recolher custa uma ação.</p>':'')+(s.fork!=null?'<p>Garfo na casa '+s.fork+'. Lançar ou recolher custa uma ação.</p>':'')+(stash.includes(cardId(53))?'<p>Use os disfarces ao revelar um encontro.</p>':''),actions)
 }
 const {skills,knows,available,usable,cost}=A
@@ -873,7 +893,7 @@ function power(){
  const actions=[]
  if((h.stun||h.web)&&!t.acted)actions.push(['Recuperar',recover40])
  if(canLevel(h))actions.push(['Subir de nível · 6 queijos',()=>upgrade(h)])
- if(!h.stun&&(s.stash?.length||s.hook||s.fork!=null||s.grape))actions.push(['Itens do grupo',groupMenu])
+ if(!h.stun&&(book===6&&(s.horn||s.claw)||s.stash?.length||s.hook||s.fork!=null||s.grape))actions.push(['Itens do grupo',groupMenu])
  if(canInspire(h))actions.push(['Inspiração · +1 ação por 1 queijo',()=>{h.cheese--;t.inspired=true;t.acted=false;update()}])
  actions.push(['Voltar à mesa',leave])
  const advice=t.leveled?'Você já subiu de nível neste turno.':!available(s,h).length?'Todas as cartas disponíveis já têm dono.':'Evolução por 6 queijos'
@@ -1067,7 +1087,13 @@ async function crowAttack(v){
  const who=v.t==null?bug(v):name(v)
  $('tip').textContent='O corvo ataca · '+who
  await swoop($('field'),$('board').children[v.p],cue)
+ if(Fields.intercept(s,v)){
+  cue('win');draw();save()
+  await fieldNotice('O mergulho do corvo','Brodie saltou antes que o bico atingisse '+who+'. Ninguém se feriu. O velho corvo aceita levar a mensagem. Agora limpem o Pátio. A Erva de gato pode afastar Brodie.')
+  return false
+ }
  feedback(v,v.t==null?'Capturado':'−1 PV','hurt')
+ return true
 }
 
 function wound(h,n){
@@ -1241,8 +1267,8 @@ async function enemies(){
   let h=options[0]
   if(!h)continue
   let n=fallen?0:dice[die()].steps
-  if(s.room===3&&n===1&&f.p!==0){
-   await crowAttack(f);f.hp--
+  if(Fields.dives(s,f,n)){
+   if(await crowAttack(f))f.hp--
    if(!f.hp){record(s,'O corvo levou um inimigo.');flash('O corvo atacou a patrulha!');draw();await wait(550);continue}
   }
   const bait=roach&&s.grape
@@ -1286,7 +1312,7 @@ async function enemies(){
  }
  if(!await resolve())pass()
 }
-async function pass(){
+async function pass(horn=false){
  if(s.turn?.command){
   s.order.shift();s.turn=s.turn.command;busy=false;mode='walk';update();return
  }
@@ -1297,7 +1323,7 @@ async function pass(){
   if(next<0){wound(u,u.hp);flash('A correnteza levou '+name(u)+'.')}
   else if(next!==u.p){u.p=next;record(s,'A correnteza arrastou '+name(u)+'.')}
  }
- if(u&&!foes(s).length&&(!s.away||!foes(s.away).length))s.wheel++
+ if(horn!==true&&u&&!foes(s).length&&(!s.away||!foes(s.away).length))s.wheel++
  busy=true;mode='walk';s.order.shift();s.turn=null
  if(await resolve())return
  advanceOrder();run()
@@ -1314,7 +1340,7 @@ function advanceOrder(){
 const specialName=ref=>({scroll:'Pergaminho à escolha',brush:'Escova de Vanestra',elixir:'Elixir de Whiskerfroth'})[ref]||catalogue[ref]
 function claim(h,ref){
  if(ref==='scroll'){
-  const ids=s.deck.filter(i=>[9,10,18,37,41,45,56].includes(cards[i].ref))
+  const ids=(book===6?s.deck.concat(s.discard):s.deck).filter(i=>[9,10,18,37,41,45,56].includes(cards[i].ref))
   if(!ids.length)return foundCard(h)
   return modal('Pergaminho','<p>Escolha um pergaminho de uso único.</p>',[...new Set(ids.map(i=>cards[i].ref))].map(k=>[catalogue[k],()=>{s.specials.scroll=true;claim(h,k)}]))
  }
@@ -1371,13 +1397,34 @@ function wagerMenu(h){
 
 function finish(){
  busy=false;update();const win=s.over==='win';cue(win?'win':'loss')
- const ends=['','Os ratos chegaram à árvore de Barksburg.','Lily está livre e o caminho de volta está seguro.','Meeps voltou para Maginos. As informações revelam os planos de Vanestra.','Os lacaios foram derrotados na Forja.','Brodie foi derrotado. A Garra de Brodie entra na reserva.']
- modal(win?'Capítulo concluído':'Fim da aventura',place(s.room)+'<p>'+(win?ends[book]:book===2&&C.all(s).some(h=>h.t===5&&!h.hp)?'Lily foi capturada.':s.page>=s.limit?'A ampulheta atingiu o limite.':'O grupo foi capturado.')+'</p>',[...(win&&book<5?[['Próximo capítulo',()=>openBook(book+1)]]:[]),['Jogar novamente',()=>select()],['Início',home]],chapters[book].title)
+ const ends=['','Os ratos chegaram à árvore de Barksburg.','Lily está livre e o caminho de volta está seguro.','Meeps voltou para Maginos. As informações revelam os planos de Vanestra.','Os lacaios foram derrotados na Forja.','Brodie foi derrotado. A Garra de Brodie entra na reserva.','O Pátio está livre. O velho corvo parte com a mensagem para Nextor. Do alto da árvore, os heróis avistam um exército diante do castelo.']
+ modal(win?'Capítulo concluído':'Fim da aventura',place(s.room)+'<p>'+(win?ends[book]:book===2&&C.all(s).some(h=>h.t===5&&!h.hp)?'Lily foi capturada.':s.page>=s.limit?'A ampulheta atingiu o limite.':'O grupo foi capturado.')+'</p>',[...(win&&book<6?[['Próximo capítulo',()=>openBook(book+1)]]:[]),['Jogar novamente',()=>select()],['Início',home]],chapters[book].title)
 
 }
 function checkWeb(h,steps){
  if(s.chapter===5&&s.room===8&&foes(s).length&&steps===1&&Status.apply(s,h,'web'))record(s,name(h)+' ficou preso na teia.')
  return !!h.web
+}
+function fieldNotice(title,body){
+ return new Promise(done=>{
+  const close=()=>{dialog.close();done()}
+  modal(title,'<p>'+body+'</p>',[['Continuar',close]],'CAMPOS DE BARKSBURG')
+  escapeTo=close
+ })
+}
+async function soundHorn(){
+ const shots=Fields.volley(s)
+ const cheese=shots.reduce((v,r)=>v+r.d.filter(n=>dice[n].cheese).length,0)
+ const fallen=shots.filter(r=>!r.f.hp).length
+ cue('magic')
+ for(const r of shots){
+  record(s,bug(r.f)+' · '+r.hits+' acertos · '+r.blocks+' bloqueios · −'+r.wounds+' PV')
+  feedback(r.f,r.wounds?'−'+r.wounds:'Bloqueio',r.wounds?'hurt':'safe')
+  await wait(mix.fast?50:150)
+ }
+ draw()
+ await fieldNotice('Barksburg responde','Uma chuva de bolotas atinge o Pátio. Cada inimigo recebeu um ataque de três dados à distância.<br><br><b>'+shots.length+' ataques · '+fallen+' derrotados</b><br>Roda de queijo +'+(3+cheese)+' (3 do berrante e '+cheese+' das defesas).')
+ if(!await resolve())return pass(true)
 }
 async function run(){
  busy=true;mode='walk';save();draw()
@@ -1397,6 +1444,10 @@ async function run(){
  if(typeof s.order[0]==='string'){if(!foes(s).length)return pass();await wait(260);return enemies()}
  let h=actor()
  if(!s.turn)A.expire(s,h)
+ if(!s.turn&&s.chapter===6&&s.room===3&&s.horn&&foes(s).length){
+  const yes=await ask('Berrante de Garra de Gato',name(h)+' pode gastar este turno para atacar cada inimigo com três dados à distância. Uso único. A roda recebe três queijos mais os das defesas.',[['Tocar o berrante',true]],'Jogar turno normal')
+  if(yes)return soundHorn()
+ }
  if(s.wager&&!h.stun)return wagerMenu(h)
  if(C.locked(s,h)&&!s.turn)s.turn={steps:0,moved:true,acted:false}
  await follow(h,mix.fast?220:440,true)
@@ -1404,10 +1455,10 @@ async function run(){
   if(s.float===h.t)s.float=null
   let face=die(),roll=dice[face].steps,steps=roster[h.t][5]+roll
   checkWeb(h,roll)
-  let crow=s.room===3&&roll===1&&h.p!==0
-  await toss({title:name(h),label:'Movimento',move:true,first:s.round===1&&s.room===0&&!s.team.some(v=>v.rolled),a:[face],result:crow?'Corvo · −1 PV':h.web?'Preso na teia':h.down?'Gaste o movimento para levantar':steps+' passos',custom:{caption:'AGILIDADE '+roster[h.t][5]+' + DADO'}})
+  let crow=Fields.dives(s,h,roll)
+  await toss({title:name(h),label:'Movimento',move:true,first:s.round===1&&s.room===0&&!s.team.some(v=>v.rolled),a:[face],result:crow?(book===6&&Fields.cat(s)?'Brodie intercepta!':'Corvo · −1 PV'):h.web?'Preso na teia':h.down?'Gaste o movimento para levantar':steps+' passos',custom:{caption:'AGILIDADE '+roster[h.t][5]+' + DADO'}})
   h.rolled=true;s.turn={steps,acted:false,moved:!steps}
-  if(crow){await crowAttack(h);record(s,'O corvo atingiu '+name(h)+' · −1 PV');wound(h,1);let captured=!h.hp;if(await resolve())return;if(captured)return pass()}
+  if(crow){if(await crowAttack(h)){record(s,'O corvo atingiu '+name(h)+' · −1 PV');wound(h,1)}let captured=!h.hp;if(await resolve())return;if(captured)return pass()}
  }
  busy=false;update()
 }

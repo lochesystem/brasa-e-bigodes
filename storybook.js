@@ -2,7 +2,7 @@
 // Matrizes na orientação dos diagramas, de cima para baixo. Não são itinerários.
 // Nenhuma permissão de passagem é inferida só pela proximidade das peças.
 export const rooms={
- guard:'Casa de Guarda',kitchen:'Túneis da Cozinha',entrance:'Entrada do Túnel',
+ galley:'Cozinha',guard:'Casa de Guarda',kitchen:'Túneis da Cozinha',entrance:'Entrada do Túnel',
  yard:'Pátio',dining:'Sala de Jantar',passage:'Túneis da Sala de Jantar',
  crystal:'Túneis de Cristal',lab:'Laboratório de Alquimia',drain:'Cano de Drenagem do Esgoto',
  king:'Aposentos do Rei',forge:'Forja'
@@ -17,7 +17,9 @@ export const chapters={
  4:{title:'A Forja da Besta',pdf:21,limit:6,start:'lab',count:6,
     grid:[['lab','king'],['drain','forge']],splitAfter:'lab'},
  5:{title:'Gato-e-rato',pdf:26,limit:6,start:'forge',count:4,
-    grid:[['lab','kitchen','passage'],[null,null,'forge']],blocked:['crystal'],standardOnTop:2}
+    grid:[['lab','kitchen','passage'],[null,null,'forge']],blocked:['crystal'],standardOnTop:2},
+ 6:{title:'Campos de Barksburg',pdf:29,limit:6,start:'dining',count:4,require:[2],
+    grid:[['guard','galley'],['entrance','dining']],standardOnTop:3}
 }
 export function setupBook(n,ids){
  const c=chapters[n]

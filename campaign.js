@@ -1,14 +1,15 @@
+import * as Fields from './fields.js?v=49'
 import * as Status from './conditions.js?v=40'
-import {chapters,setupBook,splitAfterLab} from './storybook.js'
+import {chapters,setupBook,splitAfterLab} from './storybook.js?v=49'
 import {maps,map,roster,shuffle,cardId,live,foes,record,die,routes,bank,water} from './chapter.js?v=39'
 import {cards} from './search.js?v=39'
 import {sheets,hard,spawnWave,occupancy,types} from './encounters.js?v=37'
 import {faces} from './faces.js'
 export {chapters}
-export const titles=['','I','II','III','IV','V']
-export const tile={guard:0,entrance:5,kitchen:4,yard:3,passage:9,dining:6,crystal:10,lab:7,king:11,drain:13,forge:15}
-export const goals=['','Escapem da prisão e reúnam todos na árvore do Pátio.','Libertem Lily da ratoeira e derrotem os lacaios nos Túneis de Cristal.','Reúnam duas informações e derrotem a guarda de Vurst no laboratório.','Dividam a companhia em dois trios e eliminem os lacaios da Forja.','Encontrem e derrotem Brodie. A campainha da cozinha pode atraí-lo.']
-export const rules=['','Escolha quatro heróis, exceto Lily. A visita à Cozinha é opcional.','Lily começa presa, mas pode atirar. Levem Nez ou procurem o Garfo de Jantar.','Maginos é obrigatório. Os disfarces permitem jogar dados com as ratazanas.','Todos participam. Collin e Nez devem partir em grupos diferentes.','Escolha quatro heróis. O monte começa com dois confrontos padrão sobre os difíceis.']
+export const titles=['','I','II','III','IV','V','VI']
+export const tile={galley:2,guard:0,entrance:5,kitchen:4,yard:3,passage:9,dining:6,crystal:10,lab:7,king:11,drain:13,forge:15}
+export const goals=['','Escapem da prisão e reúnam todos na árvore do Pátio.','Libertem Lily da ratoeira e derrotem os lacaios nos Túneis de Cristal.','Reúnam duas informações e derrotem a guarda de Vurst no laboratório.','Dividam a companhia em dois trios e eliminem os lacaios da Forja.','Encontrem e derrotem Brodie. A campainha da cozinha pode atraí-lo.','Derrotem o corvo e todos os lacaios no Pátio antes que o tempo termine.']
+export const rules=['','Escolha quatro heróis, exceto Lily. A visita à Cozinha é opcional.','Lily começa presa, mas pode atirar. Levem Nez ou procurem o Garfo de Jantar.','Maginos é obrigatório. Os disfarces permitem jogar dados com as ratazanas.','Todos participam. Collin e Nez devem partir em grupos diferentes.','Escolha quatro heróis. O monte começa com dois confrontos padrão sobre os difíceis.','Escolha quatro heróis, incluindo Nez. Busquem o Tesouro do Funileiro na Cozinha para transformar a garra em berrante.']
 const story={
  '2.3':'Lily está presa longe da árvore. Nesta versão, ela começa com Cobertura intensa e um queijo. Três companheiros saem em busca dela. Cuidado com o corvo e procure gataria nos cogumelos.',
  '2.9':'Uma passagem leva a Lily. Pelo outro lado do piso fica a Sala de Jantar. Sem um faz-tudo, o grupo precisa do garfo.',
@@ -35,7 +36,7 @@ const story={
  '5.4':'As pedras soltas escondem uma reserva de queijo. A passagem leva ao laboratório.',
  '5.7':'Vanestra acaba de deixar a sala. Procurem um pergaminho. A primeira onda aqui revela um chefe.'
 }
-export function note(s){return story[s.chapter+'.'+s.room]||map(s).intro}
+export function note(s){if(s.chapter===6)return Fields.note(s);return story[s.chapter+'.'+s.room]||map(s).intro}
 export const all=s=>s.team.concat(s.away?.team||[])
 export const locked=(s,h)=>s.chapter===2&&h?.t===5&&!s.free
 const alive=s=>s.foes.some(v=>v.hp)
@@ -64,7 +65,7 @@ export function turns(s,first){
 const standard=sheets.map((_,i)=>i).filter(i=>!hard(i)),difficult=sheets.map((_,i)=>i).filter(hard)
 export function beginBook(ids,n,awards={}){
  const config=setupBook(n,ids),team=ids.map(t=>({t,hp:roster[t][6],items:[],cheese:0,weapon:-1}))
- const s={story:37,conditions:40,chapter:n,team,page:1,limit:config.limit,round:1,deck:shuffle(cards.map((c,i)=>i).filter(i=>![17,23].includes(cards[i].ref))),discard:[],stash:[],searchVersion:1,routeVersion:10,log:[],wheel:0,visits:{},info:[],specials:{},surged:{},maggie:!!awards.maggie,pack:n===5?[...shuffle(standard).slice(0,2),...shuffle(difficult)]:shuffle(standard),chiefs:shuffle(['v','k','f']),side:0,mainSide:0}
+ const s={story:37,conditions:40,chapter:n,team,page:1,limit:config.limit,round:1,deck:shuffle(cards.map((c,i)=>i).filter(i=>![17,23].includes(cards[i].ref))),discard:[],stash:[],searchVersion:1,routeVersion:10,log:[],wheel:0,visits:{},info:[],specials:{},surged:{},maggie:!!awards.maggie,pack:n>=5?[...shuffle(standard).slice(0,chapters[n].standardOnTop),...shuffle(difficult)]:shuffle(standard),chiefs:shuffle(['v','k','f']),side:0,mainSide:0}
  if(n===2){
   let lily=team.splice(team.findIndex(h=>h.t===5),1)[0]
   // In the supplied digital deck, the defensive one-use card is ref. 42.
@@ -73,10 +74,12 @@ export function beginBook(ids,n,awards={}){
   Object.assign(lily,{p:5,cheese:1,items:[cover]})
   s.away={side:5,team:[lily],foes:[{kind:'b',hp:1,p:0}],stash:[],traps:[5],room:10,encounter:{id:-1,row:'1b',surge:'1r',title:'Lily presa',page:1}}
  }
- visit(s,tile[chapters[n].start]);return s
+ if(n===6){s.claw=true;visit(s,Fields.startRoom(awards.previous))}
+ else visit(s,tile[chapters[n].start])
+ return s
 }
-const specific={'1.0':'3r','1.2':'8b','2.3':'3r','2.10':'1k 3r','3.2':'2e 2r','3.6':'3r 2e','3.7':'1v 4e','4.7':'5r','4.11':'1s','5.15':'3e'}
-const waves={'1.0':'2r','1.2':'1f','2.3':'1s','2.6':'1f','2.10':'1r','3.2':'1f','3.6':'1f','3.7':'1e','4.7':'2r','4.11':'','4.15':'1v','5.15':'2r','5.8':'1s','5.2':'3e','5.6':'3e','5.7':'3r'}
+const specific={'6.3':'6r 8b','1.0':'3r','1.2':'8b','2.3':'3r','2.10':'1k 3r','3.2':'2e 2r','3.6':'3r 2e','3.7':'1v 4e','4.7':'5r','4.11':'1s','5.15':'3e'}
+const waves={'6.3':'1f','1.0':'2r','1.2':'1f','2.3':'1s','2.6':'1f','2.10':'1r','3.2':'1f','3.6':'1f','3.7':'1e','4.7':'2r','4.11':'','4.15':'1v','5.15':'2r','5.8':'1s','5.2':'3e','5.6':'3e','5.7':'3r'}
 const hp={v:3,k:3,f:6,s:2,c:2}
 export function spawn(s,row){
  const pre=s.foes.length
@@ -88,7 +91,7 @@ function encounter(s){
  const key=s.chapter+'.'+s.room
  let row=specific[key],id=-1,extra=false,normal=''
  if(!row){
-  const draw=()=>{if(!s.pack.length)s.pack=shuffle(s.chapter===5?difficult:standard);return s.pack.shift()}
+  const draw=()=>{if(!s.pack.length)s.pack=shuffle(s.chapter>=5?difficult:standard);return s.pack.shift()}
   id=draw();row=sheets[id][Math.min(5,s.page-1)];normal=sheets[id][6]
   if(key==='4.15'){const j=draw();row+=' '+sheets[j][Math.min(5,s.page-1)];extra=true;s.forgeCards=[id,j]}
   if(key==='4.10'){row=row.replaceAll('s','c');normal=normal.replaceAll('s','c')}
@@ -106,6 +109,7 @@ function encounter(s){
   s.wager=true;s.team.forEach((h,i)=>h.p=[12,14,18,20][i]);row='6r';s.stash.splice(s.stash.indexOf(cardId(53)),1)
  }
  const units=spawn(s,row)
+ if(key==='6.3')Fields.deploy(s,units)
  const positions={'1.2':[0,2,3,8,10,15,21,26],'3.2':[0,2,3,8],'3.7':[8,7,9,4,5],'4.11':[17],'3.6':s.wager?[12,13,14,18,19,20]:[0,6,11,13,19]}[key]
  if(positions)units.forEach((v,i)=>v.p=positions[i])
  if(key==='3.6'&&!s.wager)s.tableGrape=true
@@ -136,7 +140,7 @@ export function visit(s,n){
  const entry=({'2.4':8,'6.9':4,'9.6':8,'6.4':13,'4.6':2,'10.9':11,'9.10':0,'10.7':8,'7.10':5,'11.12':0,'12.15':1,'14.15':25,'13.14':7,'9.4':3,'4.9':0,'4.7':11,'7.4':16,'2.8':22,'8.2':18,'9.3':16,'6.10':0,'10.6':17,'15.9':4})[from+'.'+n]
  s.traps=old?.traps??(n===4?[11]:n===5?[2,22]:n===9?[8]:n===10?[3]:n===14?[9,7]:[])
  s.team.forEach((u,i)=>{
-  u.p=entry??pos??m.spawn[i]??m.spawn[0];u.searched=!!u.roomsFound?.[n]
+  u.p=s.chapter===6?(from==null?(n===2?18:10):Fields.gates(from).find(g=>g[1]===n)?.[2]??m.spawn[0]):entry??pos??m.spawn[i]??m.spawn[0];u.searched=!!u.roomsFound?.[n]
   if(u.t===5&&from!=null&&!old)u.cheese+=2
  })
  if(n===2&&s.chapter===1)s.counter??=6
@@ -192,6 +196,7 @@ const paths={
  5:{15:[[2,9],[26,8]],8:[[22,15]],9:[[4,6],[0,4]],6:[[8,9],[12,2]],4:[[3,9],[8,2]],2:[[18,4],[14,6],[9,7]],7:[[11,2]]}
 }
 export function gates(s){
+ if(s.chapter===6)return Fields.gates(s.room)
  const conditions=paths[s.chapter]?.[s.room]||[]
  if(s.chapter===4&&s.room===7)return s.split?conditions.filter(([,n])=>n===(s.side===2?10:11)):[]
  if(s.chapter===2&&s.room===9&&!fork(s)&&!s.team.some(h=>h.t===2))return conditions.filter(([,n])=>n===6)
@@ -210,7 +215,7 @@ export function choices(s,h){
  if(s.tableGrape&&r===6&&[12,13,14,18,19,20].includes(h.p))a.push('grape')
  if(alive(s))return a
  if(c===4&&r===7&&!s.split)return ['split']
- if(r===1&&!live(s).every(v=>bank(v.p)))return a
+ if(r===1&&(c===6?!Fields.together(s,h):!live(s).every(v=>bank(v.p))))return a
  if(c===1&&r===3&&!live(s).every(v=>v.p===0))return a
  if(r===12&&!live(s).every(v=>v.p>=7))return a
  if(c===4&&r===7&&s.side===0&&h.t!==0)return a
@@ -220,6 +225,8 @@ export function choices(s,h){
 }
 export function objective(s){
  const n=foes(s).length,r=s.room
+ if(s.chapter===6&&r===3)return (s.crowGone?'Corvo derrotado':Fields.cat(s)?'Brodie no Pátio':'Aguarde Brodie')+' · '+n+' inimigos'
+ if(s.chapter===6&&r===1&&!n)return 'Reúnam o grupo na mesma margem'
  if(s.chapter===3&&s.room===7&&!n&&s.info.length<2)return 'Falta uma informação · volte aos túneis'
  if(s.chapter===3)return 'Informações '+s.info.length+'/2 · '+(n?n+' inimigos':'Explorar')
  if(s.chapter===2&&r===10)return (s.free?'Lily livre':'Lily presa')+' · '+n+' inimigos'
@@ -234,7 +241,7 @@ export function objective(s){
 export function specials(s,h){
  if(!h||h.searched||locked(s,h))return []
  const p=h.p,clear=!alive(s),key=s.chapter+'.'+s.room
- const refs={
+ const refs=s.chapter===6?Fields.special(s,p):{
  '1.0':p===27?[3]:[],'1.1':water(s,p)?[50]:[],
  '2.3':[4,10,28,34].includes(p)?[65]:[],'2.9':[47],'2.6':[12,13,14,18,19,20,24,25,26].includes(p)?[54]:p===10?['elixir']:[],
  '3.2':[54,53],'3.9':clear?[25]:[],'3.7':['elixir','scroll'],
@@ -288,6 +295,7 @@ export function fall(s){
  if(s.chapter===2&&all(s).some(h=>h.t===5&&!h.hp))s.over='loss'
  if(!live(s).length||s.page>=s.limit||s.chapter===4&&s.groups?.some(g=>!all(s).some(h=>g.includes(h.t)&&h.hp)))s.over='loss'
  if(!s.over&&!alive(s)){
+  if(s.chapter===6&&s.room===3&&s.crowGone)s.over='win'
   if(s.chapter===2&&s.free&&s.room===10)s.over='win'
   if(s.chapter===3&&s.room===7&&s.info.length>=2&&s.meeps)s.over='win'
   if(s.chapter===4&&s.room===15)s.over='win'
