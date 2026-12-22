@@ -163,6 +163,8 @@ function codex(){
 function characters(t){
  const [n,c,a,d,l,v,hp,kit,skill,text]=roster[t]
  panel('collection people9','<button class="return9" data-back>‹ Compêndio</button><div class="lineup9">'+roster.map(([label],i)=>'<button data-person="'+i+'" aria-label="'+label+'" aria-pressed="'+(i===t)+'">'+pic(i)+'</button>').join('')+'</div><div class="reader9">'+heroArt(t)+'<div><h2 class="sr9">'+n+'</h2>'+stats(t)+'<div class="life9">'+icon('heart')+hp+' de vida</div><div class="trait9"><b>'+skill+'</b><p>'+text+'</p></div><p>'+kit+'</p><small>'+(t===5?'Apenas para consulta':'Disponível no capítulo I')+'</small></div></div>',codex)
+ const portrait=dialog.querySelector('.heroArt')
+ if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js').then(m=>m.preview(portrait,t)).catch(console.warn)
  dialog.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>characters(+b.dataset.person))
 }
 const villains=[
@@ -327,7 +329,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+track(s).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(i==='foes'?enemy():pic(i))+'<span>'+(i==='foes'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=13')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=21')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -410,7 +412,7 @@ function preview(i){
  $('board').children[i].classList.add('dest')
  for(let p of walkPaths(s,actor().p)[i]||[])$('board').children[p].classList.add('path')
 }
-function draw(){
+function draw(gait){
  if(!coverOpen)score(s)
  previousTip=null
  const m=map(s),h=actor(),turn=s.turn,go=!busy&&turn&&h&&!s.over,paths=h?routes(s,h.p):{},walks=h?walkPaths(s,h.p):{},range=h&&equipment(h).ranged?4:1
@@ -442,7 +444,7 @@ function draw(){
   let inner=party.map(v=>'<i class="token '+(h===v?'current':'')+'">'+pic(v.t)+'</i>').join('')+guards.map(()=>'<i class="token foe">'+enemy()+'</i>').join('')
   return '<button aria-label="'+label+'" data-p="'+i+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" class="spot '+(front?'front ':'')+(occ?'hasPiece ':'')+(party.includes(h)?'activePiece ':'')+(guards.length?'hostile ':'')+(trap?'bait ':'')+(goal?'goal ':'')+(attack?'target ':walk?'available ':'')+(occ>1?'stack ':'')+(occ>2?'crowd ':'')+'">'+'<span class="mark">'+(attack?icon('sword'):goal?'✦':walk?paths[i].length:'')+'</span><span class="fallback">'+inner+'</span>'+'</button>'
  }).join('')
- scene?.sync(s,h)
+ scene?.sync(s,h,gait)
  field.querySelectorAll('.spot').forEach(b=>{
   let pressed=null,inspected=false
   b.onclick=e=>{if(e.detail&&inspected)return;if(!slid&&go&&!document.body.classList.contains('showcase'))tap(+b.dataset.p,b)}
@@ -626,12 +628,12 @@ async function tap(p,b){
   }else s.turn.back=h.p
   cue('steps',path.length)
   for(const i of path){
-   h.p=i;draw()
+   h.p=i;draw(path.length>1?"Run":"Walk")
    if(i===p&&s.traps.includes(p)&&s.float==null){
     await wait(55)
     await scene?.snap?.(p)
     cue('clack')
-   }else await wait(160)
+   }else await wait(scene?.pace?.(path.length)??160)
   }
   if(s.traps.includes(p)&&s.float==null){
    delete s.turn.back;s.traps=s.traps.filter(i=>i!==p);wound(h,1);flash('Ratoeira · 1 ferimento')

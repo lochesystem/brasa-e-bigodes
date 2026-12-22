@@ -435,7 +435,7 @@ export function diorama(field,board){
    animating=now=>{
     let t=Math.min(1,(now-start)/510),rush=Math.min(t/.44,1),hit=Math.max(0,(t-.44)/.56)
     let reach=Math.sin(pi*(rush*.5+hit*.5))
-    a.rotation.y=yaw+(a.userData.foe?-.47:.34)+reach*1.03
+    a.rotation.y=a.userData.rig&&delta.lengthSq()>.01?Math.atan2(delta.x,delta.z):yaw+(a.userData.foe?-.47:.34)+reach*1.03
     a.children[0].rotation.x=reach*.21
     if(bow){
      bolt.visible=rush<1;bolt.scale.setScalar(.76)
@@ -483,10 +483,17 @@ export function diorama(field,board){
   }
   for(let a of actors.children){
    const d=a.userData
-   let f=Math.min(1,(now-d.start)/157)
+   let f=reduced.matches||d.start<0?1:Math.min(1,(now-d.start)/d.duration)
+   if(d.rig){
+    const walking=f<1&&d.gait
+    d.rig.tick(reduced.matches?0:(!walking&&d.rig.root.userData.pose!=='Idle'?.08:(now-d.last)/1000),walking||'Idle',walking?1.13:1)
+    d.last=now
+    const dx=d.to.x-d.from.x,dz=d.to.z-d.from.z
+    a.rotation.y=walking?Math.atan2(dx,dz):yaw+.34
+   }
    if(f<1){moving=true;f=Math.max(0,f)}
    a.position.lerpVectors(d.from,d.to,f)
-   a.position.y+=Math.sin(f*pi)*.25
+   if(!d.rig)a.position.y+=Math.sin(f*pi)*.25
   }
   if(animating)animating(now)
   if(moving||animating)renderer.shadowMap.needsUpdate=true
@@ -513,7 +520,29 @@ export function diorama(field,board){
   if(typeof action==='number')mag=Math.min(2.7,Math.max(1,mag+action))
   align();refresh()
  }
- function sync(s,current){
+ const rigs=new Map(),loading=new Set()
+ const pace=count=>reduced.matches?0:count>1?295:490
+ function bind(actor){
+  const d=actor.userData,id=d.unit.t
+  if(d.foe||d.rig)return
+  if(rigs.has(id)){
+   const model=actor.children[0]
+   model.children[1].visible=false
+   d.rig=rigs.get(id)
+   model.add(d.rig.root)
+   d.rig.root.position.y=.174
+   d.rig.root.scale.setScalar(1.25)
+   return
+  }
+  if(loading.has(id))return
+  loading.add(id)
+  import('./miniatures.js').then(m=>m.miniature(id)).then(rig=>{
+   rigs.set(id,rig)
+   for(const a of actors.children)if(a.userData.unit.t===id)bind(a)
+   renderer.shadowMap.needsUpdate=true;refresh()
+  }).catch(e=>console.warn('Miniatura indisponível',e)).finally(()=>loading.delete(id))
+ }
+ function sync(s,current,gait){
   if(room!==s.room){
    if(room>=0)scene.remove(rooms[room].root)
    room=s.room;m=maps[room];prev.clear()
@@ -552,6 +581,11 @@ export function diorama(field,board){
    const shadow=new T.Mesh(plane,shadowMat);shadow.position.y=.029;a.add(shadow)
    const from=prev.get(u)||dest
    a.userData={unit:u,foe:t>=5,from,to:dest,start:from.equals(dest)?-200:performance.now()}
+   const d=a.userData
+   d.gait=u===current&&typeof gait==='string'&&['Walk','Run'].includes(gait)?gait:null
+   d.duration=d.gait?pace(gait==='Run'?2:1):157
+   d.last=performance.now()
+   bind(a)
    next.set(u,dest)
   }
   prev=next;renderer.shadowMap.needsUpdate=true;align();refresh()
@@ -583,7 +617,7 @@ export function diorama(field,board){
  canvas.onwebglcontextlost=e=>{e.preventDefault();canvas.hidden=true;clearTimeout(idle);field.classList.remove('depth');board.removeAttribute('style');board.style.backgroundImage='url('+m.art+'.webp)';board.style.backgroundPosition=(m.q%2*100)+'% '+(m.q>1?100:0)+'%';window.dispatchEvent(new Event('resize'))}
  canvas.onwebglcontextrestored=()=>{field.classList.add('depth');canvas.hidden=false;renderer.shadowMap.needsUpdate=true;resize()}
  resize()
- return {sync,camera,resize,strike,snap}
+ return {sync,camera,resize,strike,snap,pace}
 }
 
 // Fixed-angle projection of the same models for browsers without WebGL 2.
