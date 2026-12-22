@@ -3,10 +3,11 @@ import {GLTFLoader,clone} from './model-loader.js'
 import {roster} from './chapter.js?v=10'
 
 const cache=new Map(), loader=new GLTFLoader()
-const offsets=[[.041,-.18],[.057,-.21],[0,-.166],[.05,-.17],[.006,-.09],[.018,-.147]]
+const offsets=[[.041,-.18],[.057,-.21],[0,-.166],[.05,-.17],[.006,-.09],[.018,-.147],[0,-.156]]
 export async function miniature(id){
+ const label=id===6?"Ratazana":roster[id][0]
  if(!cache.has(id)){
-  const file=new URL(roster[id][0]+'.glb',import.meta.url)
+  const file=new URL(label+'.glb',import.meta.url)
   cache.set(id,loader.loadAsync(file.href).catch(error=>{cache.delete(id);throw error}))
  }
  const asset=await cache.get(id),root=new T.Group(),skin=clone(asset.scene)
@@ -21,7 +22,7 @@ export async function miniature(id){
  const mixer=new T.AnimationMixer(skin)
  const actions=Object.fromEntries(asset.animations.map(c=>[c.name,mixer.clipAction(c)]))
  let current
- function tick(dt,clip='Idle',speed=1){
+ function tick(dt,clip='Idle',speed=1,phase){
   const next=actions[clip]
   if(current!==next){
    if(current)current.fadeOut(.075)
@@ -30,12 +31,17 @@ export async function miniature(id){
    current=next
   }
   current.timeScale=speed
-  mixer.update(Math.min(dt,.1))
+  if(phase!=null){
+   current.stopFading().setEffectiveWeight(1)
+   for(const action of Object.values(actions))if(action!==current)action.stop()
+   current.time=phase*current.getClip().duration
+   mixer.update(0)
+  }else mixer.update(Math.min(dt,.1))
   root.userData.pose=clip
  }
  tick(.01)
  actions.Idle.time=id*.57
- root.name=roster[id][0]
+ root.name=label
  return {root,tick}
 }
 

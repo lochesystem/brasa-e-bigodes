@@ -319,7 +319,7 @@ function floor(k,m,refresh){
  }
  const lamps=[]
  detail(frame,k,lamps);merge(frame)
- if(k===8)import("./miniatures.js").then(mod=>mod.miniature(5)).then(lily=>{
+ if(k===8)import("./miniatures.js?v=23").then(mod=>mod.miniature(5)).then(lily=>{
   lily.root.scale.setScalar(1.02);lily.root.position.set(2.98,.09,.15);lily.root.rotation.y=-.65
   root.add(lily.root);refresh()
  }).catch(e=>console.warn("Lily",e))
@@ -482,20 +482,25 @@ export function diorama(field,board){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve()
   let a=actors.children.find(x=>x.userData.unit===source),b=actors.children.find(x=>x.userData.unit===victim)
   if(!a||!b)return Promise.resolve()
-  const delta=b.userData.to.clone().sub(a.userData.to),start=performance.now()
+  const guard=a.userData.foe&&a.userData.rig
+  let elapsed=0, previous=performance.now()
+  a.userData.striking=!!guard
+  const delta=b.userData.to.clone().sub(a.userData.to)
   return new Promise(done=>{
    animating=now=>{
-    let t=Math.min(1,(now-start)/510),rush=Math.min(t/.44,1),hit=Math.max(0,(t-.44)/.56)
+    elapsed+=Math.min(125,now-previous);previous=now
+    let t=Math.min(1,elapsed/510),rush=Math.min(t/.44,1),hit=Math.max(0,(t-.44)/.56)
     let reach=Math.sin(pi*(rush*.5+hit*.5))
     a.rotation.y=a.userData.rig&&delta.lengthSq()>.01?Math.atan2(delta.x,delta.z):yaw+(a.userData.foe?-.47:.34)+reach*1.03
-    a.children[0].rotation.x=reach*.21
+    if(guard)guard.tick(0,t===1?'Idle':'Attack',1,t===1?0:t)
+    a.children[0].rotation.x=reach*(guard?.055:.21)
     if(bow){
      bolt.visible=rush<1;bolt.scale.setScalar(.76)
      bolt.position.copy(a.userData.to).addScaledVector(delta,rush)
      bolt.position.y+=.71+Math.sin(pi*rush)*.47
     }else{
      a.position.addScaledVector(delta,.45*reach)
-     a.position.y+=.16*reach
+     a.position.y+=(guard?.025:.16)*reach
     }
     if(hit>0){
      const recoil=Math.sin(pi*hit)
@@ -511,6 +516,7 @@ export function diorama(field,board){
      })
     }
     if(t>=1){
+     a.userData.striking=false
      animating=false;bolt.visible=flare.visible=motes.visible=false;align();done()
     }
    }
@@ -538,10 +544,10 @@ export function diorama(field,board){
    let f=reduced.matches||d.start<0?1:Math.min(1,(now-d.start)/d.duration)
    if(d.rig){
     const walking=f<1&&d.gait
-    d.rig.tick(reduced.matches?0:(!walking&&d.rig.root.userData.pose!=='Idle'?.08:(now-d.last)/1000),walking||'Idle',walking?1.13:1)
+    if(!d.striking)d.rig.tick(reduced.matches?0:(!walking&&d.rig.root.userData.pose!=='Idle'?.08:(now-d.last)/1000),walking||'Idle',walking?1.13:1)
     d.last=now
     const dx=d.to.x-d.from.x,dz=d.to.z-d.from.z
-    a.rotation.y=walking?Math.atan2(dx,dz):yaw+.34
+    a.rotation.y=walking?Math.atan2(dx,dz):yaw+(d.foe?-.47:.34)
    }
    if(f<1){moving=true;f=Math.max(0,f)}
    a.position.lerpVectors(d.from,d.to,f)
@@ -575,22 +581,22 @@ export function diorama(field,board){
  const rigs=new Map(),loading=new Set()
  const pace=count=>reduced.matches?0:count>1?295:490
  function bind(actor){
-  const d=actor.userData,id=d.unit.t
-  if(d.foe||d.rig)return
+  const d=actor.userData,id=d.slot
+  if(id==null||d.rig)return
   if(rigs.has(id)){
    const model=actor.children[0]
    model.children[1].visible=false
    d.rig=rigs.get(id)
    model.add(d.rig.root)
    d.rig.root.position.y=.174
-   d.rig.root.scale.setScalar(1.25)
+   d.rig.root.scale.setScalar(d.foe?1.38:1.25)
    return
   }
   if(loading.has(id))return
   loading.add(id)
-  import('./miniatures.js').then(m=>m.miniature(id)).then(rig=>{
+  import('./miniatures.js?v=23').then(m=>m.miniature(d.foe?6:id)).then(rig=>{
    rigs.set(id,rig)
-   for(const a of actors.children)if(a.userData.unit.t===id)bind(a)
+   for(const a of actors.children)if(a.userData.slot===id)bind(a)
    renderer.shadowMap.needsUpdate=true;refresh()
   }).catch(e=>console.warn('Miniatura indisponível',e)).finally(()=>loading.delete(id))
  }
@@ -621,6 +627,7 @@ export function diorama(field,board){
    decal.scale.setScalar(.49);decal.position.set(x,high(room,i)+.017,z)
    spots.add(decal)
   }
+  let ratIndex=0
   const units=s.team.concat(s.foes).filter(a=>a.hp)
   for(const u of units){
    const t=u.t??([2,8].includes(room)?6:5),i=u.p,[x,z]=seat(m,units,u)
@@ -634,7 +641,9 @@ export function diorama(field,board){
    const from=prev.get(u)||dest
    a.userData={unit:u,foe:t>=5,from,to:dest,start:from.equals(dest)?-200:performance.now()}
    const d=a.userData
-   d.gait=u===current&&typeof gait==='string'&&['Walk','Run'].includes(gait)?gait:null
+   // Separate animated skeleton for every visible guard, with shared geometry and texture.
+   d.slot=t===5?'guard'+ratIndex++:u.t
+   d.gait=t===5&&gait?.unit===u?gait.clip:u===current&&typeof gait==='string'&&['Walk','Run'].includes(gait)?gait:null
    d.duration=d.gait?pace(gait==='Run'?2:1):157
    d.last=performance.now()
    bind(a)

@@ -184,7 +184,7 @@ function characters(t){
  const [n,c,a,d,l,v,hp,kit,skill,text]=roster[t]
  panel('collection people9','<button class="return9" data-back>‹ Compêndio</button><div class="lineup9">'+roster.map(([label],i)=>'<button data-person="'+i+'" aria-label="'+label+'" aria-pressed="'+(i===t)+'">'+pic(i)+'</button>').join('')+'</div><div class="reader9">'+heroArt(t)+'<div><h2 class="sr9">'+n+'</h2>'+stats(t)+'<div class="life9">'+icon('heart')+hp+' de vida</div><div class="trait9"><b>'+skill+'</b><p>'+text+'</p></div><p>'+kit+'</p><small>'+(t===5?'Apenas para consulta':'Disponível no capítulo I')+'</small></div></div>',codex)
  const portrait=dialog.querySelector('.heroArt')
- if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js').then(m=>m.preview(portrait,t)).catch(console.warn)
+ if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js?v=23').then(m=>m.preview(portrait,t)).catch(console.warn)
  dialog.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>characters(+b.dataset.person))
 }
 const villains=[
@@ -200,7 +200,18 @@ const villains=[
 ]
 function creature(i){return '<span class="creature9" style="background-position:'+i%3*50+'% '+Math.floor(i/3)*50+'%"></span>'}
 function beasts(i){
- panel('collection beasts9','<button class="return9" data-back>‹ Compêndio</button><div class="zoo9">'+villains.map(([n],j)=>'<button aria-label="'+n+'" aria-pressed="'+(j===i)+'" data-beast="'+j+'">'+creature(j)+'</button>').join('')+'</div><div class="reader9">'+creature(i)+'<div><small>'+(i<2?'No capítulo I':'Somente no acervo')+'</small><h2>'+villains[i][0]+'</h2><p>'+villains[i][1]+'</p></div></div>',codex)
+ panel('collection beasts9','<button class="return9" data-back>‹ Compêndio</button><div class="zoo9">'+villains.map(([n],j)=>'<button aria-label="'+n+'" aria-pressed="'+(j===i)+'" data-beast="'+j+'">'+creature(j)+'</button>').join('')+'</div><div class="reader9">'+creature(i)+'<div><small>'+(i<2?'Capítulos I e II':'Somente no acervo')+'</small><h2>'+villains[i][0]+'</h2><p>'+villains[i][1]+'</p></div></div>',codex)
+ if(i===0&&document.querySelector('#field.depth:not(.baked)')){
+  const target=dialog.querySelector('.reader9 .creature9')
+  import('./miniatures.js?v=23').then(async m=>{
+   if(!target.isConnected)return
+   const portrait=document.createElement('div')
+   portrait.className='heroArt'
+   portrait.innerHTML='<div><span>3D</span></div>'
+   target.replaceWith(portrait)
+   try{await m.preview(portrait,6)}catch{portrait.replaceWith(target)}
+  }).catch(console.warn)
+ }
  dialog.querySelectorAll('[data-beast]').forEach(b=>b.onclick=()=>beasts(+b.dataset.beast))
 }
 function tokens(i=0){
@@ -349,7 +360,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+track(s).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(i==='foes'?enemy():pic(i))+'<span>'+(i==='foes'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=22')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=23')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -682,9 +693,11 @@ async function enemies(){
   let h=options.find(v=>!used.has(v)&&(path[v.p].length<=1))||options[0]
   let n=dice[die()].steps
   if(s.room===3&&n===1&&f.p!==0){await crowAttack(f);f.hp=0;record(s,'O corvo levou um rato.');flash('O corvo atacou a patrulha!');draw();await wait(550);continue}
-  for(const p of path[h.p].slice(0,n)){
+  const steps=path[h.p].slice(0,n)
+  const gait=insects(s)?null:{unit:f,clip:steps.length>1?'Run':'Walk'}
+  for(const p of steps){
    if(s.room===3&&p===0||foes(s).concat(live(s)).filter(v=>v.p===p).length>=4)break
-   f.p=p;draw();await wait(175)
+   f.p=p;draw(gait);await wait(gait?(scene?.pace?.(steps.length)??175):175)
   }
   if(routes(s,f.p)[h.p].length<=1&&!(s.room===3&&h.p===0)){
    await battle(h,f,true);used.add(h);draw();if(await resolve())return
