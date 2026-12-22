@@ -293,6 +293,41 @@ function floor(k,m,refresh){
  img.src=m.art+'.webp'
  return {root,lamps}
 }
+// The hinge turns toward the bait around the local X axis.
+function mousetrap(){
+ const root=new T.Group(),base=group(root),jaw=group(root,0,.114,0)
+ root.rotation.y=-.38
+ box(base,0x512411,0,.026,0,.63,.075,.95,.028)
+ box(base,0xc0793c,0,.069,0,.61,.048,.93,.019)
+ for(let j=-2;j<3;j++)box(base,0x995027,j*.108,.094,.01,.009,.004,.85)
+ for(const side of [-1,1]){
+  for(const z of [-.396,.396])ball(base,brass,side*.243,.095,z,.027,.012,.027,8)
+  bar(jaw,0xdbe7f3,[side*.224,0,0],[side*.224,0,-.387],.028)
+ }
+ bar(jaw,0xf1f4ff,[-.224,0,-.387],[.224,0,-.387],.032)
+ bar(base,ink,[-.27,.116,0],[.27,.116,0],.042)
+ for(let i=-3;i<=3;i++)bar(base,steel,[i*.056-.019,.116,0],[i*.056+.019,.116,0],.062)
+ box(base,0x98391e,0,.104,.235,.33,.024,.26,.012)
+ box(base,0xffbf22,0,.18,.232,.272,.147,.2,.023)
+ for(const [x,z,r] of [[-.073,.19,.037],[.053,.249,.049],[-.064,.29,.018]])
+  ball(base,0xae570a,x,.254,z,r,.006,r,10)
+ merge(base);merge(jaw)
+ return root
+}
+const snapFrames=[0,.09,.28,.55,.83,1,.94,1]
+function spring(render){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){render(7);return Promise.resolve()}
+ return new Promise(done=>{
+  const start=performance.now()
+  function tick(now){
+   const i=Math.min(7,Math.floor((now-start)/31))
+   render(i)
+   if(i===7)done()
+   else requestAnimationFrame(tick)
+  }
+  tick(start)
+ })
+}
 function soft(){
  const c=document.createElement('canvas');c.width=c.height=96
  const p=c.getContext('2d'),gr=p.createRadialGradient(48,48,0,48,48,48)
@@ -314,6 +349,16 @@ export function diorama(field,board){
  const shadowMat=new T.MeshBasicMaterial({map:tex,color:0x140915,transparent:true,opacity:.96,depthWrite:false})
  const plane=new T.PlaneGeometry(1.6,1.6);plane.rotateX(-pi/2)
  const templates=[],rooms=[],actors=group(scene),spots=group(scene)
+ let trapModel
+ const traps=new Map()
+ function snap(p){
+  const trap=traps.get(p)
+  if(trap)return spring(i=>{
+   trap.children[1].rotation.x=pi*snapFrames[i]
+   renderer.shadowMap.needsUpdate=true
+   refresh()
+  })
+ }
  const stamp=new T.CanvasTexture(seal());stamp.colorSpace=T.SRGBColorSpace
  const sealMat=new T.MeshBasicMaterial({map:stamp,transparent:true,depthTest:true,depthWrite:false})
  const ringGeo=new T.RingGeometry(.465,.493,52);ringGeo.rotateX(-pi/2)
@@ -483,6 +528,12 @@ export function diorama(field,board){
   const next=new Map()
   actors.clear()
   spots.clear()
+  traps.clear()
+  for(const i of s.traps||[]){
+   const trap=(trapModel??=mousetrap()).clone(),[x,z]=loc(m,i)
+   trap.position.set(x,high(room,i),z)
+   spots.add(trap);traps.set(i,trap)
+  }
   for(const el of board.querySelectorAll('.goal')){
    const i=+el.dataset.p,[x,z]=loc(m,i)
    const decal=new T.Mesh(plane,sealMat)
@@ -532,7 +583,7 @@ export function diorama(field,board){
  canvas.onwebglcontextlost=e=>{e.preventDefault();canvas.hidden=true;clearTimeout(idle);field.classList.remove('depth');board.removeAttribute('style');board.style.backgroundImage='url('+m.art+'.webp)';board.style.backgroundPosition=(m.q%2*100)+'% '+(m.q>1?100:0)+'%';window.dispatchEvent(new Event('resize'))}
  canvas.onwebglcontextrestored=()=>{field.classList.add('depth');canvas.hidden=false;renderer.shadowMap.needsUpdate=true;resize()}
  resize()
- return {sync,camera,resize,strike}
+ return {sync,camera,resize,strike,snap}
 }
 
 // Fixed-angle projection of the same models for browsers without WebGL 2.
@@ -542,6 +593,10 @@ function illustrated(field,board){
  const layer=document.createElement('div')
  const marks=document.createElement('div'),src=seal().toDataURL()
  plate.append(marks,layer)
+ function snap(p){
+  const trap=marks.querySelector('[data-spring="'+p+'"]')
+  if(trap)return spring(i=>trap.style.backgroundPosition=(i*100/7)+'% 0')
+ }
  let state,zoom=1,x=0,y=0,drag=null,moved=false,old=new Map()
  const yaw=-.116,pitch=.852,sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch)
  const scale=1/(8.55*(Math.abs(sy)+cy)+.12)
@@ -571,6 +626,13 @@ function illustrated(field,board){
   }
   state=s
   marks.replaceChildren()
+  for(const i of s.traps||[]){
+   const [a,b]=loc(m,i),[px,py]=project(a,high(k,i),b)
+   const trap=document.createElement('span')
+   trap.dataset.spring=i
+   Object.assign(trap.style,{position:'absolute',left:px+'%',top:py+'%',width:144*scale+'%',aspectRatio:'1',transform:'translate(-50%,-50%)',background:'url(spring.webp) 0 0/800% 100% no-repeat',pointerEvents:'none',filter:'drop-shadow(1px 2px 2px #170804aa)'})
+   marks.append(trap)
+  }
   for(const el of board.querySelectorAll('.goal')){
    const i=+el.dataset.p,[a,b]=loc(m,i),[px,py]=project(a,high(k,i)+.017,b)
    const mark=new Image();mark.src=src;mark.alt=''
@@ -607,5 +669,5 @@ function illustrated(field,board){
  field.addEventListener('click',e=>{if(moved&&e.detail){e.stopPropagation();moved=false}},true)
  field.addEventListener('wheel',e=>{e.preventDefault();camera(e.deltaY>0?-.2:.2)},{passive:false})
  new ResizeObserver(resize).observe(field)
- return {sync,camera,resize,fixed:true}
+ return {sync,camera,resize,snap,fixed:true}
 }

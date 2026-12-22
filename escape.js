@@ -300,7 +300,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+track(s).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(i==='foes'?enemy():pic(i))+'<span>'+(i==='foes'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=12')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=13')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -369,13 +369,21 @@ function initiative(h,go){
  }
 }
 function update(){save();draw()}
-function clearPath(){$('board').querySelectorAll('.path').forEach(b=>b.classList.remove('path','dest'))}
+let previousTip
+function clearPath(){
+ if(previousTip!=null){$('tip').innerHTML=previousTip;previousTip=null}
+ $('board').querySelectorAll('.path').forEach(b=>b.classList.remove('path','dest'))}
 function preview(i){
  clearPath()
+ if(s.traps.includes(i)){
+  previousTip=$('tip').innerHTML
+  $('tip').textContent=s.float==null?'Ratoeira · Parar aqui causa 1 ferimento.':'Levitação · Pode passar pela ratoeira.'
+ }
  $('board').children[i].classList.add('dest')
  for(let p of walkPaths(s,actor().p)[i]||[])$('board').children[p].classList.add('path')
 }
 function draw(){
+ previousTip=null
  const m=map(s),h=actor(),turn=s.turn,go=!busy&&turn&&h&&!s.over,paths=h?routes(s,h.p):{},walks=h?walkPaths(s,h.p):{},range=h&&equipment(h).ranged?4:1
  $('title').textContent=m.name;$('chapter').textContent='CAPÍTULO 1　·　'+['PRISÃO','ESGOTO','OPCIONAL','FUGA','TÚNEIS','PASSAGEM'][s.room]
  let count=foes(s).length
@@ -398,8 +406,9 @@ function draw(){
   const goal=!count&&!occ&&moveGoal(i),trap=s.traps.includes(i)
   const front=(!scene||scene.fixed)&&m.pts.some(([a,b],j)=>b>y&&b-y<148&&Math.abs(a-x)<53&&live(s).concat(foes(s)).some(t=>t.p===j))
   let label=(attack?'Atacar':walk?'Mover '+paths[i].length:goal?'Saída':'Casa '+i)+' '+party.map(name).concat(guards.map(bug)).join(', ')
+  if(trap)label+=s.float==null?' · Ratoeira, 1 ferimento':' · Ratoeira, levitando'
   let inner=party.map(v=>'<i class="token '+(h===v?'current':'')+'">'+pic(v.t)+'</i>').join('')+guards.map(()=>'<i class="token foe">'+enemy()+'</i>').join('')
-  return '<button aria-label="'+label+'" data-p="'+i+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" class="spot '+(front?'front ':'')+(occ?'hasPiece ':'')+(party.includes(h)?'activePiece ':'')+(guards.length?'hostile ':'')+(trap?'trap ':'')+(goal?'goal ':'')+(attack?'target ':walk?'available ':'')+(occ>1?'stack ':'')+(occ>2?'crowd ':'')+'">'+'<span class="mark">'+(attack?icon('sword'):goal?'✦':trap?'×':walk?paths[i].length:'')+'</span><span class="fallback">'+inner+'</span>'+'</button>'
+  return '<button aria-label="'+label+'" data-p="'+i+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" class="spot '+(front?'front ':'')+(occ?'hasPiece ':'')+(party.includes(h)?'activePiece ':'')+(guards.length?'hostile ':'')+(trap?'bait ':'')+(goal?'goal ':'')+(attack?'target ':walk?'available ':'')+(occ>1?'stack ':'')+(occ>2?'crowd ':'')+'">'+'<span class="mark">'+(attack?icon('sword'):goal?'✦':walk?paths[i].length:'')+'</span><span class="fallback">'+inner+'</span>'+'</button>'
  }).join('')
  scene?.sync(s,h)
  field.querySelectorAll('.spot').forEach(b=>{
@@ -531,7 +540,14 @@ async function tap(p,b){
    if(!ok){busy=false;update();return}
   }else s.turn.back=h.p
   cue('steps',path.length)
-  for(const i of path){h.p=i;draw();await wait(160)}
+  for(const i of path){
+   h.p=i;draw()
+   if(i===p&&s.traps.includes(p)&&s.float==null){
+    await wait(55)
+    await scene?.snap?.(p)
+    cue('clack')
+   }else await wait(160)
+  }
   if(s.traps.includes(p)&&s.float==null){
    delete s.turn.back;s.traps=s.traps.filter(i=>i!==p);wound(h,1);flash('Ratoeira · 1 ferimento')
   }
