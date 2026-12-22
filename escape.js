@@ -5,8 +5,9 @@ import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js'
 import {toss} from './roll.js?v=26'
 import {mix,configure,cue,score,listen,tracks} from './sound.js?v=26'
+import {types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=28'
 import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=27'
-import {drawCard,playCard,upgradeDeck,watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=27'
+import {drawCard,playCard,upgradeDeck,watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=28'
 const $=id=>document.getElementById(id)
 const icons={
  focus:'M2 6H7L9 3H15L17 6H22V20H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
@@ -103,6 +104,7 @@ if(s&&s.routeVersion!==10){
  }
  s.routeVersion=10
 }
+for(const slot of Object.values(slots))if(slot&&!slot.encounter)prepareEncounter(slot,map(slot),shuffle,false,true)
 s=slots[book]
 const save=()=>{
  slots[book]=s
@@ -116,7 +118,7 @@ function openBook(id){
 }
 const rescueAction=()=>['Pegar chave','Abrir piso','Libertar'][s.room-6]
 const actor=()=>s.team.find(h=>h.t===s.order[0])
-const name=h=>roster[h.t][0],bug=()=>insects(s)?'Barata':'Rato guerreiro',enemy=()=>badge(insects(s)?'insect':'rat')
+const name=h=>roster[h.t][0],bug=f=>types[kind(s,f)][0],enemy=f=>badge(['r','e'].includes(kind(s,f))?'rat':'insect')
 const atlasPos=i=>(i%3*50)+'% '+Math.floor(i/3)*100+'%'
 const pic=t=>'<span class="portrait p'+t+'" style="--art:'+atlasPos(t)+'"></span>'
 function sheet(t){return heroArt(t)+stats(t)}
@@ -201,11 +203,11 @@ function characters(t){
 const villains=[
  ['Rato guerreiro','A patrulha se aproxima dos heróis para atacar de perto. Na sala da guarda, elimine os três antes de explorar a grade.'],
  ['Barata','Na cozinha, cada barata derrotada dá uma chance de chamar a atenção de Maggie. O grupo pode optar por evitar a sala.'],
- ['Rato de elite','Um soldado de armadura. Sua carta de iniciativa indica que ele sobe uma posição depois de atacar.'],
+ ['Rato de elite','Um soldado de armadura. Na mesa, tem base dourada, três dados de ataque e dois de defesa.'],
  ['Capitão Vurst','Comandante dos ratos. Seus soldados tornam os ataques do capitão mais perigosos.'],
  ['Brodie','O gato do castelo. Suas duas cartas de iniciativa representam a perseguição e o bote.'],
- ['Centopeia','Uma mordida pode deixar o herói atordoado.'],
- ['Aranha','As feridas causadas pelas presas da aranha são venenosas.'],
+ ['Centopeia','Ataca com três dados e se defende com dois.'],
+ ['Aranha','Ataca com três dados e se defende com um.'],
  ['Skitter-Clak','Além das mandíbulas, a criatura usa uma couraça que pode bloquear mais de um golpe.'],
  ['Vanestra','Suas cartas de iniciativa representam convocação, encantamento, veneno e teia.']
 ]
@@ -363,7 +365,7 @@ function inspect(h){
  dialog.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>showItem(+b.dataset.card,h))
 }
 function help(back){
- modal('Como jogar','<div class="list"><p><b>Câmera</b> · '+(scene?.fixed?'Vista leve com ângulo fixo. Use + e − para ajustar a escala e arraste para deslocar.':'Arraste para girar e inclinar. Use dois dedos ou a roda do mouse para ampliar. Com zoom, arraste para deslocar. O olho alterna a vista de cima e a seta circular restaura a câmera.')+'</p><p><b>Turno</b> · Passe o cursor ou segure um ponto dourado por meio segundo para consultar o percurso sem andar. Um toque rápido move o herói uma vez, antes ou depois da ação. O dado soma de 1 a 3 à agilidade. Uma casa comporta até quatro peças. Você pode atacar no mesmo espaço ou ao lado. Consulte o alcance da arma na ficha.</p><p><b>Iniciativa</b> · Leia os retratos de cima para baixo. O aro dourado mostra quem age, o verde indica quem vem depois e ✓ marca quem já jogou. Os inimigos do mesmo tipo agem juntos. Ao fim da rodada, a vez volta ao primeiro.</p><p><b>Esgoto</b> · Entrar na água encerra o movimento. Para subir na margem, tire uma estrela. Cada aliado na casa de destino dá um dado extra. A corrente leva quem termina o turno na água uma casa para baixo. Se sair do mapa, o herói é capturado.</p><p><b>Combate</b> · Espadas acertam de perto e arcos à distância. Escudos cancelam acertos. Queijos dos heróis pagam poderes. Os dos inimigos enchem a roda. A estrela de busca aparece em três faces.</p><p><b>Explorar</b> · Sem inimigos, mande um herói até a marca dourada. No pátio todos devem entrar na árvore. No capítulo II, ocupe as duas marcas com heróis diferentes nas duas últimas salas. O botão Correr dá outro movimento e gasta a ação.</p><p><b>Tempo</b> · A cada seis queijos inimigos, avance a ampulheta e receba reforços. Sem inimigos, cada rodada acrescenta um queijo à roda. Uma captura avança uma página. Os capturados retornam após limpar a sala. Se todos forem capturados ou a ampulheta atingir o limite, a missão termina.</p><p><b>Adaptação</b> · As salas usam encontros fixos. Os encontros, o alcance e os poderes são simplificados. O baralho tem 62 cartas, com cópias repetidas e efeitos adaptados. Uma estrela na busca dá uma carta. Cada herói só pode encontrar uma por sala. Eventos são imediatos. Itens de uso único vão para o descarte quando usados. Quando a pilha se esgota, os descartes voltam à busca. Toque em um retrato para gerenciar os achados. A câmera oculta a interface para observar as miniaturas.</p></div>',[['Voltar',typeof back==='function'?back:()=>{}]])
+ modal('Como jogar','<div class="list"><p><b>Câmera</b> · '+(scene?.fixed?'Vista leve com ângulo fixo. Use + e − para ajustar a escala e arraste para deslocar.':'Arraste para girar e inclinar. Use dois dedos ou a roda do mouse para ampliar. Com zoom, arraste para deslocar. O olho alterna a vista de cima e a seta circular restaura a câmera.')+'</p><p><b>Turno</b> · Passe o cursor ou segure um ponto dourado por meio segundo para consultar o percurso sem andar. Um toque rápido move o herói uma vez, antes ou depois da ação. O dado soma de 1 a 3 à agilidade. Uma casa comporta até quatro peças. Você pode atacar no mesmo espaço ou ao lado. Consulte o alcance da arma na ficha.</p><p><b>Iniciativa</b> · Leia os retratos de cima para baixo. O aro dourado mostra quem age, o verde indica quem vem depois e ✓ marca quem já jogou. Os inimigos do mesmo tipo agem juntos. Ao fim da rodada, a vez volta ao primeiro.</p><p><b>Esgoto</b> · Entrar na água encerra o movimento. Para subir na margem, tire uma estrela. Cada aliado na casa de destino dá um dado extra. A corrente leva quem termina o turno na água uma casa para baixo. Se sair do mapa, o herói é capturado.</p><p><b>Combate</b> · Espadas acertam de perto e arcos à distância. Escudos cancelam acertos. Queijos dos heróis pagam poderes. Os dos inimigos enchem a roda. A estrela de busca aparece em três faces.</p><p><b>Explorar</b> · Sem inimigos, mande um herói até a marca dourada. No pátio todos devem entrar na árvore. No capítulo II, ocupe as duas marcas com heróis diferentes nas duas últimas salas. O botão Correr dá outro movimento e gasta a ação.</p><p><b>Tempo</b> · A cada seis queijos inimigos, avance a ampulheta e receba reforços. Sem inimigos, cada rodada acrescenta um queijo à roda. Uma captura avança uma página. Os capturados retornam após limpar a sala. Se todos forem capturados ou a ampulheta atingir o limite, a missão termina.</p><p><b>Adaptação</b> · Ao explorar, revele um encontro padrão nas páginas 1 e 2 ou difícil a partir da 3. A prisão, a cozinha e o ninho têm encontros de história. Toque em E para consultar a carta e os reforços. Os encontros, o alcance e os poderes são simplificados. O baralho tem 62 cartas, com cópias repetidas e efeitos adaptados. Uma estrela na busca dá uma carta. Cada herói só pode encontrar uma por sala. Eventos são imediatos. Itens de uso único vão para o descarte quando usados. Quando a pilha se esgota, os descartes voltam à busca. Toque em um retrato para gerenciar os achados. A câmera oculta a interface para observar as miniaturas.</p></div>',[['Voltar',typeof back==='function'?back:()=>{}]])
  if(typeof back==='function')escapeTo=back
 }
 $('book').onclick=help
@@ -379,7 +381,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+track(s).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(i==='foes'?enemy():pic(i))+'<span>'+(i==='foes'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=26')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=28')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -433,9 +435,31 @@ function objective(){
  if(s.room===4&&s.kitchen)return 'Siga para a saída norte.'
  return map(s).task
 }
+$('enc28').onclick=()=>{if(!busy)encounterView()}
+function encounterView(first=false){
+ const c=s.encounter,special=c.id<0
+ const label=special?'História':hard(c.id)?'Difícil':'Padrão'
+ const count=foes(s).reduce((a,v)=>{const k=kind(s,v);a[k]=(a[k]||0)+1;return a},{})
+ const ranks=Object.entries(count).map(([k,n])=>{
+  const [one,many,img,atk,def]=types[k]
+  return '<div class="host28">'+creature(img)+'<div><b>'+n+' × '+one+'</b><span>Ataque '+atk+'　 Defesa '+def+'</span></div></div>'
+ }).join('')
+ const rows=special?'<div class="story28">'+creature(types[kind(s)][2])+'<strong>'+describeRow(c.row)+'</strong></div>':sheets[c.id].slice(0,6).map((row,j)=>'<div class="line28 '+(j===Math.min(c.page,6)-1?'lit':'')+'"><b>'+['I','II','III','IV','V','VI+'][j]+'</b><span>'+describeRow(row)+'</span></div>').join('')
+ const effect=!first&&c.page!==s.page?'A formação foi definida na página '+c.page+'.':c.ambush?'Os inimigos começam a rodada.':!special&&c.id<12?'Duas ratoeiras extras foram armadas.':special?'Encontro especial desta sala.':'A iniciativa foi sorteada.'
+ const msg=first?'Ao entrar':'Na sala agora'
+ const body='<div class="face28"><div class="head28"><small>'+label+(special?'':'　◆　Nº '+String(c.id+1).padStart(2,'0'))+'</small><h2>'+c.title+'</h2></div><div class="paper28">'+rows+'<div class="surge28"><small>Quando a roda encher</small><strong>'+describeRow(c.surge)+'</strong></div></div></div>'
+ const details='<section class="side28"><small>'+msg+'　·　Página '+(first?c.page:s.page)+'</small><h3>'+map(s).name+'</h3>'+(ranks||'<p>A sala está livre.</p>')+'<p>'+effect+(count.g?' Baratas vorazes roubam um queijo ao ferir.':'')+'</p><button data-back class="cta">'+(first?'À batalha':'Voltar à mesa')+'</button></section>'
+ const close=()=>{
+  dialog.close()
+  if(first){c.pending=false;record(s,c.title+' · '+describeRow(c.row));run()}
+ }
+ panel('meet28'+(first?' reveal28':''),'<div class="spread28"><div class="flip28"><div class="back28"><b>E</b></div>'+body+'</div>'+details+'</div>',close)
+ if(first)cue('reveal')
+}
+
 function initiative(h,go){
  const line=track(s),active=line.indexOf(s.order[0]),next=active<0?-1:line.indexOf(s.order.slice(1).find(id=>line.includes(id))??line[0])
- const title=i=>i==='foes'?(insects(s)?'Baratas':'Ratos'):roster[i][0]
+ const title=i=>i==='foes'?'Inimigos':roster[i][0]
  const node=$('party')
  node.setAttribute('aria-label','Iniciativa da rodada '+s.round)
  node.style.setProperty('--slots',line.length)
@@ -446,11 +470,11 @@ function initiative(h,go){
   const label=now?'Agora':soon?next===0?'Reinicia':'A seguir':done?'Jogou':''
   const details=v?'<div class="hp">'+Array.from({length:roster[v.t][6]},(_,i)=>'<b class="'+(i<v.hp?'live':'')+'">'+icon('heart')+'</b>').join('')+'</div>':'<div class="count10">× '+foes(s).length+'</div>'
   const cls=(now?' now':soon?' upcoming':'')+(done&&!soon?' played':'')
-  return '<button class="hero '+(v?'p'+id:'host10')+cls+'" data-h="'+id+'" aria-label="'+(j+1)+'. '+title(id)+' · '+(soon?then:label)+'" '+(now?'aria-current="step"':'')+'><i class="rank10">'+(done&&!soon?'✓':j+1)+'</i>'+(v?pic(id):creature(insects(s)?1:0))+'<div><strong>'+title(id)+'</strong>'+details+'</div><span class="flag10">'+label+'</span>'+(v?(v.cheese?'<span class="spark">'+icon('cheese')+' '+v.cheese+'</span>':'')+(v.stun?'<i class="statusStun">'+badge('stun')+'</i>':'')+(v.items.length?'<i class="bagDot">'+icon('bag')+'</i>':''):'')+'</button>'
+  return '<button class="hero '+(v?'p'+id:'host10')+cls+'" data-h="'+id+'" aria-label="'+(j+1)+'. '+title(id)+' · '+(soon?then:label)+'" '+(now?'aria-current="step"':'')+'><i class="rank10">'+(done&&!soon?'✓':j+1)+'</i>'+(v?pic(id):creature(types[kind(s,foes(s)[0])][2]))+'<div><strong>'+title(id)+'</strong>'+details+'</div><span class="flag10">'+label+'</span>'+(v?(v.cheese?'<span class="spark">'+icon('cheese')+' '+v.cheese+'</span>':'')+(v.stun?'<i class="statusStun">'+badge('stun')+'</i>':'')+(v.items.length?'<i class="bagDot">'+icon('bag')+'</i>':''):'')+'</button>'
  }).join('')
  for(const b of node.querySelectorAll('button'))b.onclick=()=>{
   if(!go)return
-  if(b.dataset.h==='foes')return modal('Iniciativa', '<p>Todos os '+title('foes').toLowerCase()+' agem na mesma vez, um por um.</p><p>'+line.map((id,j)=>(j+1)+' · '+title(id)+(j===active?' — agora':j===next?' — '+then:'')).join('<br>')+'</p>')
+  if(b.dataset.h==='foes')return encounterView()
   inspect(s.team.find(u=>u.t===+b.dataset.h))
  }
 }
@@ -477,14 +501,14 @@ function draw(gait){
  let count=foes(s).length
  $('mission').innerHTML=exitReady()?(s.room===3?'Fuja pela árvore':exitFor(s)===2?'Ajude Maggie ou siga ao norte':'Explore a passagem'):count?(s.room===2?'Ajude Maggie':'Derrote a patrulha')+' <b>'+count+'</b>':objective()
  if(book===3)$('mission').textContent=count?'Derrote a patrulha · '+count:exitReady()?({5:'Escolha o alvo da flecha',0:'Solte o fecho da grade',3:'Toque o sino'})[s.room]:objective()
- if(book===2)$('mission').textContent=count?(insects(s)?'Elimine as baratas':'Derrote a patrulha')+' · '+count:exitReady()?rescueAction():objective()
+ if(book===2)$('mission').textContent=count?(foes(s).every(f=>['b','g'].includes(kind(s,f)))?'Elimine as baratas':'Derrote a patrulha')+' · '+count:exitReady()?rescueAction():objective()
  $('round').innerHTML=badge('hour')+'<span>Ampulheta</span><strong>'+s.page+' / '+s.limit+'</strong>'
  $('alarm').innerHTML='<div class="wheel" style="--deg:'+Math.min(6,s.wheel)*60+'deg"></div><span>Roda de queijo</span><strong>'+s.wheel+' / 6</strong>'
  $('alarm').title='Quando a roda enche, chegam reforços.'
  $('mission').title=m.task
  $('quest').classList.toggle('ally',s.maggie)
  initiative(h,go)
- for(let k of ['menu','book','log','sound','focus'])$(k).disabled=!go
+ for(let k of ['menu','book','log','sound','focus','enc28'])$(k).disabled=!go
  $('quest').classList.toggle('danger',s.page>=s.limit-1)
  $('quest').disabled=!go
  $('quest').setAttribute('aria-label','Objetivo e tempo. '+$('mission').innerText+'. Página '+s.page+' de '+s.limit+'. Roda de queijo '+s.wheel+' de 6. Ver regras.')
@@ -500,7 +524,7 @@ function draw(gait){
   const front=(!scene||scene.fixed)&&m.pts.some(([a,b],j)=>b>y&&b-y<148&&Math.abs(a-x)<53&&live(s).concat(foes(s)).some(t=>t.p===j))
   let label=(attack?'Atacar':walk?'Mover '+paths[i].length:goal?'Saída':'Casa '+i)+' '+party.map(name).concat(guards.map(bug)).join(', ')
   if(trap)label+=s.float==null?' · Ratoeira, 1 ferimento':' · Ratoeira, levitando'
-  let inner=party.map(v=>'<i class="token '+(h===v?'current':'')+'">'+pic(v.t)+'</i>').join('')+guards.map(()=>'<i class="token foe">'+enemy()+'</i>').join('')
+  let inner=party.map(v=>'<i class="token '+(h===v?'current':'')+'">'+pic(v.t)+'</i>').join('')+guards.map(f=>'<i class="token foe">'+enemy(f)+'</i>').join('')
   return '<button aria-label="'+label+'" data-p="'+i+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" class="spot '+(front?'front ':'')+(occ?'hasPiece ':'')+(party.includes(h)?'activePiece ':'')+(guards.length?'hostile ':'')+(trap?'bait ':'')+(goal?'goal ':'')+(attack?'target ':walk?'available ':'')+(occ>1?'stack ':'')+(occ>2?'crowd ':'')+'">'+'<span class="mark">'+(attack?icon('sword'):goal?'✦':walk?paths[i].length:'')+'</span><span class="fallback">'+inner+'</span>'+'</button>'
  }).join('')
  scene?.sync(s,h,gait)
@@ -585,7 +609,7 @@ function timeNotice(events){
   const last=s.page>=s.limit||!live(s).length,warning=s.page===s.limit-1
   const note=document.createElement('dialog')
   note.className='notice14';note.setAttribute('aria-label','A ampulheta avançou')
-  note.innerHTML=badge('hour')+'<small>Página '+(s.page-events.length)+' → '+s.page+' de '+s.limit+'</small><h2>A ampulheta avançou</h2>'+clockStrip()+'<p>'+events.join(' ')+'</p><strong>'+(last?(live(s).length?'O tempo acabou.':'Todos os heróis foram capturados.'):warning?'Última chance! Mais um avanço encerra a fuga.':'Cheguem à árvore antes da página '+s.limit+'.')+'</strong><button>'+(last?'Ver desfecho':'Continuar')+'</button>'
+  note.innerHTML=badge('hour')+'<small>Página '+(s.page-events.length)+' → '+s.page+' de '+s.limit+'</small><h2>A ampulheta avançou</h2>'+clockStrip()+'<p>'+events.join(' ')+'</p><strong>'+(last?(live(s).length?'O tempo acabou.':'Todos os heróis foram capturados.'):warning?'Última chance! Mais um avanço encerra a fuga.':(book===2?'Libertem Lily':book===3?'Toquem o sino':'Cheguem à árvore')+' antes da página '+s.limit+'.')+'</strong><button>'+(last?'Ver desfecho':'Continuar')+'</button>'
   document.body.append(note)
   note.oncancel=e=>e.preventDefault()
   note.querySelector('button').onclick=()=>{note.close();note.remove();done()}
@@ -593,7 +617,7 @@ function timeNotice(events){
  })
 }
 async function crowAttack(v){
- const who=v.t==null?'Rato guerreiro':name(v)
+ const who=v.t==null?bug(v):name(v)
  $('tip').textContent='O corvo ataca · '+who
  await swoop($('field'),$('board').children[v.p],cue)
  feedback(v,v.t==null?'Capturado':'−1 PV','hurt')
@@ -618,14 +642,14 @@ function settle(){
  while(s.wheel>=6){
   s.wheel-=6;advanceTime('A roda de queijo completou seis fatias.')
   if(s.page>=s.limit){s.over='loss';return true}
-  const points=map(s).enemies.slice(0,2),before=foes(s).length
-  for(let p of points){if(live(s).concat(foes(s)).filter(v=>v.p===p).length<4)s.foes.push({p,hp:1})}
+  const before=foes(s).length
+  spawnWave(s,map(s),s.encounter.surge,shuffle)
   if(foes(s).length&&!s.sequence.includes('foes')){
    s.sequence.push('foes');s.order.push('foes')
   }
   if(foes(s).length>before){
-   s.timeEvents[s.timeEvents.length-1]+=' Chegaram reforços.'
-   record(s,'Reforços! Página '+s.page)
+   s.timeEvents[s.timeEvents.length-1]+=' Reforços · '+describeRow(s.encounter.surge)+'.'
+   record(s,'Reforços · '+describeRow(s.encounter.surge))
   }
  }
  if(!foes(s).length){
@@ -639,18 +663,18 @@ function settle(){
 }
 async function battle(h,f,against){
  follow(against?f:h,260,false,against?h:f)
- const pool=combatPool(s,h,against)
+ const pool=combatPool(s,h,against,f)
  const incoming=against?Array.from({length:pool.attack},die):null
  const hits=incoming?.filter(n=>dice[n].sword).length
- const title=against?bug()+' × '+name(h):name(h)+' × '+bug()
+ const title=against?bug(f)+' × '+name(h):name(h)+' × '+bug(f)
  const prompt=against?(hits?hits+(hits===1?' acerto':' acertos')+' · Cada escudo bloqueia 1.':'O ataque errou. Ainda dá para ganhar queijo.'):pool.bow?'Cada arco vale um acerto.':'Cada espada vale um acerto.'+(h.weapon===0?' Com estrela, vale dois.':'')
  let r,result
  await toss({label:against?'Sua defesa':'Seu ataque',title,first:true,enemy:against,
   a:incoming||Array(pool.attack).fill(1),d:Array(pool.defense).fill(1),
   custom:{battle:true,prompt,caption:against?'ATAQUE INIMIGO':pool.bow?'ATAQUE · ARCO':'ATAQUE · ESPADA',def:against?'SUA DEFESA':'DEFESA INIMIGA',ember:{good:n=>dice[n].sword}},
   roll:()=>{
-   r=rollCombat(s,h,against,incoming)
-   result=r.damage?(against?name(h):bug())+' −'+r.damage+' PV':'Sem dano'
+   r=rollCombat(s,h,against,incoming,f)
+   result=r.damage?(against?name(h):bug(f))+' −'+r.damage+' PV':'Sem dano'
    return {...r,result,custom:{hits:r.hits,blocks:r.blocks,cheese:r.a.concat(r.d).filter(v=>v===1).length,azure:{good:n=>dice[n].shield},ember:{good:n=>dice[n][r.bow?'bow':'sword']}}}
   }
  })
@@ -662,10 +686,16 @@ async function battle(h,f,against){
  cue(r.damage?'hit':'block');record(s,title+' · '+result)
  await motion
 
- if(against){if(r.damage)wound(h,r.damage);return}
+ if(against){
+  if(r.damage){
+   if(kind(s,f)==='g'&&h.cheese){h.cheese--;s.wheel++;record(s,'A barata roubou um queijo.')}
+   wound(h,r.damage)
+  }
+  return
+ }
  if(!r.damage)return
  f.hp=0
- if(h.t===4){h.cheese++;if(!insects(s)&&s.wheel)s.wheel--}
+ if(h.t===4){h.cheese++;if(['r','e'].includes(kind(s,f))&&s.wheel)s.wheel--}
  if(s.room===2&&!s.maggie){
   let n=die(),ok=!!dice[n].star||!foes(s).length
   if(ok){s.maggie=true;s.limit++;s.foes=[];record(s,'Maggie se tornou aliada. Limite ampliado.');cue('win');flash('Maggie ajudou o grupo! +1 página.')}
@@ -700,7 +730,7 @@ async function tap(p,b){
    delete s.turn.back;s.traps=s.traps.filter(i=>i!==p);wound(h,1);flash('Ratoeira · 1 ferimento')
   }
  }else if(v&&live(s).concat(foes(s)).filter(v=>v.p===p).length>=4)return flash('Casa cheia.')
- else if(v)return flash(bug()+' · '+(s.turn.acted?'Ação já usada.':'Aproxime-se para atacar.'))
+ else if(v)return flash(bug(v)+' · '+(s.turn.acted?'Ação já usada.':'Aproxime-se para atacar.'))
  else if(live(s).some(t=>t.p===p))return inspect(live(s).find(t=>t.p===p))
  else return flash(moveGoal(p)&&!foes(s).length?objective():'Escolha uma casa marcada ou um alvo vermelho.')
  const captured=!h.hp
@@ -718,9 +748,9 @@ async function enemies(){
   const options=live(s).sort((a,b)=>path[a.p].length-path[b.p].length)
   let h=options.find(v=>!used.has(v)&&(path[v.p].length<=1))||options[0]
   let n=dice[die()].steps
-  if(s.room===3&&n===1&&f.p!==0){await crowAttack(f);f.hp=0;record(s,'O corvo levou um rato.');flash('O corvo atacou a patrulha!');draw();await wait(550);continue}
+  if(s.room===3&&n===1&&f.p!==0){await crowAttack(f);f.hp=0;record(s,'O corvo levou um inimigo.');flash('O corvo atacou a patrulha!');draw();await wait(550);continue}
   const steps=path[h.p].slice(0,Math.max(0,n-Number(!!slowed)))
-  const gait=insects(s)?null:{unit:f,clip:steps.length>1?'Run':'Walk'}
+  const gait=!['r','e'].includes(kind(s,f))?null:{unit:f,clip:steps.length>1?'Run':'Walk'}
   for(const p of steps){
    if(s.room===3&&p===0||foes(s).concat(live(s)).filter(v=>v.p===p).length>=4)break
    f.p=p;draw(gait)
@@ -766,7 +796,7 @@ function advance(){
  if(dest==='win'){s.over='win';return finish()}
  if(dest===null)return
  if(dest===2){
-  s.tunnelTraps=[...s.traps]
+  s.tunnelCard=s.encounter;s.tunnelTraps=[...s.traps]
   if(live(s).some(v=>v.p===0))return modal('Dois caminhos',place(2)+'<p>Suba para ajudar Maggie ou siga ao norte com o grupo.</p>',[['Ajudar Maggie',()=>next(2)],['Seguir ao norte',()=>next(5)]],'TÚNEIS DA COZINHA')
  }
  if(book===2)record(s,s.room===6?'A chave abriu a sala das runas.':'O piso se abriu sobre o ninho.')
@@ -800,8 +830,9 @@ async function run(){
   const story=returning?'De volta aos túneis. Siga pela passagem ao norte para chegar à entrada do túnel.':map(s).intro
   const leg=itinerary.indexOf(s.room)
   const header='PEÇA '+(Math.floor(leg/2)+1)+' DE 3 · '+(['FRENTE','VERSO','VERSO','FRENTE','VERSO','FRENTE'][leg])
-  return modal(map(s).name,place(s.room)+'<div class="journey">'+['Guarda','Esgoto','Túneis','Cozinha','Entrada','Pátio'].map((n,i)=>'<span class="'+(i===leg?'here':'')+'">'+n+'</span>').join('')+'</div><p>'+story+'</p>'+(s.room===0?'<p class="lesson14">Fuja antes da página '+s.limit+'. Cada captura ou roda de queijo cheia avança a ampulheta.</p>':s.room===3?'<p class="lesson14">Fora da árvore, tirar 1 no movimento atrai o corvo.</p>':'')+'<p class="guide">Primeiro na trilha · '+(s.order[0]==='foes'?bug():name(actor()))+'</p>',[['Entrar',()=>{s.intro=false;run()}],['Início',home]],header)
+  return modal(map(s).name,place(s.room)+'<div class="journey">'+['Guarda','Esgoto','Túneis','Cozinha','Entrada','Pátio'].map((n,i)=>'<span class="'+(i===leg?'here':'')+'">'+n+'</span>').join('')+'</div><p>'+story+'</p>'+(s.room===0?'<p class="lesson14">Fuja antes da página '+s.limit+'. Cada captura ou roda de queijo cheia avança a ampulheta.</p>':s.room===3?'<p class="lesson14">Fora da árvore, tirar 1 no movimento atrai o corvo.</p>':'')+'<p class="guide">Primeiro na trilha · '+(s.order[0]==='foes'?'Inimigos':name(actor()))+'</p>',[['Entrar',()=>{s.intro=false;run()}],['Início',home]],header)
  }
+ if(s.encounter.pending)return encounterView(true)
  if(s.order[0]==='foes'){if(!foes(s).length)return pass();await wait(260);return enemies()}
  let h=actor()
  await follow(h,mix.fast?220:440,true)

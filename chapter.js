@@ -1,3 +1,4 @@
+import {prepareEncounter,kind,types} from './encounters.js?v=28'
 import {cards,isWeapon} from './search.js?v=27'
 import {faces} from './faces.js'
 // Each walkable space has its own position in the supplied tile, in 768-unit coordinates.
@@ -229,12 +230,13 @@ export function enter(s,n){
   if(n===3)s.foes.push({p:21,hp:1})
   if(n!==5)for(const h of s.team)if(h.t===5)h.cheese+=2
  }
+ prepareEncounter(s,map(s),shuffle,returning)
  if(returning){
   s.kitchen=true
   s.sequence=s.sequence.filter(i=>i!=='foes')
   s.order=[...s.sequence]
  }else{
-  s.order=shuffle([...s.team.map(u=>u.t),'foes'])
+  s.order=s.encounter.ambush?['foes',...shuffle(s.team.map(u=>u.t))]:shuffle([...s.team.map(u=>u.t),'foes'])
   const leader=s.team.find(u=>u.t===0)
   if(leader&&s.order[0]!==0)leader.cheese++
   s.sequence=[...s.order]
@@ -253,12 +255,13 @@ export function equipment(u){
  const damage=w?.atk!=null?atk+w.atk:ranged?(u.t===5?atk:lore):atk+(u.weapon===0?1:u.t===2?2:1)
  return {atk:damage+Number(!ranged&&u.items.includes(4)&&canUse(4,u.t)),def:def+(w?.def||0)+Object.values(protection).reduce((a,b)=>a+b,0),ranged,range}
 }
-export function combatPool(s,u,enemy=false){
+export function combatPool(s,u,enemy=false,f){
+ const [,,,attack,defense]=types[kind(s,f)]
  let {atk,def,ranged}=equipment(u)
- return {attack:enemy?(insects(s)?1:2):atk+(s.turn?.boost?2:0)+(u.extra||0),defense:enemy?def+(u.guard||0):insects(s)?0:1,bow:!enemy&&ranged}
+ return {attack:enemy?attack:atk+(s.turn?.boost?2:0)+(u.extra||0),defense:enemy?def+(u.guard||0):defense,bow:!enemy&&ranged}
 }
-export function rollCombat(s,u,enemy=false,incoming){
- const {attack,defense,bow}=combatPool(s,u,enemy)
+export function rollCombat(s,u,enemy=false,incoming,f){
+ const {attack,defense,bow}=combatPool(s,u,enemy,f)
  if(enemy)u.guard=0;else u.extra=0
  const a=incoming??Array.from({length:attack},die)
  const d=Array.from({length:defense},die)

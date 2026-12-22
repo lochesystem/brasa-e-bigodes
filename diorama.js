@@ -1,8 +1,9 @@
+import {kind,types} from './encounters.js?v=28'
 import * as T from './vendor.js'
 import {group,box,bar,cone,ball,tube,merge,mouse,bug} from './art.js?v=7'
-import {maps} from './chapter.js?v=26'
+import {maps} from './chapter.js?v=28'
 const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x663726,brass=0xba7137,gold=0xf8b548,ivory=0xffe69b
-const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328,0x81c548]
+const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328,0x81c548,0x9b63c5,0xec773d,0xd9b126]
 const loc=(m,i)=>m.pts[i].map(n=>n/96-4)
 // Shared by the WebGL and illustrated boards. Occupancy only changes position.
 const pawnSize=t=>t===5?.70:t===6?.62:.85
@@ -24,7 +25,24 @@ function pawn(i){
  cone(base,hue[i],0,.138,0,.375,.399,.045,32)
  cone(base,0x292434,0,.161,0,.33,.35,.025,32)
  for(let j=0;j<12;j++)ball(base,ivory,Math.sin(j*pi/6)*.369,.154,Math.cos(j*pi/6)*.369,.014,.013,.014,6)
- if(i===6)bug(body,4)
+ if(i===8){
+  ball(body,0x572563,0,.47,-.13,.33,.32,.38)
+  ball(body,ink,0,.4,.26,.25,.21,.22)
+  for(const side of [-1,1]){
+   ball(body,0xff4d2c,.1*side,.44,.45,.05)
+   for(let j=0;j<4;j++){
+    const z=(j-1.5)*.16
+    bar(body,ink,[0,.33,z],[side*.46,.57,z*1.9],.05)
+    bar(body,0x562758,[side*.46,.57,z*1.9],[side*.6,.16,z*2.4],.038,.012)
+   }
+  }
+ }else if(i===9){
+  for(let j=0;j<8;j++){
+   const z=.48-j*.14,x=Math.sin(j*.85)*.17,y=.32+.24*Math.exp(-j)
+   ball(body,j%2?0x9c3722:0xcb5426,x,y,z,.18,.16,.14)
+   for(const side of [-1,1])bar(body,gold,[x,y,z],[x+.29*side,.17,z-.05],.035,.014)
+  }
+ }else if(i===6||i===10)bug(body,4)
  else if(i===0||i===1||i===3){
   mouse(body,[0,2,0,3][i])
   if(i===3){
@@ -691,10 +709,12 @@ export function diorama(field,board){
   let ratIndex=0
   const units=s.team.concat(s.foes).filter(a=>a.hp)
   for(const u of units){
-   const t=u.t===5?7:u.t??([2,8].includes(room)?6:5),i=u.p,[x,z]=seat(m,units,u)
+   const t=u.t===5?7:u.t??({s:8,c:9,g:10,b:6,r:5,e:5}[kind(s,u)]),i=u.p,[x,z]=seat(m,units,u)
    const dest=new T.Vector3(x,high(room,i),z)
-   const model=(templates[t]??=pawn(t)).clone(),size=pawnSize(t)
-   let a=group(actors);a.add(model);a.scale.setScalar(size)
+   const model=(templates[t]??=pawn(t)).clone(),size=t===10?.65:pawnSize(t)
+   let a=group(actors);a.add(model)
+   if(u.kind==='e')cone(a,gold,0,.13,0,.44,.44,.07,32)
+   a.scale.setScalar(size)
    if(u===current||board.children[i]?.classList.contains('target')){
     const ring=new T.Mesh(ringGeo,rings[u===current?0:1]);ring.position.y=.045;a.add(ring)
    }
@@ -810,10 +830,13 @@ function illustrated(field,board){
   for(const u of units){
    const [a,b]=seat(m,units,u)
    let [px,py]=project(a,high(k,u.p),b)
-   let el=old.get(u)||document.createElement('i'),t=u.t??([2,8].includes(k)?6:5)
+   let el=old.get(u)||document.createElement('i'),t=u.t??(['r','e'].includes(kind(s,u))?5:6)
    el.style.width=scale*164*pawnSize(t)+'%'
    if(u.t===5)el.style.cssText+=';background:url(company.webp) 100% 100%/300% 200%;border-radius:50%;box-shadow:0 0 0 2px #89c65a;aspect-ratio:1;height:auto'
-   else el.style.backgroundPosition=(t*100/6)+'% 0'
+   else if(['s','c','e','g'].includes(u.kind)){
+    const idx=types[u.kind][2]
+    el.style.cssText+=';background:url(foes.webp) '+idx%3*50+'% '+Math.floor(idx/3)*50+'%/300% 300%;border-radius:50%;box-shadow:0 0 0 2px #f99a49;aspect-ratio:1;height:auto'
+   }else el.style.backgroundPosition=(t*100/6)+'% 0'
    el.style.left=px+'%';el.style.top=py+'%';el.style.zIndex=Math.round(py*20)
    if(!old.has(u))layer.append(el)
    next.set(u,el)
