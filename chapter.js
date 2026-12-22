@@ -1,7 +1,8 @@
+import {addBoards} from './boards.js'
 import {chapters} from './storybook.js'
 import {setupV,exitV,defenseV} from './copper.js?v=36'
 import {setup,lightExit,shell} from './lantern.js?v=29'
-import {prepareEncounter,kind,types,occupancy,footprint} from './encounters.js?v=34'
+import {prepareEncounter,kind,types,occupancy,footprint} from './encounters.js?v=37'
 import {cards,isWeapon} from './search.js?v=34'
 import {faces} from './faces.js'
 // Each walkable space has its own position in the supplied tile, in 768-unit coordinates.
@@ -116,6 +117,7 @@ for(const m of chapters2){
  m.edges=m.pts.map((_,i)=>[i-cols,i+cols,...(i%cols?[i-1]:[]),...((i+1)%cols?[i+1]:[])].filter(j=>m.pts[j]))
  maps.push(m)
 }
+addBoards(maps)
 export const insects=s=>s.room===2||s.room===8
 export const roster=[
  ['Collin','Líder • Guerreiro',2,1,2,2,3,'Espada de Collin · Peitoral de couro','Líder nato','Recebe 1 queijo quando não fica em primeiro na iniciativa.'],
@@ -200,7 +202,7 @@ export function upgradeDeck(s){
  s.searchVersion=1
 }
 export function drawCard(s,h,chosen){
- if(chosen!=null&&chosen!==specialAt(s,h))return
+ if(chosen!=null&&!(s.story&&s.permit===chosen)&&chosen!==specialAt(s,h))return
  if(chosen!=null){
   ;(s.specials??={})[cards[chosen].ref]=true
   s.deck=[chosen,...shuffle(s.deck.filter(i=>i!==chosen))]
@@ -357,7 +359,7 @@ export function equipment(u){
 export function combatPool(s,u,enemy=false,f){
  const [,,,attack,defense]=types[kind(s,f)]
  let {atk,def,ranged}=equipment(u)
- return {attack:enemy?attack:atk+(s.turn?.boost?2:0)+(u.extra||0),defense:enemy?def+(u.guard||0):f?.copper?defenseV(s):f?.kind==="w"?shell(s):defense,bow:!enemy&&ranged}
+ return {attack:enemy?attack:atk+Number(!!s.valor)+(s.turn?.boost?2:0)+(u.extra||0),defense:enemy?def+(u.guard||0):f?.copper?defenseV(s):f?.kind==="w"&&!s.story?shell(s):defense,bow:!enemy&&ranged}
 }
 export function rollCombat(s,u,enemy=false,incoming,f){
  const {attack,defense,bow}=combatPool(s,u,enemy,f)

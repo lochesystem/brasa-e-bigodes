@@ -1,8 +1,8 @@
 import {leg as lightLeg} from './lantern.js?v=29'
-import {kind,types} from './encounters.js?v=30'
+import {kind,types} from './encounters.js?v=37'
 import * as T from './vendor.js'
 import {group,box,bar,cone,ball,tube,merge,mouse,bug} from './art.js?v=7'
-import {maps} from './chapter.js?v=30'
+import {maps} from './chapter.js?v=37'
 const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x663726,brass=0xba7137,gold=0xf8b548,ivory=0xffe69b
 const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328,0x81c548,0x9b63c5,0xec773d,0xd9b126]
 const loc=(m,i)=>m.pts[i].map(n=>n/96-4)
@@ -17,17 +17,32 @@ const formation=[
 ]
 function seat(m,units,u){
  const [x,z]=loc(m,u.p),same=units.filter(v=>v.p===u.p)
- const [dx,dz]=formation[same.length]?.[same.indexOf(u)]??[0,0]
+ const a=same.indexOf(u)*Math.PI*2/same.length
+ const [dx,dz]=same.length>4?[Math.cos(a)*.85,Math.sin(a)*.68]:formation[same.length][same.indexOf(u)]
  return [x+dx,z+dz]
 }
 function pawn(i){
  const root=new T.Group(),base=group(root),body=group(root)
  cone(base,ink,0,.05,0,.4,.42,.1,32)
  cone(base,i===7?brass:i>4?0xac2834:brass,0,.102,0,.4,.41,.052,32)
- cone(base,hue[i],0,.138,0,.375,.399,.045,32)
+ cone(base,hue[i]??0xb51c26,0,.138,0,.375,.399,.045,32)
  cone(base,0x292434,0,.161,0,.33,.35,.025,32)
  for(let j=0;j<12;j++)ball(base,ivory,Math.sin(j*pi/6)*.369,.154,Math.cos(j*pi/6)*.369,.014,.013,.014,6)
- if(i===8){
+ if(i===11){
+  const fur=0x42342e
+  ball(body,fur,0,.53,-.17,.38,.49,.46)
+  ball(body,fur,0,.94,.13,.47,.41,.395)
+  for(const a of [-1,1]){
+   cone(body,fur,.275*a,1.31,.06,.012,.21,.45,3).rotation.z=-a*.26
+   ball(body,0xdcc962,.19*a,.97,.477,.099,.078,.045)
+   ball(body,ink,.19*a,.97,.514,.021,.065,.015)
+   ball(body,ivory,.092*a,.824,.5,.119,.091,.074)
+   ball(body,ivory,.24*a,.26,.31,.122,.102,.159)
+   for(let j=0;j<3;j++)bar(body,ivory,[a*.1,.82,.55],[a*.59,.8+j*.066,.52],.008)
+  }
+  ball(body,0xdf9380,0,.888,.568,.066,.042,.039)
+  tube(body,fur,[[0,.33,-.4],[.4,.48,-.56],[.62,.94,-.47],[.45,1.02,-.42]],.072)
+ }else if(i===8){
   ball(body,0x572563,0,.47,-.13,.33,.32,.38)
   ball(body,ink,0,.4,.26,.25,.21,.22)
   for(const side of [-1,1]){
@@ -274,6 +289,33 @@ function detail(g,k,lamps){
   cone(g,0xb43627,1.15,.091,.44,.376,.39,.11,24)
   for(let x of [-1,1])ball(g,ink,1.15+x*.112,.153,.44,.048,.021,.048)
   lantern(g,-3.7,.21,2.16,lamps)
+ }else if(k>=9){
+  if(k===10||k===9||k===12){
+   const bases=k===10?[[-2.46,-2.5],[2.59,-2.45],[2.98,1.72],[-1.87,2.38]]:k===9?[[0,1.5],[2.4,-2.9],[-2.4,2.8]]:[[-3,2.3],[2.32,-2.38]]
+   for(const [x,z] of bases)for(let i=0;i<8;i++){
+    const r=.18+i*.066,angle=i*2.4
+    cone(g,k===10?[0x3fd1d1,0x558adc,0xb2faff][i%3]:[0x483537,0x64403b][i%2],x+r*Math.cos(angle),.22,z+r*Math.sin(angle),k===10?.008:.123,.24,.3+(i%4)*.26,5).rotation.z=.58*Math.cos(angle)
+   }
+  }
+  if(k===11){
+   for(let x of [-.85,3.42])for(let z of [1.47,3.65])cone(g,brass,x,.32,z,.08,.114,.68,10)
+   box(g,0x732d29,1.32,.11,2.53,4.12,.18,2,.12)
+   box(g,ivory,2.86,.23,2.55,.79,.18,1.78,.14)
+   lantern(g,-2.83,.1,-3.47,lamps)
+  }
+  if(k===13||k===14){
+   for(let i=0;i<5;i++)for(const x of [-3.67,3.67])cone(g,brass,x,.12,-2.8+i*1.4,.14,.14,.24,10)
+   for(const x of [-3.67,3.67])bar(g,0x87503c,[x,.19,-3.25],[x,.19,3.25],.108)
+  }
+  if(k===15){
+   for(let j=0;j<9;j++){
+    const z=-2.4+j*.55,x=3.4-Math.pow(z,2)*.14
+    box(g,iron,x,.4,z,.39,.88,.52,.06)
+    box(g,0xff7523,x-.211,.4,z,.039,.6,.39)
+    if(j%3===1)lamps.push([x-.26,.5,z])
+   }
+   for(let i=0;i<18;i++)ball(g,0x252634,3+.31*Math.sin(i*2),.16+(i%4)*.061,2.86+.4*Math.cos(i*3),.23,.21,.23,6)
+  }
  }else{
   for(let i=0;i<23;i++){
    const x=(i%12-5.5)*.63,v=i<12?-3.89:3.897
@@ -340,7 +382,7 @@ function floor(k,m,refresh){
  const lamps=[]
  detail(frame,k,lamps);merge(frame)
  const captive=group(root)
- if(k===8)import("./miniatures.js?v=32").then(mod=>mod.miniature(5)).then(lily=>{
+ if(k===8&&!m.name.includes('Rainha'))import("./miniatures.js?v=32").then(mod=>mod.miniature(5)).then(lily=>{
   lily.root.scale.setScalar(1.02);lily.root.position.set(2.98,.09,.15);lily.root.rotation.y=-.65
   captive.add(lily.root);refresh()
  }).catch(e=>console.warn("Lily",e))
@@ -722,7 +764,7 @@ export function diorama(field,board){
   actors.clear()
   rooms[room].captive.visible=s.chapter!==4
   spots.clear()
-  if(s.chapter===4){
+  if(s.chapter===4&&!s.story){
    for(const p of lightLeg(s).fires||[]){
     const [x,z]=loc(m,p)
     const g=brazier(s.lit.includes(p)?(s.spark==='blue'?0x46ebff:0xffab25):0).clone()
@@ -743,12 +785,12 @@ export function diorama(field,board){
    spots.add(decal)
   }
   const copies=new Map()
-  const enemies={r:[6,1.38],e:[6,1.38],w:[7,1.48],c:[8,1.31],b:[9,1.21],g:[10,1.27]}
+  const enemies={v:[6,1.59],k:[8,1.41],s:[7,1.35],r:[6,1.38],e:[6,1.38],w:[7,1.48],c:[8,1.31],b:[9,1.21],g:[10,1.27]}
   const units=s.team.concat(s.foes).filter(a=>a.hp)
   for(const u of units){
-   const t=u.t===5?7:u.t??({w:8,s:8,c:9,g:10,b:6,r:5,e:5}[kind(s,u)]),i=u.p,[x,z]=seat(m,units,u)
+   const t=u.t===5?7:u.t??({v:5,k:9,f:11,w:8,s:8,c:9,g:10,b:6,r:5,e:5}[kind(s,u)]),i=u.p,[x,z]=seat(m,units,u)
    const dest=new T.Vector3(x,high(room,i),z)
-   const model=(templates[t]??=pawn(t)).clone(),size=u.kind==='w'?largeBase:t===10?.65:pawnSize(t)
+   const model=(templates[t]??=pawn(t)).clone(),size=['w','s','k','f'].includes(u.kind)?largeBase:t===10?.65:pawnSize(t)
    let a=group(actors),crown;a.add(model)
    // Match the Weaver's footprint without stretching the centipede or its gait.
    const baseScale=u.kind==='c'?largeBase/size:1
@@ -762,7 +804,7 @@ export function diorama(field,board){
     for(let j=0;j<5;j++)cone(crown,gold,.15*Math.cos(j*tau/5),.838,-.12+.15*Math.sin(j*tau/5),.006,.065,.176,5)
     ball(crown,0xf74136,0,.815,.05,.053)
    }
-   if(u.kind==='e')cone(a,gold,0,.13,0,.44,.44,.07,32)
+   if(['v','e','k'].includes(u.kind))cone(a,gold,0,.13,0,.44,.44,.07,32)
    a.scale.setScalar(size)
    if(u===current||board.children[i]?.classList.contains('target')){
     const ring=new T.Mesh(ringGeo,rings[u===current?0:1]);ring.scale.set(baseScale,1,baseScale);ring.position.y=.045;a.add(ring)
@@ -865,11 +907,11 @@ function illustrated(field,board){
  function sync(s,current){
   const k=s.room,m=maps[k]
   if(plate.dataset.room!==String(k)){
-   plate.style.backgroundImage='url(board'+k+'.webp?v=12)';plate.dataset.room=k;camera('home');old.clear();layer.replaceChildren()
+   plate.style.backgroundImage='url('+m.art+'.webp)';plate.style.backgroundSize=m.art.startsWith('under')?'100% 100%':'200% 200%';plate.style.backgroundPosition=m.q%2*100+'% '+(m.q>1?100:0)+'%';plate.dataset.room=k;camera('home');old.clear();layer.replaceChildren()
   }
   state=s
   marks.replaceChildren()
-  if(s.chapter===4)for(const p of lightLeg(s).fires||[]){
+  if(s.chapter===4&&!s.story)for(const p of lightLeg(s).fires||[]){
    const [a,b]=loc(m,p),[px,py]=project(a,high(k,p),b)
    const lamp=document.createElement('i')
    lamp.className='fire29 '+(s.lit.includes(p)?s.spark:'')
@@ -897,7 +939,7 @@ function illustrated(field,board){
    let el=old.get(u)||document.createElement('i'),t=u.t??(['r','e'].includes(kind(s,u))?5:6)
    el.style.width=scale*164*pawnSize(t)+'%'
    if(u.t===5)el.style.cssText+=';background:url(company.webp) 100% 100%/300% 200%;border-radius:50%;box-shadow:0 0 0 2px #89c65a;aspect-ratio:1;height:auto'
-   else if(['w','s','c','e','g'].includes(u.kind)){
+   else if(['w','s','c','e','g','v','f','k'].includes(u.kind)){
     const idx=types[u.kind][2]
     el.style.cssText+=';background:url(foes.webp) '+idx%3*50+'% '+Math.floor(idx/3)*50+'%/300% 300%;border-radius:50%;box-shadow:0 0 0 2px #f99a49;aspect-ratio:1;height:auto'
    }else el.style.backgroundPosition=(t*100/6)+'% 0'

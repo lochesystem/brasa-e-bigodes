@@ -15,7 +15,7 @@ export const chapters={
  3:{title:'As uvas das ratazanas',pdf:16,limit:5,start:'kitchen',count:4,require:[1],
     grid:[['kitchen',null],['dining','crystal']]},
  4:{title:'A Forja da Besta',pdf:21,limit:6,start:'lab',count:6,
-    grid:[['lab','drain'],['king','forge']],splitAfter:'lab'},
+    grid:[['lab','king'],['drain','forge']],splitAfter:'lab'},
  5:{title:'Gato-e-rato',pdf:26,limit:6,start:'forge',count:4,
     grid:[['lab','kitchen','passage'],[null,null,'forge']],blocked:['crystal'],standardOnTop:2}
 }
