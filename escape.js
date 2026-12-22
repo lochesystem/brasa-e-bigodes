@@ -198,7 +198,7 @@ function characters(t){
  const [n,c,a,d,l,v,hp,kit,skill,text]=roster[t]
  panel('collection people9','<button class="return9" data-back>‹ Compêndio</button><div class="lineup9">'+roster.map(([label],i)=>'<button data-person="'+i+'" aria-label="'+label+'" aria-pressed="'+(i===t)+'">'+pic(i)+'</button>').join('')+'</div><div class="reader9">'+heroArt(t)+'<div><h2 class="sr9">'+n+'</h2>'+stats(t)+'<div class="life9">'+icon('heart')+hp+' de vida</div><div class="trait9"><b>'+skill+'</b><p>'+text+'</p></div><p>'+kit+'</p><small>'+(t===5?'Apenas para consulta':'Disponível no capítulo I')+'</small></div></div>',codex)
  const portrait=dialog.querySelector('.heroArt')
- if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js?v=30').then(m=>m.preview(portrait,t)).catch(console.warn)
+ if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js?v=32').then(m=>m.preview(portrait,t)).catch(console.warn)
  dialog.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>characters(+b.dataset.person))
 }
 const villains=[
@@ -207,23 +207,28 @@ const villains=[
  ['Rato de elite','Um soldado de armadura. Na mesa, tem base dourada, três dados de ataque e dois de defesa.'],
  ['Capitão Vurst','Comandante dos ratos. Seus soldados tornam os ataques do capitão mais perigosos.'],
  ['Brodie','O gato do castelo. Suas duas cartas de iniciativa representam a perseguição e o bote.'],
- ['Centopeia','Ataca com três dados e se defende com dois.'],
+ ['Centopeia','Ocupa uma casa inteira. Ataca com três dados e se defende com dois.'],
  ['Aranha','Ataca com três dados e se defende com um.'],
  ['Skitter-Clak','Além das mandíbulas, a criatura usa uma couraça que pode bloquear mais de um golpe.'],
  ['Vanestra','Suas cartas de iniciativa representam convocação, encantamento, veneno e teia.']
 ]
 function creature(i){return '<span class="creature9" style="background-position:'+i%3*50+'% '+Math.floor(i/3)*50+'%"></span>'}
-function beasts(i){
- panel('collection beasts9','<button class="return9" data-back>‹ Compêndio</button><div class="zoo9">'+villains.map(([n],j)=>'<button aria-label="'+n+'" aria-pressed="'+(j===i)+'" data-beast="'+j+'">'+creature(j)+'</button>').join('')+'</div><div class="reader9">'+creature(i)+'<div><small>'+(i<2?'Capítulos I a IV':'Somente no acervo')+'</small><h2>'+villains[i][0]+'</h2><p>'+villains[i][1]+'</p></div></div>',codex)
- if(i===0&&document.querySelector('#field.depth:not(.baked)')){
+function beasts(i,variant=false){
+ const model=({0:6,1:variant?10:9,5:8,6:variant?7:null})[i]
+ const [title,details]=variant?(i===1?['Barata voraz','Ao causar dano, rouba um queijo do herói se ele tiver algum.']:['Tecelã','Ocupa uma casa inteira. Acenda os braseiros para enfraquecer sua defesa.']):villains[i]
+ const toggle=i===1||i===6?'<button data-variant>'+(variant?villains[i][0]:i===1?'Barata voraz':'Tecelã')+'</button>':''
+
+ panel('collection beasts9','<button class="return9" data-back>‹ Compêndio</button><div class="zoo9">'+villains.map(([n],j)=>'<button aria-label="'+n+'" aria-pressed="'+(j===i)+'" data-beast="'+j+'">'+creature(j)+'</button>').join('')+'</div><div class="reader9">'+creature(i)+'<div><small>'+([0,1,2,5,6].includes(i)?'Inimigos':'Somente no acervo')+'</small><h2>'+title+'</h2><p>'+details+'</p>'+toggle+'</div></div>',codex)
+ dialog.querySelector('[data-variant]')?.addEventListener('click',()=>beasts(i,!variant))
+ if(model!=null&&document.querySelector('#field.depth:not(.baked)')){
   const target=dialog.querySelector('.reader9 .creature9')
-  import('./miniatures.js?v=30').then(async m=>{
+  import('./miniatures.js?v=32').then(async m=>{
    if(!target.isConnected)return
    const portrait=document.createElement('div')
    portrait.className='heroArt'
    portrait.innerHTML='<div><span>3D</span></div>'
    target.replaceWith(portrait)
-   try{await m.preview(portrait,6)}catch{portrait.replaceWith(target)}
+   try{await m.preview(portrait,model)}catch{portrait.replaceWith(target)}
   }).catch(console.warn)
  }
  dialog.querySelectorAll('[data-beast]').forEach(b=>b.onclick=()=>beasts(+b.dataset.beast))
@@ -382,7 +387,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+track(s).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(i==='foes'?enemy():pic(i))+'<span>'+(i==='foes'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=30')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=32')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -767,7 +772,7 @@ async function enemies(){
    route=approach(s,f,h.p)
   }
   const steps=route.slice(0,Math.max(0,n-Number(!!slowed)))
-  const gait=!['r','e','w'].includes(kind(s,f))?null:{unit:f,clip:steps.length>1?'Run':'Walk'}
+  const gait=!['r','e','w','b','g','c'].includes(kind(s,f))?null:{unit:f,clip:steps.length>1?'Run':'Walk'}
   for(const p of steps){
    if(occupancy(s,p)+footprint(f.kind)>4)break
    f.p=p;draw(gait)

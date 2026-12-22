@@ -339,7 +339,7 @@ function floor(k,m,refresh){
  const lamps=[]
  detail(frame,k,lamps);merge(frame)
  const captive=group(root)
- if(k===8)import("./miniatures.js?v=30").then(mod=>mod.miniature(5)).then(lily=>{
+ if(k===8)import("./miniatures.js?v=32").then(mod=>mod.miniature(5)).then(lily=>{
   lily.root.scale.setScalar(1.02);lily.root.position.set(2.98,.09,.15);lily.root.rotation.y=-.65
   captive.add(lily.root);refresh()
  }).catch(e=>console.warn("Lily",e))
@@ -694,12 +694,12 @@ export function diorama(field,board){
    if(d.crown)d.crown.visible=false
    model.add(d.rig.root)
    d.rig.root.position.y=.174
-   d.rig.root.scale.setScalar(id==='queen'?1.48:d.foe?1.38:1.25)
+   d.rig.root.scale.setScalar(d.modelScale)
    return
   }
   if(loading.has(id))return
   loading.add(id)
-  import('./miniatures.js?v=30').then(m=>m.miniature(id==='queen'?7:d.foe?6:id)).then(rig=>{
+  import('./miniatures.js?v=32').then(m=>m.miniature(d.asset)).then(rig=>{
    rigs.set(id,rig)
    for(const a of actors.children)if(a.userData.slot===id)bind(a)
    renderer.shadowMap.needsUpdate=true;refresh()
@@ -741,7 +741,8 @@ export function diorama(field,board){
    decal.scale.setScalar(.49);decal.position.set(x,high(room,i)+.017,z)
    spots.add(decal)
   }
-  let ratIndex=0
+  const copies=new Map()
+  const enemies={r:[6,1.38],e:[6,1.38],w:[7,1.48],c:[8,1.31],b:[9,1.21],g:[10,1.27]}
   const units=s.team.concat(s.foes).filter(a=>a.hp)
   for(const u of units){
    const t=u.t===5?7:u.t??({w:8,s:8,c:9,g:10,b:6,r:5,e:5}[kind(s,u)]),i=u.p,[x,z]=seat(m,units,u)
@@ -764,9 +765,17 @@ export function diorama(field,board){
    const from=prev.get(u)||dest
    a.userData={crown,unit:u,foe:u.t==null,from,to:dest,start:from.equals(dest)?-200:performance.now()}
    const d=a.userData
-   // Separate animated skeleton for every visible guard, with shared geometry and texture.
-   d.slot=u.kind==='w'?'queen':t===5?'guard'+ratIndex++:u.t
-   d.gait=(t===5||u.kind==='w')&&gait?.unit===u?gait.clip:u===current&&typeof gait==='string'&&['Walk','Run'].includes(gait)?gait:null
+   // One skeleton per living piece. Share geometry and textures by species.
+   const spec=d.foe?enemies[kind(s,u)]:[u.t,1.25]
+   if(spec){
+    const [asset,scale]=spec
+    const index=copies.get(asset)||0
+    copies.set(asset,index+1)
+    d.asset=asset
+    d.modelScale=scale
+    d.slot=asset+'-'+index
+   }
+   d.gait=gait?.unit===u?gait.clip:u===current&&typeof gait==='string'&&['Walk','Run'].includes(gait)?gait:null
    d.duration=d.gait?pace(d.gait==='Run'?2:1):157
    d.last=performance.now()
    bind(a)

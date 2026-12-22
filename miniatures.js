@@ -3,9 +3,9 @@ import {GLTFLoader,clone} from './model-loader.js'
 import {roster} from './chapter.js?v=30'
 
 const cache=new Map(), loader=new GLTFLoader()
-const offsets=[[.041,-.18],[.057,-.21],[0,-.166],[.05,-.17],[.006,-.09],[.018,-.147],[0,-.156],[0,0]]
+const offsets=[[.041,-.18],[.057,-.21],[0,-.166],[.05,-.17],[.006,-.09],[.018,-.147],[0,-.156],[0,0],[.11,0],[0,.08],[0,.045]]
 export async function miniature(id){
- const label=id===7?"Tecela":id===6?"Ratazana":roster[id][0]
+ const label=['Ratazana','Tecela','Centopeia','Barata','Voraz'][id-6]??roster[id][0]
  if(!cache.has(id)){
   const file=new URL(label+'.glb',import.meta.url)
   cache.set(id,loader.loadAsync(file.href).catch(error=>{cache.delete(id);throw error}))
@@ -13,6 +13,7 @@ export async function miniature(id){
  const asset=await cache.get(id),root=new T.Group(),skin=clone(asset.scene)
  const [x,z]=offsets[id]
  skin.position.set(x,0,z)
+ if(id===8)skin.rotation.y=1.32
  skin.traverse(o=>{
   if(!o.isMesh)return
   o.castShadow=true
@@ -63,6 +64,11 @@ export async function preview(el,id){
  cancelAnimationFrame(raf)
  if(active)stage.remove(active)
  active=rig.root;stage.add(active)
+ const low=id===7||id===9||id===10
+ camera.position.set(0,low?4.4:1.06,4)
+ camera.lookAt(0,low?.14:.37,0)
+ camera.zoom=low?1.26:1
+ camera.updateProjectionMatrix()
  const canvas=viewer.domElement
  el.prepend(canvas);el.classList.add('sculpt')
  el.querySelector('span').append(' · Arraste para girar')
