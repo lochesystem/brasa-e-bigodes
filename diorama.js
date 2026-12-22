@@ -386,6 +386,11 @@ function soft(){
  gr.addColorStop(0,'white');gr.addColorStop(.17,'#ffffffaa');gr.addColorStop(.45,'#ffffff44');gr.addColorStop(1,'#fff0')
  p.fillStyle=gr;p.fillRect(0,0,96,96);return new T.CanvasTexture(c)
 }
+// Frame the resting board beside the portraits, but draw across the entire left edge.
+function railWidth(){
+ const rail=document.getElementById('party')
+ return rail?.offsetWidth ? rail.offsetLeft+rail.offsetWidth+7 : 0
+}
 export function diorama(field,board){
  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
  if(!gl)return illustrated(field,board)
@@ -444,11 +449,12 @@ export function diorama(field,board){
   }
   const span=8.55*(Math.abs(Math.sin(yaw))+Math.abs(Math.cos(yaw)))
   const sy=Math.sin(pitch),cy=Math.cos(pitch)
-  const maxWidth=document.body.classList.contains('showcase')||innerWidth<=innerHeight?w:Math.min(w,innerWidth*(innerWidth<760?.58:.618))
+  const rail=railWidth(),free=w-rail
+  const maxWidth=document.body.classList.contains('showcase')||innerWidth<=innerHeight?free:Math.min(free,innerWidth*(innerWidth<760?.58:.618))
   scale=Math.min(maxWidth/(span+.12),h/(span*sy+2.25*cy+.28))*mag
   panX=Math.max(-w*(mag-1)*.5,Math.min(w*(mag-1)*.5,panX))
   panY=Math.max(-h*(mag-1)*.5,Math.min(h*(mag-1)*.5,panY))
-  let cx=-panX/scale,cy0=panY/scale
+  let cx=-(panX+rail/2)/scale,cy0=panY/scale
   Object.assign(cam,{left:cx-w/2/scale,right:cx+w/2/scale,top:cy0+h/2/scale,bottom:cy0-h/2/scale})
   cam.position.set(16*Math.sin(yaw)*cy,16*sy+.57,16*Math.cos(yaw)*cy);cam.lookAt(0,.57,0);cam.updateProjectionMatrix();cam.updateMatrixWorld()
   board.style.setProperty('--unit',scale+'px')
@@ -700,12 +706,12 @@ function illustrated(field,board){
  }
  function resize(){
   if(!state)return
-  const w=field.clientWidth,h=field.clientHeight,size=Math.min(w,h)
+  const w=field.clientWidth,h=field.clientHeight,rail=railWidth(),size=Math.min(w-rail,h)
   const bound=d=>Math.max(0,(size*zoom-d)*.5)
-  x=Math.max(-bound(w),Math.min(bound(w),x));y=Math.max(-bound(h),Math.min(bound(h),y))
+  x=Math.max(-bound(w-rail),Math.min(bound(w-rail),x));y=Math.max(-bound(h),Math.min(bound(h),y))
   for(let el of [plate,board]){
    el.style.setProperty('width',size+'px','important');el.style.setProperty('height',size+'px','important')
-   el.style.setProperty('transform','translate('+((w-size)/2+x)+'px,'+((h-size)/2+y)+'px) scale('+zoom+')','important')
+   el.style.setProperty('transform','translate('+((w+rail-size)/2+x)+'px,'+((h-size)/2+y)+'px) scale('+zoom+')','important')
   }
   board.style.setProperty('--unit',scale*size+'px');board.style.setProperty('--tilt',sp)
  }

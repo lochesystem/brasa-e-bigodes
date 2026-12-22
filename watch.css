@@ -1,13 +1,14 @@
 /* Brass portrait rail, read from the top down */
 body:not(.showcase) #party{
+ background:transparent;pointer-events:none;
  --disc:clamp(42px,min(7.8dvh,6.1vw),72px);
  --space:clamp(13px,2.5dvh,26px);
  display:flex;flex-direction:column;align-items:center;justify-content:center;
  left:clamp(16px,4vw,72px);top:50%;bottom:auto;transform:translateY(-50%);width:var(--disc);gap:var(--space);padding:0;overflow:visible
 }
 #party:before{content:"";position:absolute;inset:5% auto 4%;width:2px;background:linear-gradient(#70553a,#d9ae64,#765335);box-shadow:0 0 0 2px #100e10}
-#party small{display:block;position:absolute;top:auto;bottom:calc(100% + 13px);margin:0;padding:0;white-space:nowrap;font:12px Title;color:#e6c995;letter-spacing:1px}
-body #party button.hero{display:grid;place-items:center;flex:none;border-radius:50%;width:var(--disc);height:var(--disc);border:1px solid #bd8b50;min-height:0;padding:3px;background:linear-gradient(150deg,#795934,#1f181a 45%,#57412b);box-shadow:0 0 0 2px #0a0d13,0 4px 8px #0009;gap:0;position:relative}
+#party small{text-shadow:0 1px 3px #000,0 0 5px #000;display:block;position:absolute;top:auto;bottom:calc(100% + 13px);margin:0;padding:0;white-space:nowrap;font:12px Title;color:#e6c995;letter-spacing:1px}
+body #party button.hero{pointer-events:auto;display:grid;place-items:center;flex:none;border-radius:50%;width:var(--disc);height:var(--disc);border:1px solid #bd8b50;min-height:0;padding:3px;background:linear-gradient(150deg,#795934,#1f181a 45%,#57412b);box-shadow:0 0 0 2px #0a0d13,0 4px 8px #0009;gap:0;position:relative}
 body #party .hero:is(.now,.upcoming){border-color:var(--edge);box-shadow:0 0 0 2px var(--edge),0 0 0 4px #241c1a,0 0 17px var(--halo)}
 #party .now{--edge:#ffdb87;--halo:#ffad4e80}
 #party .upcoming{--edge:#81d9be;--halo:#46877455}
@@ -34,7 +35,7 @@ body #quest small{color:#deb678}
 #quest.danger #round strong{color:#ff8863}
 body #quest #round,body #quest #alarm{color:#e6d4ba}
 #quest #mission{font-family:Body;line-height:1.32}
-body:not(.showcase) #field{inset:0 16% 0 11%}
+body:not(.showcase) #field{inset:0 16% 0 0}
 body:not(.showcase) #camera button,body header nav button{background:#111922b8;border:1px solid #b5976b73;color:#e7c58e;box-shadow:none}
 body footer{background:linear-gradient(transparent,#100f17b0)}
 body #dock{background:linear-gradient(180deg,#2b2527,#15141c 72%);border-radius:22px;box-shadow:inset 0 0 0 3px #17151a,0 6px 18px #0007;border:1px solid #9a774e;padding:6px;gap:4px}
@@ -53,7 +54,7 @@ body #tip strong{color:#ffda93}
  body:not(.showcase) #party{--disc:clamp(36px,min(11vw,7.5dvh),64px);left:10px;--space:clamp(15px,2.65dvh,24px)}
  body #party small{font:10px Body;letter-spacing:0;bottom:calc(100% + 10px)}
  body #party .hero .flag10{display:none}
- body:not(.showcase) #field{inset:49px 0 43px clamp(57px,16vw,85px)}
+ body:not(.showcase) #field{inset:49px 0 43px}
  body #quest{top:0;left:3%;width:94%;display:grid;grid-template-columns:1fr auto auto;gap:9px;padding:5px 1px;align-items:center;min-height:39px}
  body #quest small,body #quest #alarm span,body #quest #round span{display:none}
  body #quest #mission{margin:0;grid-row:auto;font-size:clamp(11px,3.35vw,16px)}
@@ -68,7 +69,7 @@ body #tip strong{color:#ffda93}
 }
 @media(orientation:landscape) and (max-width:1120px){
  body #party .hero .flag10{display:none}
- body:not(.showcase) #field{inset:0 18% 0 9%}
+ body:not(.showcase) #field{inset:0 18% 0 0}
  body:not(.showcase) #party{left:2.2vw}
 }
 @media(orientation:landscape) and (max-height:600px){
