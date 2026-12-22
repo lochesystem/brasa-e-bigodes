@@ -1,33 +1,76 @@
-// The score can be replaced independently of the synthesized one-shots.
-const theme=new Audio('./vale.mp3')
-theme.loop=true
-theme.preload='auto'
-const promptAudio=document.createElement('button')
-promptAudio.id='enableAudio'
-promptAudio.textContent='♫ Ativar música'
-promptAudio.hidden=true
-document.body.append(promptAudio)
-function syncPrompt(){
- promptAudio.hidden=!!(document.hidden||mix.muted||!mix.music||(!theme.paused&&(!ac||ac.state==='running')))
-}
-theme.addEventListener('playing',syncPrompt)
-theme.addEventListener('pause',syncPrompt)
-theme.addEventListener('error',()=>{promptAudio.textContent='♫ Tentar novamente';syncPrompt()})
-let ac,fx,music,noise,duck=false
 const key='brasa-mix-1'
 export const mix={music:36,fx:70,muted:false,fast:false}
 try{mix.muted=localStorage.getItem('brasa-guardians-v1audio')==='0';Object.assign(mix,JSON.parse(localStorage.getItem(key)))}catch{}
+const rooms=['guarda','esgoto','cozinha','patio','tuneis','entrada']
+const names=['Sala da Guarda','Esgoto','Cozinha','Pátio','Túneis da Cozinha','Entrada do Túnel']
+export const tracks={vale:'Abertura'}
+rooms.forEach((id,i)=>{
+ tracks[id+'-calma']=names[i]+' · Exploração'
+ tracks[id+'-luta']=names[i]+' · Combate'
+})
+tracks.corvo='O voo do corvo'
+tracks.brodie='As garras de Brodie'
+export function themeFor(s){
+ if(!s||s.over)return 'vale'
+ const foes=s.foes.filter(f=>f.hp>0)
+ if(s.room===2&&(s.brodie===true||s.brodie?.hp>0||foes.some(f=>f.type==='brodie')))return 'brodie'
+ if(s.room===3&&s.team.some(h=>h.hp>0&&h.p!==0))return 'corvo'
+ return rooms[s.room]+(foes.length?'-luta':'-calma')
+}
+let ac,fx,music,noise,duck=false,scene='',preview='',playing,pending='',generation=0
+const cache=new Map()
+const promptAudio=document.createElement('button')
+promptAudio.id='enableAudio'
+promptAudio.hidden=true
+document.body.append(promptAudio)
+let failed=false
+function syncPrompt(){
+ promptAudio.textContent=failed?'♫ Tentar novamente':'♫ Ativar música'
+ promptAudio.hidden=!scene||document.hidden||mix.muted||!mix.music||(!failed&&ac?.state==='running')
+}
+async function load(id){
+ if(cache.has(id))return cache.get(id)
+ const response=await fetch('./'+id+'.mp3')
+ if(!response.ok)throw Error(id)
+ const audio=await ac.decodeAudioData(await response.arrayBuffer())
+ if(cache.size>=3)cache.delete(cache.keys().next().value)
+ cache.set(id,audio)
+ return audio
+}
+async function transition(){
+ const id=preview||scene
+ if(!ac||!id||pending===id)return
+ if(pending){generation++;pending=''}
+ if(playing?.id===id||mix.muted||!mix.music||document.hidden)return
+ const token=++generation
+ pending=id
+ try{
+  const buffer=await load(id)
+  if(token!==generation)return
+  const source=ac.createBufferSource(),bus=ac.createGain()
+  source.buffer=buffer;source.loop=true;source.connect(bus);bus.connect(music)
+  const t=ac.currentTime,d=preview?.48:1.45
+  bus.gain.setValueAtTime(0,t);bus.gain.linearRampToValueAtTime(1,t+d)
+  source.onended=()=>{source.disconnect();bus.disconnect()}
+  source.start(t)
+  if(playing){
+   const old=playing.bus.gain,v=old.value
+   old.cancelScheduledValues(t);old.setValueAtTime(v,t);old.linearRampToValueAtTime(0,t+d)
+   playing.source.stop(t+d+.03)
+  }
+  playing={id,source,bus};failed=false
+  document.body.dataset.score=id
+ }catch(e){if(token===generation){failed=true;console.warn('Trilha indisponível',id,e)}}
+ finally{if(token===generation){pending='';syncPrompt()}}
+}
 function apply(){
- if(!ac){
-  theme.volume=mix.muted?0:mix.music/100*(duck?.37:.78)
- }else{
- const now=ac.currentTime
- fx.gain.setTargetAtTime(mix.muted?0:mix.fx/100,now,.018)
- music.gain.setTargetAtTime(mix.muted?0:mix.music/100*(duck?.37:.78),now,duck?.06:.24)
+ if(ac){
+  const now=ac.currentTime
+  fx.gain.setTargetAtTime(mix.muted?0:mix.fx/100,now,.018)
+  music.gain.setTargetAtTime(mix.muted?0:mix.music/100*(duck?.37:.78),now,duck?.06:.24)
+  transition()
  }
- if(mix.muted||!mix.music||document.hidden){theme.pause();syncPrompt()}
- else if(theme.paused)theme.play().then(syncPrompt,syncPrompt)
- else syncPrompt()
+ syncPrompt()
 }
 export function configure(k,v){
  mix[k]=v
@@ -41,24 +84,31 @@ function unlock(){
    ac=new AudioContext()
    ac.onstatechange=syncPrompt
    fx=ac.createGain();music=ac.createGain()
-   ac.createMediaElementSource(theme).connect(music)
    fx.connect(ac.destination);music.connect(ac.destination)
-   fx.gain.value=mix.muted?0:mix.fx/100;music.gain.value=mix.muted?0:mix.music/100*.78
+   music.gain.value=0
    noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
    const data=noise.getChannelData(0)
    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
   }
-  if(ac.state!=='running')ac.resume().then(syncPrompt,syncPrompt)
+  if(!document.hidden&&ac.state!=='running')ac.resume().then(syncPrompt,syncPrompt)
  }catch{}
  apply()
 }
-promptAudio.onclick=()=>{if(theme.error)theme.load();unlock()}
-for(const ev of ['pointerdown','touchend','keydown','click'])window.addEventListener(ev,e=>{
- if(e.target!==promptAudio&&(ac?.state!=='running'||theme.paused))unlock()
+export function score(state){
+ const id=themeFor(state)
+ if(id===scene)return
+ scene=id;unlock()
+}
+export function listen(id){preview=id;unlock()}
+promptAudio.onclick=unlock
+for(const ev of ['pointerdown','touchend','keydown','click'])window.addEventListener(ev,()=>{
+ if(ac?.state!=='running'||failed)unlock()
 },true)
-unlock()
-setTimeout(syncPrompt,350)
-document.addEventListener('visibilitychange',()=>{apply();if(ac)ac[document.hidden?'suspend':'resume']().catch(()=>{})})
+document.addEventListener('visibilitychange',()=>{
+ if(ac&&document.hidden)ac.suspend().catch(()=>{})
+ else if(scene)unlock()
+ syncPrompt()
+})
 function note(f,to,d,v,w='sine',delay=0,attack=.003){
  const t=ac.currentTime+delay,g=ac.createGain(),a=w==='noise'?ac.createBufferSource():ac.createOscillator()
  if(w==='noise'){
@@ -72,7 +122,7 @@ function note(f,to,d,v,w='sine',delay=0,attack=.003){
  g.connect(fx);a.start(t);a.stop(t+d+.01)
 }
 export function cue(type,p=1){
- if(!ac||mix.muted||!mix.fx||document.hidden)return
+ if(!scene||!ac||mix.muted||!mix.fx||document.hidden)return
  const bells=(ns,gap=.082)=>ns.forEach((n,i)=>{note(n,n,.78,.15,'sine',gap*i,.009);note(n*2.005,n*2,.41,.042,'sine',gap*i)})
  switch(type){
   case 'clack':{

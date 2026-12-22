@@ -1,9 +1,10 @@
+import {showStudio} from './studio.js?v=16'
 import {openCover} from './autumn.js?v=15'
 import {swoop} from './rook.js?v=14'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js'
-import {toss} from './roll.js?v=14'
-import {mix,configure,cue} from './sound.js?v=14'
+import {toss} from './roll.js?v=16'
+import {mix,configure,cue,score,listen,tracks} from './sound.js?v=16'
 import {itinerary,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=14'
 const $=id=>document.getElementById(id)
 const icons={
@@ -50,6 +51,17 @@ function soundIcon(){
 }
 function settings(back){
  modal('Ajustes','<div id="mix"><label>Música <output>'+mix.music+'%</output><input type="range" min="0" max="100" value="'+mix.music+'" id="music"></label><label>Efeitos <output>'+mix.fx+'%</output><input type="range" min="0" max="100" value="'+mix.fx+'" id="fx"></label><label>Silenciar tudo<input id="muted" type="checkbox"></label><label>Rolagem rápida<input id="fast" type="checkbox"></label><label>Acelerar animação de defesa<input id="brief" type="checkbox"></label><label>Mostrar custo em todas as casas<input id="numbers" type="checkbox"></label></div><p>No combate, toque em Jogar os dados para atacar ou se defender. Toque durante o giro para pulá-lo. O resultado fica na tela até você continuar.</p>',[['Pronto',typeof back==='function'?back:()=>{}]])
+ const jukebox=document.createElement('select')
+ jukebox.id='jukebox'
+ jukebox.setAttribute('aria-label','Ouvir trilha sonora')
+ jukebox.add(new Option('Trilha automática',''))
+ for(const [id,title] of Object.entries(tracks))jukebox.add(new Option(title,id))
+ jukebox.onchange=()=>listen(jukebox.value)
+ $('mix').after(jukebox)
+ const stop=new MutationObserver(()=>{
+  if(!dialog.open||!jukebox.isConnected){stop.disconnect();listen('')}
+ })
+ stop.observe(dialog,{childList:true,attributes:true,attributeFilter:['open']})
  if(typeof back==='function')escapeTo=back
  for(const k of ['music','fx']){
   $(k).oninput=()=>{configure(k,+$(k).value);$(k).previousElementSibling.value=mix[k]+'%';soundIcon()}
@@ -100,7 +112,7 @@ function modal(title,body,actions=[['Voltar',()=>{}]],top='MICE & MYSTICS',wide=
  if(!dialog.open)dialog.showModal();dialog.querySelector('.cta')?.focus({preventScroll:true})
  dialog.scrollTop=0
 }
-let coverOpen=false,escapeTo=null
+let studioDone=false,coverOpen=false,escapeTo=null
 function screen(view,body,actions,back=null){
  escapeTo=back
  dialog.className='bookPage '+view
@@ -118,6 +130,7 @@ function resume(){
  coverOpen=false;dialog.close();run()
 }
 function home(){
+ if(studioDone)score(null)
  coverOpen=true
  const saved=s&&!s.over
  const btn=(id,symbol,label,sub,primary=false)=>'<button id="'+id+'" class="leaf '+(primary?'primary':'')+'">'+symbol+'<span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span>'+icon('next')+'</button>'
@@ -398,6 +411,7 @@ function preview(i){
  for(let p of walkPaths(s,actor().p)[i]||[])$('board').children[p].classList.add('path')
 }
 function draw(){
+ if(!coverOpen)score(s)
  previousTip=null
  const m=map(s),h=actor(),turn=s.turn,go=!busy&&turn&&h&&!s.over,paths=h?routes(s,h.p):{},walks=h?walkPaths(s,h.p):{},range=h&&equipment(h).ranged?4:1
  $('title').textContent=m.name;$('chapter').textContent='CAPÍTULO 1　·　'+['PRISÃO','ESGOTO','OPCIONAL','FUGA','TÚNEIS','PASSAGEM'][s.room]
@@ -706,3 +720,4 @@ async function run(){
 $('loading').remove()
 document.body.classList.toggle('numbers',!!mix.numbers)
 home()
+showStudio(mix.muted?0:mix.fx,()=>{studioDone=true;score(null)})
