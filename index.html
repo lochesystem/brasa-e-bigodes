@@ -53,6 +53,53 @@ body > #tray {
 #popup .crop27.ref51 .gear{clip-path:inset(10% 0 22%)}
 #popup .crop27.ref17 .gear,#popup .crop27.ref35 .gear,#popup .crop27.ref52 .gear,#popup .crop27.ref60 .gear{clip-path:none;mask-image:none;transform:none}
 #popup .item9 .crop27{height:clamp(125px,27dvh,244px);background:radial-gradient(ellipse,#734826,#23130e)}
+/* Item reveal: preserve the atlas proportions and trim only printed rules. */
+#popup.discover .item9 .crop27 {
+  height:auto; aspect-ratio:265 / 114; padding:0; display:block;
+  container-type:normal; margin-top:34px;
+}
+#popup.discover .item9 .crop27 .gear {
+  aspect-ratio:265 / 114; clip-path:none; mask-image:none; transform:none;
+}
+:is(#popup.discover .item9,#artView) .crop27:is(.ref3,.ref9,.ref14,.ref18,.ref23,.ref24,.ref29,.ref37,.ref41,.ref45,.ref47,.ref48,.ref50,.ref51,.ref53,.ref54,.ref65,.ref68) {
+  aspect-ratio:265 / 91;
+}
+#popup.discover .crop27 + .paper9 h2 {margin-top:0}
+#popup.discover .ribbon9 {top:6px}
+#popup.discover .relic {cursor:zoom-in}
+#popup.discover .item9 .artOpen {
+  position:absolute; z-index:2; top:4px; right:6px; min-height:32px;
+  padding:4px 10px; border-radius:14px; color:#ffe5a8; font:13px Body;
+}
+@media (max-width:739px) and (orientation:portrait) {
+  #popup.discover .reveal9 {width:min(98vw,480px);padding:5px;gap:8px}
+  #popup.discover .use9 {padding:10px}
+  #popup.discover .state9 {margin:4px 0}
+  #popup.discover .item9 .relic:not(.crop27) {height:min(36dvh,88vw)}
+  #popup.discover .item9 .relic:not(.crop27)::after {width:min(100%,100cqh);height:min(100%,100cqw);top:0}
+}
+#artView {width:min(96vw,760px);max-width:none;max-height:96dvh;padding:10px;border:1px solid #d3a667;border-radius:14px;background:#1e120e;color:#ffedc6;text-align:center}
+#artView::backdrop {background:#060407df}
+#artView h2 {margin:4px auto 10px;font:21px Title}
+#artView .artPan {overflow:auto;overscroll-behavior:contain;max-height:65dvh;touch-action:pan-x pan-y}
+#artView .relic {width:min(100%,63dvh);margin:auto}
+#artView .crop27 {width:100%;aspect-ratio:265 / 114;overflow:hidden;background:none}
+#artView .gear {aspect-ratio:265 / 114}
+#artView.zoomed .relic {width:180%}
+#artView button {margin:10px 4px 0;padding:9px 16px;min-height:44px;border:1px solid #ce9b60;background:#402619;color:#ffe9ab;font:16px Body;border-radius:8px}
+#artView button:last-child {background:linear-gradient(#ffe6a4,#d19a50);color:#35180b}
+@media (orientation:portrait) and (max-height:640px) {
+  #popup.discover .use9 {padding:7px 9px}
+  #popup.discover .state9, #popup.discover .use9 p {margin:2px auto}
+  #popup.discover .paper9 h2 {padding-block:5px;margin-bottom:4px}
+  #popup.discover .paper9 {padding-bottom:6px}
+  #popup.discover .paper9 p {margin:2px auto 4px}
+  #popup.discover .gifts {padding-top:3px}
+  #popup.discover .choice9 {margin-top:5px}
+  #popup.discover .reveal9 {gap:5px}
+  #popup.discover .item9 .relic:not(.crop27) {height:33dvh}
+}
+#artView .artPan {max-height:min(65dvh,calc(95dvh - 130px))}
 </style><link rel="stylesheet" href="encounter.css?v=28"><link rel="stylesheet" href="lantern.css?v=29"></head>
 <body><div id="loading"><strong>Mice &amp; Mystics</strong><small>PREPARANDO O TABULEIRO</small></div><div id="stars"></div>
 <header><div class="brand"><span class="seal" data-icon="crown"></span><div><strong>Mice &amp; Mystics</strong><small>FUGA PARA BARKSBURG</small></div></div>
@@ -67,4 +114,40 @@ body > #tray {
 </main>
 <footer><div id="tip" aria-live="polite"></div><div id="dock"></div></footer>
 <dialog id="popup"></dialog>
+<dialog id="artView" aria-labelledby="artTitle">
+<h2 id="artTitle"></h2><div class="artPan"></div>
+<button type="button" aria-pressed="false">Ampliar</button><button type="button" autofocus>Fechar</button>
+</dialog>
+<script type="module">
+const popup=document.getElementById('popup'), viewer=document.getElementById('artView')
+const pan=viewer.querySelector('.artPan'), [zoom,close]=viewer.querySelectorAll('button')
+function scaleArt(large){
+  viewer.classList.toggle('zoomed',large)
+  zoom.setAttribute('aria-pressed',String(large))
+  zoom.textContent=large?'Ver inteira':'Ampliar'
+  pan.scrollLeft=(pan.scrollWidth-pan.clientWidth)/2
+  pan.scrollTop=(pan.scrollHeight-pan.clientHeight)/2
+}
+zoom.onclick=()=>scaleArt(!viewer.classList.contains('zoomed'))
+close.onclick=()=>viewer.close()
+viewer.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()}
+viewer.onclose=()=>pan.replaceChildren()
+new MutationObserver(()=>{
+  const card=popup.querySelector('.item9')
+  if(!card||!popup.classList.contains('discover')||card.querySelector('.artOpen'))return
+  const art=card.querySelector('.relic'), button=document.createElement('button')
+  button.type='button'
+  button.className='artOpen'
+  button.textContent='⤢  Ver arte'
+  button.setAttribute('aria-haspopup','dialog')
+  button.onclick=art.onclick=()=>{
+    viewer.querySelector('h2').textContent=card.querySelector('h2').textContent
+    pan.replaceChildren(art.cloneNode(true))
+    viewer.showModal()
+    scaleArt(innerWidth<580 && art.classList.contains('crop27'))
+  }
+  card.append(button)
+}).observe(popup,{childList:true})
+</script>
+
 <script type="module" src="./escape.js?v=33"></script></body></html>
