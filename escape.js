@@ -1,3 +1,4 @@
+import {openCover} from './autumn.js?v=15'
 import {swoop} from './rook.js?v=14'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js'
@@ -120,10 +121,13 @@ function home(){
  coverOpen=true
  const saved=s&&!s.over
  const btn=(id,symbol,label,sub,primary=false)=>'<button id="'+id+'" class="leaf '+(primary?'primary':'')+'">'+symbol+'<span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span>'+icon('next')+'</button>'
- screen('cover','<div class="coverBody"><div class="royal">'+badge('crown')+'</div><h2>Mice <i>&amp;</i> Mystics</h2><p class="tagline">Fuga para Barksburg</p><div class="homeLinks">'+
+ const sprig='<svg aria-hidden="true" viewBox="0 0 120 32"><path fill="none" stroke="currentColor" d="M3 17Q56 5 117 17M60 12Q76 17 88 27"/><path fill="currentColor" d="M25 13Q12 17 3 9Q17 8 25 13M46 12Q36 11 27 3Q41 3 46 12M58 12Q46 23 34 21Q45 13 58 12M78 13Q65 12 58 3Q73 3 78 13M89 27Q80 29 72 21Q83 21 89 27M93 14Q105 3 113 7Q105 14 93 14M100 16Q111 15 117 23Q107 23 100 16"/></svg>'
+ const crest='<div class="crest15">'+sprig+'<svg class="crown15" viewBox="0 0 80 55" aria-hidden="true"><path fill="#a3291f" stroke="#f4c87f" stroke-width="2" d="M11 18L27 29L40 8L53 29L69 18L62 43Q39 37 18 43Z"/><path fill="#f7d091" d="M9 14L24 33L40 6L55 33L71 14L64 43Q40 37 16 43ZM18 46Q40 40 62 46V50Q40 45 18 50Z"/><path fill="#812116" stroke="#fff1bc" d="M40 20L46 29L40 38L34 29Z"/><circle fill="#ffdd92" cx="9" cy="14" r="3"/><circle fill="#ffdd92" cx="71" cy="14" r="3"/><circle fill="#ffdd92" cx="40" cy="6" r="3"/></svg>'+sprig+'</div>'
+ screen('cover','<canvas id="autumn" aria-hidden="true"></canvas><div class="dusk15"></div><button id="motion15"><i></i></button><div class="coverBody">'+crest+'<h2>Mice <i>&amp;</i> Mystics</h2><p class="tagline">Fuga para Barksburg</p><div class="homeLinks">'+
  (saved?btn('continue',icon('flag'),'Continuar',map(s).name+' · Rodada '+s.round,true):'')+
- btn('campaign',icon('book'),'Campanha',saved?'Capítulo I':'Capítulo I · Uma fuga pelo castelo',!saved)+
+ btn('campaign',icon('book'),'Campanha',saved?'':'Capítulo I · A fuga do castelo',!saved)+
  '<div class="twins"><button id="codex">'+icon('bag')+' Compêndio</button><button id="options">'+icon('sound')+' Ajustes</button></div></div></div><div class="bottomNote">Adaptação de fã　·　<a href="./farois.html">Brasa &amp; Bigodes</a></div>',{continue:resume,campaign:()=>campaign(),codex:()=>codex(),options:()=>settings(home)})
+ openCover(dialog)
 }
 function campaign(n=s?.room??0){
  const saved=s&&!s.over
