@@ -49,8 +49,12 @@ function actionGlyph(k){
 function soundIcon(){
  $('sound').innerHTML=icon(mix.muted||!mix.music&&!mix.fx?'mute':'sound')
 }
+mix.followCam??=true
+function follow(unit,ms,turn=false,other){
+ if(mix.followCam&&!s.over)return scene?.follow(unit,other,ms,turn)
+}
 function settings(back){
- modal('Ajustes','<div id="mix"><label>Música <output>'+mix.music+'%</output><input type="range" min="0" max="100" value="'+mix.music+'" id="music"></label><label>Efeitos <output>'+mix.fx+'%</output><input type="range" min="0" max="100" value="'+mix.fx+'" id="fx"></label><label>Silenciar tudo<input id="muted" type="checkbox"></label><label>Rolagem rápida<input id="fast" type="checkbox"></label><label>Acelerar animação de defesa<input id="brief" type="checkbox"></label><label>Mostrar custo em todas as casas<input id="numbers" type="checkbox"></label></div><p>No combate, toque em Jogar os dados para atacar ou se defender. Toque durante o giro para pulá-lo. O resultado fica na tela até você continuar.</p>',[['Pronto',typeof back==='function'?back:()=>{}]])
+ modal('Ajustes','<div id="mix"><label>Música <output>'+mix.music+'%</output><input type="range" min="0" max="100" value="'+mix.music+'" id="music"></label><label>Efeitos <output>'+mix.fx+'%</output><input type="range" min="0" max="100" value="'+mix.fx+'" id="fx"></label><label>Silenciar tudo<input id="muted" type="checkbox"></label><label>Rolagem rápida<input id="fast" type="checkbox"></label><label>Acelerar animação de defesa<input id="brief" type="checkbox"></label><label>Mostrar custo em todas as casas<input id="numbers" type="checkbox"></label><label>Seguir personagem da vez<input id="followCam" type="checkbox"></label></div><p>No combate, toque em Jogar os dados para atacar ou se defender. Toque durante o giro para pulá-lo. O resultado fica na tela até você continuar.</p>',[['Pronto',typeof back==='function'?back:()=>{}]])
  const jukebox=document.createElement('select')
  jukebox.id='jukebox'
  jukebox.setAttribute('aria-label','Ouvir trilha sonora')
@@ -67,8 +71,13 @@ function settings(back){
   $(k).oninput=()=>{configure(k,+$(k).value);$(k).previousElementSibling.value=mix[k]+'%';soundIcon()}
  }
  $('fx').onchange=()=>cue('clack')
- for(const k of ['muted','fast','brief','numbers']){
-  $(k).checked=mix[k];$(k).onchange=()=>{configure(k,$(k).checked);document.body.classList.toggle('numbers',!!mix.numbers);soundIcon()}
+ for(const k of ['muted','fast','brief','numbers','followCam']){
+  $(k).checked=mix[k];$(k).onchange=()=>{configure(k,$(k).checked)
+   if(k==='followCam'&&s){
+    if(!mix.followCam)scene?.camera('home')
+    else follow(actor(),380,true)
+   }
+   document.body.classList.toggle('numbers',!!mix.numbers);soundIcon()}
  }
 }
 soundIcon();$('sound').onclick=settings
@@ -360,7 +369,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+track(s).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(i==='foes'?enemy():pic(i))+'<span>'+(i==='foes'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=24')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=25')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -518,7 +527,7 @@ function draw(gait){
  if(go&&turn.back!=null){
   const back=document.createElement('button')
   back.id='undo';back.innerHTML=icon('rotate')+' Desfazer'
-  back.onclick=()=>{h.p=turn.back;turn.moved=false;delete turn.back;mode='walk';cue('steps',1);update()}
+  back.onclick=()=>{h.p=turn.back;turn.moved=false;delete turn.back;mode='walk';cue('steps',1);update();follow(h,240)}
   $('tip').append(back)
  }
  if(turn?.boost)$('skill').classList.add('on')
@@ -616,6 +625,7 @@ function settle(){
  return false
 }
 async function battle(h,f,against){
+ follow(against?f:h,260,false,against?h:f)
  const pool=combatPool(s,h,against)
  const incoming=against?Array.from({length:pool.attack},die):null
  const hits=incoming?.filter(n=>dice[n].sword).length
@@ -666,6 +676,7 @@ async function tap(p,b){
   cue('steps',path.length)
   for(const i of path){
    h.p=i;draw(path.length>1?"Run":"Walk")
+   follow(h,scene?.pace?.(path.length)??160)
    if(i===p&&s.traps.includes(p)&&s.float==null){
     await wait(55)
     await scene?.snap?.(p)
@@ -688,6 +699,7 @@ async function enemies(){
  const used=new Set()
  for(const f of foes(s)){
   if(!live(s).length)break
+  await follow(f,mix.fast?180:350,true)
   let path=routes(s,f.p)
   const options=live(s).sort((a,b)=>path[a.p].length-path[b.p].length)
   let h=options.find(v=>!used.has(v)&&(path[v.p].length<=1))||options[0]
@@ -697,7 +709,10 @@ async function enemies(){
   const gait=insects(s)?null:{unit:f,clip:steps.length>1?'Run':'Walk'}
   for(const p of steps){
    if(s.room===3&&p===0||foes(s).concat(live(s)).filter(v=>v.p===p).length>=4)break
-   f.p=p;draw(gait);await wait(gait?(scene?.pace?.(steps.length)??175):175)
+   f.p=p;draw(gait)
+   const duration=gait?(scene?.pace?.(steps.length)??175):175
+   follow(f,duration)
+   await wait(duration)
   }
   if(routes(s,f.p)[h.p].length<=1&&!(s.room===3&&h.p===0)){
    await battle(h,f,true);used.add(h);draw();if(await resolve())return
@@ -754,6 +769,7 @@ async function run(){
  }
  if(s.order[0]==='foes'){if(!foes(s).length)return pass();await wait(260);return enemies()}
  let h=actor()
+ await follow(h,mix.fast?220:440,true)
  if(!s.turn){
   if(s.float===h.t)s.float=null
   let face=die(),roll=dice[face].steps,steps=roster[h.t][5]+roll

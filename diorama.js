@@ -391,6 +391,36 @@ function railWidth(){
  const rail=document.getElementById('party')
  return rail?.offsetWidth ? rail.offsetLeft+rail.offsetWidth+7 : 0
 }
+// A manual gesture owns the camera until the next miniature takes its turn.
+function tracking(read,apply,frame){
+ let cancel,manual=false
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ function interrupt(){manual=true;cancel?.()}
+ function follow(unit,other,ms,turn){
+  if(turn)manual=false
+  if(manual||!unit||document.body.classList.contains('showcase')||reduced.matches)return
+  cancel?.()
+  const end=frame(unit,other)
+  if(!end)return
+  const start=read(),now=performance.now()
+  if(start.every((v,i)=>Math.abs(end[i]-v)<.001))return
+  return new Promise(resolve=>{
+   let id
+   function stop(){cancelAnimationFrame(id);cancel=null;resolve()}
+   cancel=stop
+   function tick(time){
+    const p=Math.min(1,Math.max(0,(time-now)/Math.max(1,ms)))
+    const f=turn||other?p*p*(3-2*p):p
+    apply(...start.map((v,i)=>v+(end[i]-v)*f))
+    if(p<1)id=requestAnimationFrame(tick)
+    else stop()
+   }
+   id=requestAnimationFrame(tick)
+  })
+ }
+ return {follow,interrupt}
+}
+
 export function diorama(field,board){
  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
  if(!gl)return illustrated(field,board)
@@ -577,7 +607,20 @@ export function diorama(field,board){
   renderer.setPixelRatio(Math.min(devicePixelRatio,2,1610/Math.max(w,h)))
   renderer.setSize(w,h,false);align();refresh()
  }
+ const tracker=tracking(()=>[mag,panX,panY],(z,x,y)=>{
+  mag=z;panX=x;panY=y;align();refresh()
+ },(unit,other)=>{
+  const a=prev.get(unit),b=prev.get(other)||a
+  if(!a||!scale)return
+  // Project the midpoint of both chests with the current camera rotation.
+  const dx=Math.cos(yaw),dz=Math.sin(yaw),sy=Math.sin(pitch),cy=Math.cos(pitch)
+  const x=(a.x+b.x)/2,d=(a.z+b.z)/2
+  const z=a.distanceTo(b)>2.5?1.18:1.55,k=scale*z/mag
+  const clamp=(v,n)=>Math.max(-n*(z-1)/2,Math.min(n*(z-1)/2,v))
+  return [z,clamp(-k*(x*dx-d*dz),w),clamp(-k*((x*dz+d*dx)*sy-(a.y+b.y)*.5*cy),Math.min(h,w*.8))]
+ })
  function camera(action){
+  tracker.interrupt()
   if(action==='home'){home=true;mag=1;panX=panY=0}
   if(action==='top'){home=pitch>1.2;pitch=1.5;yaw=0;mag=1;panX=panY=0}
   
@@ -650,7 +693,7 @@ export function diorama(field,board){
    // Separate animated skeleton for every visible guard, with shared geometry and texture.
    d.slot=t===5?'guard'+ratIndex++:u.t
    d.gait=t===5&&gait?.unit===u?gait.clip:u===current&&typeof gait==='string'&&['Walk','Run'].includes(gait)?gait:null
-   d.duration=d.gait?pace(gait==='Run'?2:1):157
+   d.duration=d.gait?pace(d.gait==='Run'?2:1):157
    d.last=performance.now()
    bind(a)
    next.set(u,dest)
@@ -672,7 +715,7 @@ export function diorama(field,board){
   if(touches.size===2){let d=distance();camera((d-lastTouch)*.006);lastTouch=d;return}
   let dx=e.clientX-drag[0],dy=e.clientY-drag[1]
   if(Math.abs(dx)+Math.abs(dy)<7&&!slid)return
-  slid=true
+  slid=true;tracker.interrupt()
   if(mag>1){panX=drag[4]+dx;panY=drag[5]+dy}
   else{home=false;yaw=drag[2]-dx*.008;pitch=Math.max(.55,Math.min(1.52,drag[3]+dy*.006))}
   align();refresh()
@@ -684,7 +727,7 @@ export function diorama(field,board){
  canvas.onwebglcontextlost=e=>{e.preventDefault();canvas.hidden=true;clearTimeout(idle);field.classList.remove('depth');board.removeAttribute('style');board.style.backgroundImage='url('+m.art+'.webp)';board.style.backgroundPosition=(m.q%2*100)+'% '+(m.q>1?100:0)+'%';window.dispatchEvent(new Event('resize'))}
  canvas.onwebglcontextrestored=()=>{field.classList.add('depth');canvas.hidden=false;renderer.shadowMap.needsUpdate=true;resize()}
  resize()
- return {sync,camera,resize,strike,snap,pace}
+ return {sync,camera,resize,strike,snap,pace,follow:tracker.follow}
 }
 
 // Fixed-angle projection of the same models for browsers without WebGL 2.
@@ -707,7 +750,7 @@ function illustrated(field,board){
  function resize(){
   if(!state)return
   const w=field.clientWidth,h=field.clientHeight,rail=railWidth(),size=Math.min(w-rail,h)
-  const bound=d=>Math.max(0,(size*zoom-d)*.5)
+  const bound=d=>Math.min(size,d)*(zoom-1)*.5
   x=Math.max(-bound(w-rail),Math.min(bound(w-rail),x));y=Math.max(-bound(h),Math.min(bound(h),y))
   for(let el of [plate,board]){
    el.style.setProperty('width',size+'px','important');el.style.setProperty('height',size+'px','important')
@@ -715,7 +758,17 @@ function illustrated(field,board){
   }
   board.style.setProperty('--unit',scale*size+'px');board.style.setProperty('--tilt',sp)
  }
+ const tracker=tracking(()=>[zoom,x,y],(z,a,b)=>{zoom=z;x=a;y=b;resize()},(unit,other)=>{
+  const a=old.get(unit),b=old.get(other)||a
+  if(!a)return
+  const delta=key=>parseFloat(a.style[key])-parseFloat(b.style[key])
+  const z=Math.hypot(delta('left'),delta('top'))>23?1.18:1.55
+  const size=Math.min(field.clientWidth-railWidth(),field.clientHeight)
+  const center=key=>(.5-(parseFloat(a.style[key])+parseFloat(b.style[key]))/200)*size*z
+  return [z,center('left'),center('top')]
+ })
  function camera(v){
+  tracker.interrupt()
   if(v==='home'){zoom=1;x=y=0}
   if(typeof v==='number')zoom=Math.min(2.7,Math.max(1,zoom+v))
   resize()
@@ -764,11 +817,11 @@ function illustrated(field,board){
   if(!drag||zoom===1)return
   const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
   if(Math.abs(dx)+Math.abs(dy)<6&&!moved)return
-  moved=true;x=drag[2]+dx;y=drag[3]+dy;resize()
+  tracker.interrupt();moved=true;x=drag[2]+dx;y=drag[3]+dy;resize()
  }
  window.addEventListener('pointerup',()=>drag=null);window.addEventListener('pointercancel',()=>drag=null)
  field.addEventListener('click',e=>{if(moved&&e.detail){e.stopPropagation();moved=false}},true)
  field.addEventListener('wheel',e=>{e.preventDefault();camera(e.deltaY>0?-.2:.2)},{passive:false})
  new ResizeObserver(resize).observe(field)
- return {sync,camera,resize,snap,fixed:true}
+ return {sync,camera,resize,snap,follow:tracker.follow,fixed:true}
 }
