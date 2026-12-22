@@ -487,7 +487,7 @@ function tracking(read,apply,frame){
  return {follow,interrupt}
 }
 
-export function diorama(field,board){
+export function diorama(field,board,settings={}){
  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
  if(!gl)return illustrated(field,board)
  const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
@@ -556,15 +556,17 @@ export function diorama(field,board){
  let home=true,room=-1,m,panX=0,panY=0,mag=1,yaw=-.116,pitch=.852,w=0,h=0,scale,prev=new Map(),frame=0,animating=false,drag,slid=false,lastTouch=0
  const pointer=new T.Vector3()
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- // Decorative motion stops on slow renderers and while the board is covered.
+ // Respect the OS default until the player chooses an explicit preference.
+ const animatePieces=()=>settings.idleMotion??!reduced.matches
+ const animateBoard=()=>animatePieces()||(!reduced.matches&&(room===1||slow<3))
  let last=0,slow=0,idle=0
  const idleTick=()=>{
   idle=0
-  if(document.hidden||reduced.matches||(slow>=3&&room!==1)||!m)return
+  if(document.hidden||!m||canvas.hidden||!animateBoard())return
   if(document.querySelector('dialog[open],#tray:not([hidden])')){idle=setTimeout(idleTick,420);return}
   refresh()
  }
- function resume(){clearTimeout(idle);idle=setTimeout(idleTick,60)}
+ function resume(){last=0;clearTimeout(idle);idle=setTimeout(idleTick,60)}
  document.addEventListener('visibilitychange',resume)
  reduced.addEventListener?.('change',resume)
  function project(x,y,z){
@@ -665,12 +667,15 @@ export function diorama(field,board){
   if(!w||!m)return
   let moving=false
   const now=performance.now()
+  const resting=animatePieces(),t=now*.001
   if(!reduced.matches&&slow<3){
-   const t=now*.001
    lampMat.opacity=.874+.051*Math.sin(t*4)+.032*Math.sin(t*13.3)
    light.intensity=4.15+.22*Math.sin(t*3)+.09*Math.sin(t*11)
+  }
+  if(resting){
    let i=0
    for(let a of actors.children){
+    if(a.userData.rig)continue
     const body=a.children[0].children[1],v=Math.sin(t*2.89+i++*1.768)
     body.rotation.y=v*.037
     body.position.y=.059+.006*v
@@ -681,7 +686,9 @@ export function diorama(field,board){
    let f=reduced.matches||d.start<0?1:Math.min(1,(now-d.start)/d.duration)
    if(d.rig){
     const walking=f<1&&d.gait
-    if(!d.striking)d.rig.tick(reduced.matches?0:(!walking&&d.rig.root.userData.pose!=='Idle'?.08:(now-d.last)/1000),walking||'Idle',walking?1.13:1)
+    // Finish the transition out of Walk/Run even when idle motion is disabled.
+    const settle=!walking&&d.rig.root.userData.pose!=='Idle'
+    if(!d.striking&&(walking||resting||settle))d.rig.tick(settle?.08:(now-d.last)/1000,walking||'Idle',walking?1.13:1)
     d.last=now
    }
    a.rotation.y=d.facing
@@ -703,11 +710,14 @@ export function diorama(field,board){
   }
   renderer.render(scene,cam)
   if(moving||animating){renderer.shadowMap.needsUpdate=true;refresh()}
-  else if((slow<3||room===1)&&!reduced.matches){
+  else if(animateBoard()){
+   // Lower the idle frame rate under load, never retire the pieces permanently.
    const elapsed=performance.now()-now
-   if(elapsed>41||last&&now-last>150&&now-last<400)slow++
+   if(elapsed>41||last&&now-last>150&&now-last<400)slow=Math.min(6,slow+1)
+   else if(elapsed<26&&last&&now-last<125)slow=Math.max(0,slow-1)
    last=now
-   clearTimeout(idle);idle=setTimeout(idleTick,slow>=3?85:37)
+   clearTimeout(idle)
+   idle=setTimeout(idleTick,Math.max(12,(slow>=3?80:34)-elapsed))
   }
  }
  function refresh(){if(!frame)frame=requestAnimationFrame(paint)}
@@ -755,6 +765,9 @@ export function diorama(field,board){
   if(loading.has(id))return
   loading.add(id)
   import('./miniatures.js?v=32').then(m=>m.miniature(d.asset)).then(rig=>{
+   // Give identical enemies different points in their idle cycles.
+   const copy=Number(id.split('-')[1])
+   if(copy)rig.tick(0,'Idle',1,(copy*.618034)%1)
    rigs.set(id,rig)
    for(const a of actors.children)if(a.userData.slot===id)bind(a)
    renderer.shadowMap.needsUpdate=true;refresh()
@@ -876,7 +889,7 @@ export function diorama(field,board){
  canvas.onwebglcontextlost=e=>{e.preventDefault();canvas.hidden=true;clearTimeout(idle);field.classList.remove('depth');board.removeAttribute('style');board.style.backgroundImage='url('+m.art+'.webp)';board.style.backgroundPosition=(m.q%2*100)+'% '+(m.q>1?100:0)+'%';window.dispatchEvent(new Event('resize'))}
  canvas.onwebglcontextrestored=()=>{field.classList.add('depth');canvas.hidden=false;renderer.shadowMap.needsUpdate=true;resize()}
  resize()
- return {sync,camera,resize,strike,snap,pace,follow:tracker.follow}
+ return {sync,camera,resize,strike,snap,pace,follow:tracker.follow,resumeIdle:resume}
 }
 
 // Fixed-angle projection of the same models for browsers without WebGL 2.

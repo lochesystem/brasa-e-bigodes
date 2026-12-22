@@ -61,7 +61,7 @@ function follow(unit,ms,turn=false,other){
  if(mix.followCam&&!s.over)return scene?.follow(unit,other,ms,turn)
 }
 function settings(back){
- modal('Ajustes','<div id="mix"><label>Música <output>'+mix.music+'%</output><input type="range" min="0" max="100" value="'+mix.music+'" id="music"></label><label>Efeitos <output>'+mix.fx+'%</output><input type="range" min="0" max="100" value="'+mix.fx+'" id="fx"></label><label>Silenciar tudo<input id="muted" type="checkbox"></label><label>Rolagem rápida<input id="fast" type="checkbox"></label><label>Acelerar animação de defesa<input id="brief" type="checkbox"></label><label>Mostrar custo em todas as casas<input id="numbers" type="checkbox"></label><label>Seguir personagem da vez<input id="followCam" type="checkbox"></label></div><p>No combate, toque em Jogar os dados para atacar ou se defender. Toque durante o giro para pulá-lo. O resultado fica na tela até você continuar.</p>',[['Pronto',typeof back==='function'?back:()=>{}]])
+ modal('Ajustes','<div id="mix"><label>Música <output>'+mix.music+'%</output><input type="range" min="0" max="100" value="'+mix.music+'" id="music"></label><label>Efeitos <output>'+mix.fx+'%</output><input type="range" min="0" max="100" value="'+mix.fx+'" id="fx"></label><label>Silenciar tudo<input id="muted" type="checkbox"></label><label>Rolagem rápida<input id="fast" type="checkbox"></label><label>Acelerar animação de defesa<input id="brief" type="checkbox"></label><label>Mostrar custo em todas as casas<input id="numbers" type="checkbox"></label><label>Animação de repouso<input id="idleMotion" type="checkbox"></label><label>Seguir personagem da vez<input id="followCam" type="checkbox"></label></div><p>No combate, toque em Jogar os dados para atacar ou se defender. Toque durante o giro para pulá-lo. O resultado fica na tela até você continuar.</p>',[['Pronto',typeof back==='function'?back:()=>{}]])
  const jukebox=document.createElement('select')
  jukebox.id='jukebox'
  jukebox.setAttribute('aria-label','Ouvir trilha sonora')
@@ -78,8 +78,10 @@ function settings(back){
   $(k).oninput=()=>{configure(k,+$(k).value);$(k).previousElementSibling.value=mix[k]+'%';soundIcon()}
  }
  $('fx').onchange=()=>cue('clack')
- for(const k of ['muted','fast','brief','numbers','followCam']){
-  $(k).checked=mix[k];$(k).onchange=()=>{configure(k,$(k).checked)
+ for(const k of ['muted','fast','brief','numbers','idleMotion','followCam']){
+  $(k).checked=k==='idleMotion'?(mix.idleMotion??!matchMedia('(prefers-reduced-motion: reduce)').matches):mix[k]
+  $(k).onchange=()=>{configure(k,$(k).checked)
+   if(k==='idleMotion')scene?.resumeIdle?.()
    if(k==='followCam'&&s){
     if(!mix.followCam)scene?.camera('home')
     else follow(actor(),380,true)
@@ -428,7 +430,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=45')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=46')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
