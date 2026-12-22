@@ -1,5 +1,5 @@
 import {setup,lightExit,shell} from './lantern.js?v=29'
-import {prepareEncounter,kind,types} from './encounters.js?v=29'
+import {prepareEncounter,kind,types,occupancy,footprint} from './encounters.js?v=30'
 import {cards,isWeapon} from './search.js?v=27'
 import {faces} from './faces.js'
 // Each walkable space has its own position in the supplied tile, in 768-unit coordinates.
@@ -136,12 +136,12 @@ export const canUse=(i,t)=>i>=6?!!cards[i]&&!cards[i].auto:[[0,1,2],[1,3],[],[0,
 export const live=s=>s.team.filter(u=>u.hp>0),foes=s=>s.foes.filter(u=>u.hp>0),map=s=>maps[s.room]
 export const die=()=>Math.floor(Math.random()*6)+1
 export function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-export function routes(s,p){
+export function routes(s,p,allowed=()=>true){
  const m=map(s),paths={[p]:[]},q=[p]
  for(let i of q){
   let ns=m.edges[i]
 
-  for(let j of ns)if(!paths[j]){paths[j]=[...paths[i],j];q.push(j)}
+  for(let j of ns)if(!paths[j]&&allowed(j)){paths[j]=[...paths[i],j];q.push(j)}
  }
  return paths
 }
@@ -189,8 +189,15 @@ export function start(ids,chapter=1){
 export const itinerary=[0,1,4,2,5,3]
 export const water=(s,p)=>s.room===1&&p>=24
 export const bank=p=>p<24&&p%4<2
+// Attack distances use the original graph. Movement must respect capacity.
+export function approach(s,f,target){
+ const size=footprint(f.kind)
+ const paths=routes(s,f.p,i=>occupancy(s,i)+size<=4&&!(s.room===3&&i===0))
+ return paths[target]??map(s).edges[target].map(i=>paths[i]).filter(Boolean).sort((a,b)=>a.length-b.length)[0]
+}
 export function walkPaths(s,p){
- const paths=routes(s,p)
+ const paths=routes(s,p,i=>s.float!=null||occupancy(s,i)<4)
+ if(s.float!=null)for(const i of Object.keys(paths))if(+i!==p&&occupancy(s,+i)>=4)delete paths[i]
  if(s.room!==1||s.float!=null)return paths
  for(const [i,path] of Object.entries(paths)){
   if(water(s,p)?path.length>1||+i===p-2&&water(s,+i):path.slice(0,-1).some(j=>water(s,j)))delete paths[i]

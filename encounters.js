@@ -30,6 +30,10 @@ export const types={
  c:['Centopeia','Centopeias',5,3,2]
 }
 export const kind=(s,f)=>f?.kind||([2,8].includes(s.room)?'b':'r')
+export const footprint=k=>['s','c','w'].includes(k)?4:1
+export function occupancy(s,p){
+ return [...s.team,...s.foes].reduce((n,u)=>n+(u.hp>0&&u.p===p?footprint(u.kind):0),0)
+}
 export const decode=row=>Array.from(row.matchAll(/(\d+)([rebgscw])/g),m=>[+m[1],m[2]])
 export const describeRow=row=>decode(row).map(([n,k])=>n+' '+types[k][n===1?0:1].toLowerCase()).join(' e ')
 export const hard=id=>id>=1&&id<=9
@@ -57,10 +61,10 @@ export function prepareEncounter(s,m,shuffle,back=false,legacy=false){
 export function spawnWave(s,m,row,shuffle){
  const free=m.pts.map((_,i)=>i).filter(i=>!m.enemies.includes(i)&&i!==m.goal&&i!==m.second&&!m.spawn.includes(i)&&!(s.room===1&&i>=24))
  const spaces=[...shuffle(m.enemies),...shuffle(free)]
- const count=p=>[...s.foes,...s.team].filter(v=>v.hp&&v.p===p).length
+ const count=p=>occupancy(s,p)
  const added=[]
  for(const [n,k] of decode(row))for(let j=0;j<n;j++){
-  const p=spaces.find(i=>!count(i))??spaces.find(i=>count(i)<4)
+  const p=spaces.find(i=>!count(i))??spaces.find(i=>count(i)+footprint(k)<=4)
   if(p==null)continue
   s.foes.push({p,hp:1,kind:k});added.push(k)
  }

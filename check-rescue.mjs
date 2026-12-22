@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
-import {start,enter,exitFor,map,walkPaths,rescue,combatPool,insects} from './chapter.js'
+import {start,enter,exitFor,map,routes,rescue,combatPool,insects} from './chapter.js'
 const s=start([0,1,2,4],2)
 assert.equal(s.room,6)
 for(const n of rescue){
  if(n!==6)enter(s,n)
  const m=map(s)
  for(let i=0;i<m.pts.length;i++){
-  const paths=walkPaths(s,i)
+  const paths=routes(s,i)
   assert.equal(Object.keys(paths).length,m.pts.length)
   for(const j of m.edges[i])assert(m.edges[j].includes(i))
  }

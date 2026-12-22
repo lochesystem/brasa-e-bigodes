@@ -6,9 +6,9 @@ import {badge,atlas} from './emblems.js'
 import {toss} from './roll.js?v=26'
 import {mix,configure,cue,score,listen,tracks} from './sound.js?v=26'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
-import {types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=29'
+import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=30'
 import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=27'
-import {drawCard,playCard,upgradeDeck,watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=29'
+import {approach,drawCard,playCard,upgradeDeck,watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=30'
 const $=id=>document.getElementById(id)
 const icons={
  focus:'M2 6H7L9 3H15L17 6H22V20H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
@@ -198,7 +198,7 @@ function characters(t){
  const [n,c,a,d,l,v,hp,kit,skill,text]=roster[t]
  panel('collection people9','<button class="return9" data-back>‹ Compêndio</button><div class="lineup9">'+roster.map(([label],i)=>'<button data-person="'+i+'" aria-label="'+label+'" aria-pressed="'+(i===t)+'">'+pic(i)+'</button>').join('')+'</div><div class="reader9">'+heroArt(t)+'<div><h2 class="sr9">'+n+'</h2>'+stats(t)+'<div class="life9">'+icon('heart')+hp+' de vida</div><div class="trait9"><b>'+skill+'</b><p>'+text+'</p></div><p>'+kit+'</p><small>'+(t===5?'Apenas para consulta':'Disponível no capítulo I')+'</small></div></div>',codex)
  const portrait=dialog.querySelector('.heroArt')
- if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js?v=23').then(m=>m.preview(portrait,t)).catch(console.warn)
+ if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js?v=30').then(m=>m.preview(portrait,t)).catch(console.warn)
  dialog.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>characters(+b.dataset.person))
 }
 const villains=[
@@ -217,7 +217,7 @@ function beasts(i){
  panel('collection beasts9','<button class="return9" data-back>‹ Compêndio</button><div class="zoo9">'+villains.map(([n],j)=>'<button aria-label="'+n+'" aria-pressed="'+(j===i)+'" data-beast="'+j+'">'+creature(j)+'</button>').join('')+'</div><div class="reader9">'+creature(i)+'<div><small>'+(i<2?'Capítulos I a IV':'Somente no acervo')+'</small><h2>'+villains[i][0]+'</h2><p>'+villains[i][1]+'</p></div></div>',codex)
  if(i===0&&document.querySelector('#field.depth:not(.baked)')){
   const target=dialog.querySelector('.reader9 .creature9')
-  import('./miniatures.js?v=23').then(async m=>{
+  import('./miniatures.js?v=30').then(async m=>{
    if(!target.isConnected)return
    const portrait=document.createElement('div')
    portrait.className='heroArt'
@@ -382,7 +382,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+track(s).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(i==='foes'?enemy():pic(i))+'<span>'+(i==='foes'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=29')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=30')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -526,7 +526,8 @@ function draw(gait){
   const walk=go&&!turn.moved&&i!==h.p&&walks[i]?.length<=turn.steps&&occ<4&&mode!=='attack'
   const goal=!count&&!occ&&moveGoal(i),trap=s.traps.includes(i)
   const front=(!scene||scene.fixed)&&m.pts.some(([a,b],j)=>b>y&&b-y<148&&Math.abs(a-x)<53&&live(s).concat(foes(s)).some(t=>t.p===j))
-  let label=(attack?'Atacar':walk?'Mover '+paths[i].length:goal?'Saída':'Casa '+i)+' '+party.map(name).concat(guards.map(bug)).join(', ')
+  let label=(attack?'Atacar':walk?'Mover '+walks[i].length:goal?'Saída':'Casa '+i)+' '+party.map(name).concat(guards.map(bug)).join(', ')
+  if(guards.some(f=>footprint(f.kind)===4))label+=' · Ocupa a casa inteira'
   if(trap)label+=s.float==null?' · Ratoeira, 1 ferimento':' · Ratoeira, levitando'
   let inner=party.map(v=>'<i class="token '+(h===v?'current':'')+'">'+pic(v.t)+'</i>').join('')+guards.map(f=>'<i class="token foe">'+enemy(f)+'</i>').join('')
   return '<button aria-label="'+label+'" data-p="'+i+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" class="spot '+(front?'front ':'')+(occ?'hasPiece ':'')+(party.includes(h)?'activePiece ':'')+(guards.length?'hostile ':'')+(trap?'bait ':'')+(goal?'goal ':'')+(attack?'target ':walk?'available ':'')+(occ>1?'stack ':'')+(occ>2?'crowd ':'')+'">'+'<span class="mark">'+(attack?icon('sword'):goal?'✦':walk?paths[i].length:'')+'</span><span class="fallback">'+inner+'</span>'+'</button>'
@@ -734,7 +735,7 @@ async function tap(p,b){
   if(s.traps.includes(p)&&h.t!==5&&s.float==null){
    delete s.turn.back;s.traps=s.traps.filter(i=>i!==p);wound(h,1);flash('Ratoeira · 1 ferimento')
   }
- }else if(v&&live(s).concat(foes(s)).filter(v=>v.p===p).length>=4)return flash('Casa cheia.')
+ }else if(v&&occupancy(s,p)>=4)return flash(footprint(v.kind)===4?bug(v)+' ocupa a casa inteira. Ataque de uma casa vizinha.':'Casa cheia.')
  else if(v)return flash(bug(v)+' · '+(s.turn.acted?'Ação já usada.':'Aproxime-se para atacar.'))
  else if(live(s).some(t=>t.p===p))return inspect(live(s).find(t=>t.p===p))
  else return flash(moveGoal(p)&&!foes(s).length?objective():'Escolha uma casa marcada ou um alvo vermelho.')
@@ -759,10 +760,16 @@ async function enemies(){
   let h=options.find(v=>!used.has(v)&&(path[v.p].length<=1))||options[0]
   let n=dice[die()].steps
   if(s.room===3&&n===1&&f.p!==0){await crowAttack(f);f.hp=0;record(s,'O corvo levou um inimigo.');flash('O corvo atacou a patrulha!');draw();await wait(550);continue}
-  const steps=path[h.p].slice(0,Math.max(0,n-Number(!!slowed)))
-  const gait=!['r','e'].includes(kind(s,f))?null:{unit:f,clip:steps.length>1?'Run':'Walk'}
+  let route=approach(s,f,h.p)
+  if(!route){
+   h=options.find(v=>approach(s,f,v.p))
+   if(!h)continue
+   route=approach(s,f,h.p)
+  }
+  const steps=route.slice(0,Math.max(0,n-Number(!!slowed)))
+  const gait=!['r','e','w'].includes(kind(s,f))?null:{unit:f,clip:steps.length>1?'Run':'Walk'}
   for(const p of steps){
-   if(s.room===3&&p===0||foes(s).concat(live(s)).filter(v=>v.p===p).length>=4)break
+   if(occupancy(s,p)+footprint(f.kind)>4)break
    f.p=p;draw(gait)
    const duration=gait?(scene?.pace?.(steps.length)??175):175
    follow(f,duration)
@@ -778,7 +785,7 @@ async function pass(){
  const u=actor()
  if(u?.hp&&water(s,u.p)&&s.float==null){
   if(u.p>=30){wound(u,u.hp);flash('A correnteza levou '+name(u)+'.')}
-  else if(live(s).concat(foes(s)).filter(v=>v.p===u.p+2).length<4){u.p+=2;record(s,'A correnteza arrastou '+name(u)+'.')}
+  else if(occupancy(s,u.p+2)<4){u.p+=2;record(s,'A correnteza arrastou '+name(u)+'.')}
  }
  busy=true;mode='walk';s.order.shift();s.turn=null
  s.order=s.order.filter(i=>i==='foes'?foes(s).length:s.team.find(h=>h.t===i).hp)
@@ -833,7 +840,7 @@ async function run(){
   if(book===4){
    const here=lightLeg(s)
    const trail=lights.map(l=>'<span class="'+(here===l?'here':'')+'">'+l.label+'</span>').join('')
-   const detail=s.room===7?'Libertem os vaga-lumes antes da página '+s.limit+'.':s.room===5?'Os braseiros podem ser acesos durante o combate.':'A Tecelã começa com '+boss(s).hp+' PV e 2 dados de defesa. Itens de ataque tiram 1 PV dela.'
+   const detail=s.room===7?'Libertem os vaga-lumes antes da página '+s.limit+'.':s.room===5?'Os braseiros podem ser acesos durante o combate.':'A Tecelã ocupa uma casa inteira. Ataque de uma casa vizinha ou à distância. Ela começa com '+boss(s).hp+' PV e 2 dados de defesa. Itens de ataque tiram 1 PV dela.'
    return modal(map(s).name,(s.room===8?'<div class="boss29">'+creature(6)+'</div>':place(s.room))+'<div class="journey">'+trail+'</div><p>'+here.intro+'</p><p class="lesson14">'+detail+'</p>',[['Entrar',()=>{s.intro=false;run()}],['Início',home]],'CAPÍTULO IV · SALA '+(lights.indexOf(here)+1)+' DE 3')
   }
   if(book===3){

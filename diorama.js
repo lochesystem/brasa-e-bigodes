@@ -1,8 +1,8 @@
 import {leg as lightLeg} from './lantern.js?v=29'
-import {kind,types} from './encounters.js?v=29'
+import {kind,types} from './encounters.js?v=30'
 import * as T from './vendor.js'
 import {group,box,bar,cone,ball,tube,merge,mouse,bug} from './art.js?v=7'
-import {maps} from './chapter.js?v=29'
+import {maps} from './chapter.js?v=30'
 const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x663726,brass=0xba7137,gold=0xf8b548,ivory=0xffe69b
 const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328,0x81c548,0x9b63c5,0xec773d,0xd9b126]
 const loc=(m,i)=>m.pts[i].map(n=>n/96-4)
@@ -339,7 +339,7 @@ function floor(k,m,refresh){
  const lamps=[]
  detail(frame,k,lamps);merge(frame)
  const captive=group(root)
- if(k===8)import("./miniatures.js?v=23").then(mod=>mod.miniature(5)).then(lily=>{
+ if(k===8)import("./miniatures.js?v=30").then(mod=>mod.miniature(5)).then(lily=>{
   lily.root.scale.setScalar(1.02);lily.root.position.set(2.98,.09,.15);lily.root.rotation.y=-.65
   captive.add(lily.root);refresh()
  }).catch(e=>console.warn("Lily",e))
@@ -691,14 +691,15 @@ export function diorama(field,board){
    const model=actor.children[0]
    model.children[1].visible=false
    d.rig=rigs.get(id)
+   if(d.crown)d.crown.visible=false
    model.add(d.rig.root)
    d.rig.root.position.y=.174
-   d.rig.root.scale.setScalar(d.foe?1.38:1.25)
+   d.rig.root.scale.setScalar(id==='queen'?1.48:d.foe?1.38:1.25)
    return
   }
   if(loading.has(id))return
   loading.add(id)
-  import('./miniatures.js?v=23').then(m=>m.miniature(d.foe?6:id)).then(rig=>{
+  import('./miniatures.js?v=30').then(m=>m.miniature(id==='queen'?7:d.foe?6:id)).then(rig=>{
    rigs.set(id,rig)
    for(const a of actors.children)if(a.userData.slot===id)bind(a)
    renderer.shadowMap.needsUpdate=true;refresh()
@@ -746,12 +747,13 @@ export function diorama(field,board){
    const t=u.t===5?7:u.t??({w:8,s:8,c:9,g:10,b:6,r:5,e:5}[kind(s,u)]),i=u.p,[x,z]=seat(m,units,u)
    const dest=new T.Vector3(x,high(room,i),z)
    const model=(templates[t]??=pawn(t)).clone(),size=u.kind==='w'?1.12:t===10?.65:pawnSize(t)
-   let a=group(actors);a.add(model)
+   let a=group(actors),crown;a.add(model)
    if(u.kind==='w'){
     cone(a,gold,0,.112,0,.435,.44,.054,32)
-    cone(a,brass,0,.738,-.12,.179,.15,.095,10)
-    for(let j=0;j<5;j++)cone(a,gold,.15*Math.cos(j*tau/5),.838,-.12+.15*Math.sin(j*tau/5),.006,.065,.176,5)
-    ball(a,0xf74136,0,.815,.05,.053)
+    crown=group(a)
+    cone(crown,brass,0,.738,-.12,.179,.15,.095,10)
+    for(let j=0;j<5;j++)cone(crown,gold,.15*Math.cos(j*tau/5),.838,-.12+.15*Math.sin(j*tau/5),.006,.065,.176,5)
+    ball(crown,0xf74136,0,.815,.05,.053)
    }
    if(u.kind==='e')cone(a,gold,0,.13,0,.44,.44,.07,32)
    a.scale.setScalar(size)
@@ -760,11 +762,11 @@ export function diorama(field,board){
    }
    const shadow=new T.Mesh(plane,shadowMat);shadow.position.y=.029;a.add(shadow)
    const from=prev.get(u)||dest
-   a.userData={unit:u,foe:u.t==null,from,to:dest,start:from.equals(dest)?-200:performance.now()}
+   a.userData={crown,unit:u,foe:u.t==null,from,to:dest,start:from.equals(dest)?-200:performance.now()}
    const d=a.userData
    // Separate animated skeleton for every visible guard, with shared geometry and texture.
-   d.slot=t===5?'guard'+ratIndex++:u.t
-   d.gait=t===5&&gait?.unit===u?gait.clip:u===current&&typeof gait==='string'&&['Walk','Run'].includes(gait)?gait:null
+   d.slot=u.kind==='w'?'queen':t===5?'guard'+ratIndex++:u.t
+   d.gait=(t===5||u.kind==='w')&&gait?.unit===u?gait.clip:u===current&&typeof gait==='string'&&['Walk','Run'].includes(gait)?gait:null
    d.duration=d.gait?pace(d.gait==='Run'?2:1):157
    d.last=performance.now()
    bind(a)
