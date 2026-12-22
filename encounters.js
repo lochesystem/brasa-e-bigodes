@@ -21,6 +21,7 @@ export const sheets=[
  '5g 3r 2r4b 2e3b 1c3r 1s2e 2r'
 ].map(row=>row.split(' '))
 export const types={
+ w:['Tecelã','Tecelãs',6,3,2],
  r:['Rato guerreiro','Ratos guerreiros',0,2,1],
  e:['Rato de elite','Ratos de elite',2,3,2],
  b:['Barata','Baratas',1,1,0],
@@ -29,7 +30,7 @@ export const types={
  c:['Centopeia','Centopeias',5,3,2]
 }
 export const kind=(s,f)=>f?.kind||([2,8].includes(s.room)?'b':'r')
-export const decode=row=>Array.from(row.matchAll(/(\d+)([rebgsc])/g),m=>[+m[1],m[2]])
+export const decode=row=>Array.from(row.matchAll(/(\d+)([rebgscw])/g),m=>[+m[1],m[2]])
 export const describeRow=row=>decode(row).map(([n,k])=>n+' '+types[k][n===1?0:1].toLowerCase()).join(' e ')
 export const hard=id=>id>=1&&id<=9
 export function prepareEncounter(s,m,shuffle,back=false,legacy=false){

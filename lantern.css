@@ -1,0 +1,17 @@
+#popup .bookTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#popup .bookTabs button{padding:10px 3px;font-size:clamp(11px,1.6vw,15px)}
+#popup .bookTabs button[data-book="4"]:not([aria-pressed=true]){color:#9ef2ef;border-color:#427c83}
+@media(max-width:520px){
+ #popup .bookTabs{grid-template-columns:1fr 1fr;margin-top:7px}
+ #popup .bookTabs button{font-size:14px;padding:6px;min-height:35px}
+}
+.lantern29,.boss29{display:grid;place-items:center;margin:12px auto;height:clamp(96px,20dvh,175px);position:relative;background:radial-gradient(ellipse closest-side,#ff8a365f,transparent)}
+.lantern29:before{content:"";width:57px;height:70%;border-radius:10% 10% 25% 25%;border:5px double #e0b468;border-block:10px ridge #b27c41;background:radial-gradient(ellipse at 50% 69%,#fffee0 10%,#ffc251 25%,#b03916 60%,#38170d);box-shadow:0 0 38px #ff9925a6,inset 0 0 13px #431806;animation:candle29 2.5s ease-in-out infinite alternate}
+.lantern29:after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:65px 18px 4px 1px #fdc65b,-70px -17px 5px 2px #ffc354,98px -28px 5px 2px #ffed72,-104px 14px 3px 1px #bcf9c2}
+@keyframes candle29{to{filter:brightness(1.28);transform:translateY(-3px)}}
+.boss29{background:radial-gradient(ellipse closest-side,#a52e40a8,transparent)}
+.boss29 .creature9{height:100%;max-height:clamp(96px,20dvh,175px);border-radius:48%;border:3px double #dfae67;box-shadow:0 0 23px #2b011d}
+.fire29{position:absolute;width:5%;aspect-ratio:1;transform:translate(-20%,-90%);border-radius:50%;background:#312329;border:2px dashed #ffdc8e;box-shadow:0 0 0 2px #47291b}
+.fire29.gold,.fire29.blue{background:#fff9dc;box-shadow:0 0 14px 6px #ff8c19}
+.fire29.blue{box-shadow:0 0 14px 6px #33ddef}
+@media(prefers-reduced-motion:reduce){.lantern29:before{animation:none}}

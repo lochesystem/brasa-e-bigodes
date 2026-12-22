@@ -1,7 +1,8 @@
-import {kind,types} from './encounters.js?v=28'
+import {leg as lightLeg} from './lantern.js?v=29'
+import {kind,types} from './encounters.js?v=29'
 import * as T from './vendor.js'
 import {group,box,bar,cone,ball,tube,merge,mouse,bug} from './art.js?v=7'
-import {maps} from './chapter.js?v=28'
+import {maps} from './chapter.js?v=29'
 const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x663726,brass=0xba7137,gold=0xf8b548,ivory=0xffe69b
 const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328,0x81c548,0x9b63c5,0xec773d,0xd9b126]
 const loc=(m,i)=>m.pts[i].map(n=>n/96-4)
@@ -337,9 +338,10 @@ function floor(k,m,refresh){
  }
  const lamps=[]
  detail(frame,k,lamps);merge(frame)
+ const captive=group(root)
  if(k===8)import("./miniatures.js?v=23").then(mod=>mod.miniature(5)).then(lily=>{
   lily.root.scale.setScalar(1.02);lily.root.position.set(2.98,.09,.15);lily.root.rotation.y=-.65
-  root.add(lily.root);refresh()
+  captive.add(lily.root);refresh()
  }).catch(e=>console.warn("Lily",e))
  const canvas=document.createElement('canvas');canvas.width=canvas.height=768
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -361,7 +363,7 @@ function floor(k,m,refresh){
   mat.map=tex;mat.needsUpdate=true;refresh()
  }
  img.src=m.art+'.webp'
- return {root,lamps}
+ return {root,lamps,captive}
 }
 // The hinge turns toward the bait around the local X axis.
 function mousetrap(){
@@ -453,6 +455,30 @@ export function diorama(field,board){
  const tex=soft(),lampMat=new T.SpriteMaterial({map:tex,color:0xff8416,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false})
  const shadowMat=new T.MeshBasicMaterial({map:tex,color:0x140915,transparent:true,opacity:.96,depthWrite:false})
  const plane=new T.PlaneGeometry(1.6,1.6);plane.rotateX(-pi/2)
+ const fireModels=new Map()
+ function brazier(color){
+  if(fireModels.has(color))return fireModels.get(color)
+  const g=new T.Group()
+  cone(g,ink,0,.052,0,.27,.325,.095,12)
+  cone(g,brass,0,.112,0,.32,.28,.06,12)
+  cone(g,iron,0,.204,0,.34,.18,.15,12)
+  cone(g,gold,0,.295,0,.365,.365,.05,12)
+  cone(g,ink,0,.33,0,.325,.305,.035,12)
+  for(let j=0;j<8;j++)ball(g,brass,.32*Math.cos(j*pi/4),.26,.32*Math.sin(j*pi/4),.039)
+  if(color){
+   const flame=new T.MeshBasicMaterial({color})
+   for(let j=-1;j<=1;j++){
+    const fire=new T.Mesh(new T.ConeGeometry(.145,.52-.17*Math.abs(j),8),flame)
+    fire.position.set(j*.102,.53,0);fire.rotation.z=-j*.31;g.add(fire)
+   }
+   const glow=new T.Sprite(new T.SpriteMaterial({map:tex,color,blending:T.AdditiveBlending,depthWrite:false}))
+   glow.position.y=.57;glow.scale.setScalar(1.8);g.add(glow)
+  }else{
+   for(let j=0;j<12;j++)box(g,ivory,.43*Math.sin(j*pi/6),.035,.43*Math.cos(j*pi/6),.135,.038,.044).rotation.y=j*pi/6
+  }
+  fireModels.set(color,g)
+  return g
+ }
  const bell=new T.Group()
  box(bell,oak,-.43,.58,0,1.35,.11,.12,.02)
  cone(bell,brass,0,.41,0,.048,.05,.3)
@@ -692,7 +718,15 @@ export function diorama(field,board){
   }
   const next=new Map()
   actors.clear()
+  rooms[room].captive.visible=s.chapter!==4
   spots.clear()
+  if(s.chapter===4){
+   for(const p of lightLeg(s).fires||[]){
+    const [x,z]=loc(m,p)
+    const g=brazier(s.lit.includes(p)?(s.spark==='blue'?0x46ebff:0xffab25):0).clone()
+    g.position.set(x+.22,.035,z-.23);g.scale.setScalar(.83);spots.add(g)
+   }
+  }
   if(s.chapter===3&&room===3)spots.add(bell)
   traps.clear()
   for(const i of s.traps||[]){
@@ -709,10 +743,16 @@ export function diorama(field,board){
   let ratIndex=0
   const units=s.team.concat(s.foes).filter(a=>a.hp)
   for(const u of units){
-   const t=u.t===5?7:u.t??({s:8,c:9,g:10,b:6,r:5,e:5}[kind(s,u)]),i=u.p,[x,z]=seat(m,units,u)
+   const t=u.t===5?7:u.t??({w:8,s:8,c:9,g:10,b:6,r:5,e:5}[kind(s,u)]),i=u.p,[x,z]=seat(m,units,u)
    const dest=new T.Vector3(x,high(room,i),z)
-   const model=(templates[t]??=pawn(t)).clone(),size=t===10?.65:pawnSize(t)
+   const model=(templates[t]??=pawn(t)).clone(),size=u.kind==='w'?1.12:t===10?.65:pawnSize(t)
    let a=group(actors);a.add(model)
+   if(u.kind==='w'){
+    cone(a,gold,0,.112,0,.435,.44,.054,32)
+    cone(a,brass,0,.738,-.12,.179,.15,.095,10)
+    for(let j=0;j<5;j++)cone(a,gold,.15*Math.cos(j*tau/5),.838,-.12+.15*Math.sin(j*tau/5),.006,.065,.176,5)
+    ball(a,0xf74136,0,.815,.05,.053)
+   }
    if(u.kind==='e')cone(a,gold,0,.13,0,.44,.44,.07,32)
    a.scale.setScalar(size)
    if(u===current||board.children[i]?.classList.contains('target')){
@@ -812,6 +852,13 @@ function illustrated(field,board){
   }
   state=s
   marks.replaceChildren()
+  if(s.chapter===4)for(const p of lightLeg(s).fires||[]){
+   const [a,b]=loc(m,p),[px,py]=project(a,high(k,p),b)
+   const lamp=document.createElement('i')
+   lamp.className='fire29 '+(s.lit.includes(p)?s.spark:'')
+   lamp.style.left=px+'%';lamp.style.top=py+'%'
+   marks.append(lamp)
+  }
   for(const i of s.traps||[]){
    const [a,b]=loc(m,i),[px,py]=project(a,high(k,i),b)
    const trap=document.createElement('span')
@@ -833,7 +880,7 @@ function illustrated(field,board){
    let el=old.get(u)||document.createElement('i'),t=u.t??(['r','e'].includes(kind(s,u))?5:6)
    el.style.width=scale*164*pawnSize(t)+'%'
    if(u.t===5)el.style.cssText+=';background:url(company.webp) 100% 100%/300% 200%;border-radius:50%;box-shadow:0 0 0 2px #89c65a;aspect-ratio:1;height:auto'
-   else if(['s','c','e','g'].includes(u.kind)){
+   else if(['w','s','c','e','g'].includes(u.kind)){
     const idx=types[u.kind][2]
     el.style.cssText+=';background:url(foes.webp) '+idx%3*50+'% '+Math.floor(idx/3)*50+'%/300% 300%;border-radius:50%;box-shadow:0 0 0 2px #f99a49;aspect-ratio:1;height:auto'
    }else el.style.backgroundPosition=(t*100/6)+'% 0'

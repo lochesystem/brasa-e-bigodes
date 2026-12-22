@@ -1,4 +1,5 @@
-import {prepareEncounter,kind,types} from './encounters.js?v=28'
+import {setup,lightExit,shell} from './lantern.js?v=29'
+import {prepareEncounter,kind,types} from './encounters.js?v=29'
 import {cards,isWeapon} from './search.js?v=27'
 import {faces} from './faces.js'
 // Each walkable space has its own position in the supplied tile, in 768-unit coordinates.
@@ -172,7 +173,7 @@ export function playCard(s,h,i){
   const heal=(v,n)=>{const prev=v.hp;v.hp=Math.min(roster[v.t][6],v.hp+n);return v.hp>prev}
   const hit=(count,range=Infinity)=>{
    const targets=foes(s).filter(v=>paths[v.p].length<=range).sort((a,b)=>paths[a.p].length-paths[b.p].length).slice(0,count)
-   targets.forEach(v=>v.hp=0)
+   targets.forEach(v=>v.hp=Math.max(0,v.hp-1))
    return !!targets.length
   }
   if(!cards[i].use||cards[i].use({s,h,party,heal,hit})===false)return false
@@ -183,7 +184,7 @@ export function playCard(s,h,i){
 }
 export function start(ids,chapter=1){
  let s={team:ids.map(t=>({t,hp:roster[t][6],cheese:0,items:[],weapon:-1})),page:1,limit:6,wheel:0,searchVersion:1,discard:[],deck:shuffle(cards.map((_,i)=>i)),log:[],maggie:false}
- s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===3?5:chapter===2?6:0);return s
+ s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===4?7:chapter===3?5:chapter===2?6:0);return s
 }
 export const itinerary=[0,1,4,2,5,3]
 export const water=(s,p)=>s.room===1&&p>=24
@@ -197,6 +198,7 @@ export function walkPaths(s,p){
  return paths
 }
 export function exitFor(s){
+ if(s.chapter===4)return lightExit(s)
  if(foes(s).length)return null
  const party=live(s),at=p=>party.some(v=>v.p===p)
  if(s.chapter===3){
@@ -231,6 +233,7 @@ export function enter(s,n){
   if(n!==5)for(const h of s.team)if(h.t===5)h.cheese+=2
  }
  prepareEncounter(s,map(s),shuffle,returning)
+ if(s.chapter===4)setup(s)
  if(returning){
   s.kitchen=true
   s.sequence=s.sequence.filter(i=>i!=='foes')
@@ -258,7 +261,7 @@ export function equipment(u){
 export function combatPool(s,u,enemy=false,f){
  const [,,,attack,defense]=types[kind(s,f)]
  let {atk,def,ranged}=equipment(u)
- return {attack:enemy?attack:atk+(s.turn?.boost?2:0)+(u.extra||0),defense:enemy?def+(u.guard||0):defense,bow:!enemy&&ranged}
+ return {attack:enemy?attack:atk+(s.turn?.boost?2:0)+(u.extra||0),defense:enemy?def+(u.guard||0):f?.kind==="w"?shell(s):defense,bow:!enemy&&ranged}
 }
 export function rollCombat(s,u,enemy=false,incoming,f){
  const {attack,defense,bow}=combatPool(s,u,enemy,f)
