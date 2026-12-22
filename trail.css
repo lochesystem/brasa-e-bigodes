@@ -83,10 +83,10 @@
  #popup .campaign .folio{padding-block:9px}
 }
 
-/* Only the floor carries the seal. Keep the original tile as the input area. */
+/* A goal uses the floor seal, but an enemy on it still needs a tappable attack marker. */
 #field.depth #board .spot.goal{border:0;background:none;box-shadow:none}
-#field.depth #board .spot.goal::before,#field.depth #board .spot.goal .mark{display:none}
-#field.depth #board .spot.goal:not(.available){pointer-events:none}
+#field.depth #board .spot.goal::before,#field.depth #board .spot.goal:not(.target) .mark{display:none}
+#field.depth #board .spot.goal:not(.available):not(.target){pointer-events:none}
 #field.depth #board .spot.goal:focus-visible{outline:2px solid #fff1ae}
 
 /* Keep projected tile hit areas below the HUD and dice. */
