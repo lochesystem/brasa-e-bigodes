@@ -1,4 +1,5 @@
-import * as C from './campaign.js?v=37'
+import * as A from './abilities.js?v=39'
+import * as C from './campaign.js?v=39'
 const {titles,chapters}=C
 import {showStudio} from './studio.js?v=16'
 import {openCover} from './autumn.js?v=15'
@@ -9,8 +10,8 @@ import {toss} from './roll.js?v=38'
 import {mix,configure,cue,score,listen,tracks} from './sound.js?v=38'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
 import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=37'
-import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=34'
-import {cardId,downstream,linked,targets as priority,specialAt,exchange,exchangeOptions,discardForCheese,approach,drawCard,playCard,upgradeDeck,watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=37'
+import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=39'
+import {cardId,downstream,linked,targets as priority,specialAt,exchange,exchangeOptions,discardForCheese,approach,drawCard,playCard,upgradeDeck,watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=39'
 const $=id=>document.getElementById(id)
 const icons={
  focus:'M2 6H7L9 3H15L17 6H22V20H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
@@ -163,7 +164,14 @@ function screen(view,body,actions,back=null){
  dialog.scrollTop=0
 }
 function resume(){
- coverOpen=false;dialog.close();run()
+ dialog.close()
+ if(C.all(s).some(h=>!h.skills?.length)){
+  const state=JSON.parse(JSON.stringify(s))
+  if(state.turn?.boost){const h=C.all(state).find(h=>h.t===state.order[0]);if(h&&!state.turn.acted)h.cheese++;delete state.turn.boost}
+  if(state.chapter>3&&slots[3]?.over==='win'&&slots[3].meeps)state.meepsUnlocked=true
+  return prepareParty(state,home)
+ }
+ coverOpen=false;run()
 }
 function home(){
  if(studioDone)score(null)
@@ -248,7 +256,12 @@ function tokens(i=0){
  dialog.querySelectorAll('[data-entry]').forEach(el=>el.onclick=()=>tokens(+el.dataset.entry))
 }
 function begin(ids){
- const startGame=()=>{coverOpen=false;s=C.beginBook(ids,book,{maggie:book===3&&slots[1]?.over==='win'&&slots[1].maggie});cue('loot');run()}
+ const startGame=()=>{
+  const state=C.beginBook(ids,book,{maggie:book===3&&slots[1]?.over==='win'&&slots[1].maggie})
+  A.inherit(state,slots[book-1])
+  if(book>3&&slots[3]?.over==='win'&&slots[3].meeps)state.meepsUnlocked=true
+  prepareParty(state,()=>select(ids))
+ }
  if(!s||s.over)return startGame()
  modal('Recomeçar este capítulo?','<p>O novo grupo vai substituir a partida salva em '+map(s).name+'.</p>',[['Manter partida',()=>select(ids)],['Recomeçar',startGame]])
  escapeTo=()=>select(ids)
@@ -274,7 +287,7 @@ function select(ids=book===4?[0,1,2,3,4,5]:book===2?[0,5,2,3]:[0,1,2,3]){
   const chosen=ids.includes(i)
   return '<button class="pick p'+i+(chosen?' chosen':'')+'" aria-pressed="'+chosen+'" data-t="'+i+'" style="--pos:' +atlasPos(i)+'"><span class="painting"></span><span class="badge">'+(i===5&&book===1||fixed(i)?icon('book'):chosen?'✓':'+')+'</span><b>'+n+'</b><em>'+c.split(' •')[0]+'</em></button>'
  }).join('')
- modal(book===4?'Os seis heróis':'Escolha quatro heróis','<div class="ruling"><span>Companhia</span> <b>'+ids.length+' / '+chapters[book].count+'</b></div><div id="choose">'+picks+'</div><p class="fine">'+C.rules[book]+'</p>',[['Iniciar capítulo',()=>begin(ids)],['Voltar',()=>campaign()]],chapters[book].title,true)
+ modal(book===4?'Os seis heróis':'Escolha quatro heróis','<div class="ruling"><span>Companhia</span> <b>'+ids.length+' / '+chapters[book].count+'</b></div><div id="choose">'+picks+'</div><p class="fine">'+C.rules[book]+'</p>',[['Habilidades',()=>begin(ids)],['Voltar',()=>campaign()]],chapters[book].title,true)
  escapeTo=()=>campaign()
  dialog.querySelector('.cta').disabled=ids.length!==chapters[book].count
  dialog.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{
@@ -394,11 +407,12 @@ function inspect(h){
  const t=h.t,[n,c,a,d,l,v,hp,kit,skill,text]=roster[t],e=equipment(h)
  const bag=h.items.map(i=>'<button data-card="'+i+'">'+relic(i)+'<div>'+deck[i][0]+'<small>'+(isWorn(h,i)&&canUse(i,t)?'Equipado':canUse(i,t)?'Disponível':'Para entregar')+'</small></div>›</button>').join('')
  const kitRow=kits[t].map((i,k)=>'<span class="'+(!k&&h.weapon>=0?'sheathed':'')+'">'+gear(i)+catalogue[i]+(!k&&h.weapon>=0?' · Guardada':'')+'</span>').join('')
- panel('dossier','<div class="profile9"><section>'+heroArt(t)+'<h2 class="sr9">'+n+'</h2><div class="life9">'+icon('heart')+h.hp+' / '+hp+icon('cheese')+h.cheese+'</div>'+stats(t)+'<div class="trait9"><b>'+skill+'</b><p>'+text+'</p></div></section><section class="gear9"><div class="total9">'+icon(e.ranged?'bow':'sword')+' Ataque '+(e.atk+(h.extra||0))+icon('shield')+' Defesa '+(e.def+(h.guard||0))+'</div><small>Alcance · '+e.range+(e.range===1?' casa':' casas')+((h.extra||h.guard)?' · Bônus temporário':'')+'</small><small>Equipamento inicial</small><div class="starter">'+kitRow+'</div><small>Mochila · '+h.items.length+'</small><div id="bag9">'+(bag||'<p>Use Buscar para encontrar cartas.</p>')+'</div><button class="gold9" data-back>Voltar à mesa</button></section></div>')
+ panel('dossier','<div class="profile9"><section>'+heroArt(t)+'<h2 class="sr9">'+n+'</h2><div class="life9">'+icon('heart')+h.hp+' / '+hp+(h.poison?' · Veneno ×'+h.poison:'')+icon('cheese')+h.cheese+'</div>'+stats(t)+'<div class="trait9"><b>'+skill+'</b><p>'+text+'</p></div></section><section class="gear9"><div class="total9">'+icon(e.ranged?'bow':'sword')+' Ataque '+(e.atk+(h.extra||0))+icon('shield')+' Defesa '+(e.def+(h.guard||0))+'</div><small>Alcance · '+e.range+(e.range===1?' casa':' casas')+((h.extra||h.guard)?' · Bônus temporário':'')+'</small><button class="learned39" id="learned39">Habilidades · '+skillNames(h)+' ›</button><small>Equipamento inicial</small><div class="starter">'+kitRow+'</div><small>Mochila · '+h.items.length+'</small><div id="bag9">'+(bag||'<p>Use Buscar para encontrar cartas.</p>')+'</div><button class="gold9" data-back>Voltar à mesa</button></section></div>')
+ $('learned39').onclick=()=>choices39('Habilidades',h,h.cheese+' QUEIJOS','Uma carta por turno · 6 queijos para subir de nível.',h.skills||[],()=>{},[['Voltar',()=>inspect(h)]],()=>inspect(h),k=>skills[k][3]==='Reação'?'Reação opcional':'Use pelo menu de habilidades')
  dialog.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>showItem(+b.dataset.card,h))
 }
 function help(back){
- modal('Como jogar','<div class="list"><p>'+C.goals[book]+'</p><p>'+C.note(s)+'</p><p><b>Turno</b> · Mova e faça uma ação em qualquer ordem. Para explorar, termine na marca dourada com a ação disponível e sem lacaios. Escolha ficar ou avançar.</p><p><b>Busca</b> · Uma carta por herói em cada sala. Falhas permitem novas tentativas. Uma estrela permite escolher uma busca especial disponível.</p><p><b>Combate</b> · Espadas acertam de perto, arcos à distância. Cada escudo bloqueia um acerto. Cancele antes da rolagem.</p><p><b>Grupo</b> · Toque no retrato para ver a ficha. Poderes consomem queijo. A cada seis fatias na roda, a ampulheta avança e ocorre uma onda.</p><p><b>Câmera</b> · Arraste para girar. Use dois dedos para ampliar e arraste para deslocar. Toque no olho para ver de cima.</p></div>',[['Voltar',typeof back==='function'?back:leave]])
+ modal('Como jogar','<div class="list"><p>'+C.goals[book]+'</p><p>'+C.note(s)+'</p><p><b>Turno</b> · Mova e faça uma ação em qualquer ordem. Para explorar, termine na marca dourada com a ação disponível e sem lacaios. Escolha ficar ou avançar.</p><p><b>Busca</b> · Uma carta por herói em cada sala. Falhas permitem novas tentativas. Uma estrela permite escolher uma busca especial disponível.</p><p><b>Combate</b> · Espadas acertam de perto, arcos à distância. Cada escudo bloqueia um acerto. Cancele antes da rolagem.</p><p><b>Grupo</b> · Toque no retrato para ver a ficha. Uma habilidade por herói a cada turno. Com 6 queijos, toque em Evoluir e escolha uma nova carta sem gastar sua ação. Você pode fazer isso uma vez por turno. Na campanha, as habilidades ficam com o herói e você escolhe uma carta de busca para levar ao próximo capítulo. A cada seis fatias na roda, a ampulheta avança e ocorre uma onda.</p><p><b>Câmera</b> · Arraste para girar. Use dois dedos para ampliar e arraste para deslocar. Toque no olho para ver de cima.</p></div>',[['Voltar',typeof back==='function'?back:leave]])
  if(typeof back==='function')escapeTo=back
 }
 $('book').onclick=help
@@ -585,7 +599,7 @@ function draw(gait){
  function button(id,label,ic,disabled,fn){
   let el=document.createElement('button');el.id=id;el.innerHTML=actionGlyph(ic)+label;el.disabled=!go||!!disabled;el.className=id==='end'?'next':id===mode&&!disabled?'on':'';el.onclick=fn;dock.append(el)
  }
- button('walk',turn?.moved?'Correr':'Mover','move',C.locked(s,h)||turn?.moved&&turn?.acted,async()=>{
+ button('walk',turn?.moved?'Correr':'Mover','move',turn?.command||C.locked(s,h)||turn?.moved&&turn?.acted,async()=>{
   if(turn.moved){
    delete turn.back;turn.acted=true;busy=true;draw()
    const n=die();turn.steps=roster[h.t][5]+dice[n].steps
@@ -609,7 +623,8 @@ function draw(gait){
  if(go&&h.searched)$('search').title='Já encontrou uma carta nesta sala.'
  if(go&&s.hook?.includes(h.p)&&!turn.moved)$('tip').textContent='Anzol · escolha a outra ponta para atravessar em um passo.'
  const shared=!!(s.stash?.length||s.hook||s.fork!=null||s.grape)
- button('skill',shared?'Grupo':'Poder','star',turn?.acted&&!shared,shared?groupMenu:power)
+ button('skill',go&&canLevel(h)?'Evoluir':shared?'Grupo':'Poder','star',false,go&&canLevel(h)?power:shared?groupMenu:power)
+ if(go&&canLevel(h))$('skill').classList.add('level39')
  if(field.querySelector('.target'))$('attack').classList.add('ready')
  if(go&&turn.back!=null){
   const back=document.createElement('button')
@@ -617,15 +632,27 @@ function draw(gait){
   back.onclick=()=>{h.p=turn.back;turn.moved=false;delete turn.back;mode='walk';cue('steps',1);update();follow(h,240)}
   $('tip').append(back)
  }
- if(turn?.boost)$('skill').classList.add('on')
- button('end',exitReady()?'Explorar':'Encerrar','next',false,()=>{if(exitReady())exitOptions();else pass()})
+ if(h?.usedSkill&&!canLevel(h))$('skill').classList.add('on')
+ button('end',turn?.command?'Retornar':exitReady()?'Explorar':'Encerrar','next',false,()=>{if(exitReady())exitOptions();else pass()})
 }
-async function search(){
+async function search(keen=false){
+ keen=keen===true
  let h=actor();busy=true;delete s.turn.back;s.turn.acted=true;mode='walk';draw()
- let n=die(),ok=!!dice[n].star
- await toss({label:'Busca',title:name(h),a:[n],result:ok?'Carta encontrada':'Nada encontrado',custom:{caption:'ENCONTRE UMA ESTRELA',jade:{good:n=>dice[n].star}}})
+ let n=die(),ok=keen?!dice[n].cheese:!!dice[n].star
+ await toss({label:'Busca',title:name(h),a:[n],result:ok?'Carta encontrada':'Nada encontrado',custom:{caption:keen?'EVITE O QUEIJO':'ENCONTRE UMA ESTRELA',jade:{good:n=>keen?!dice[n].cheese:dice[n].star}}})
  busy=false
  if(!ok){feedback(h,'Nada aqui');record(s,name(h)+' não encontrou nada.');update();return}
+ if(s.deck.length>1&&usable(h,'find')){
+  busy=true
+  if(await reaction(h,'find','Escolher uma entre três cartas em vez de comprar normalmente?')){
+   const opts=s.deck.slice(0,3)
+   const choice=await ask('Garimpar','Escolha uma carta de busca.',opts.map(i=>[deck[i][0],i]),'Ficar com a primeira')
+   const id=choice??opts[0]
+   s.deck=[id,...shuffle(s.deck.filter(i=>i!==id))]
+   busy=false;return foundCard(h)
+  }
+  busy=false
+ }
  const refs=C.specials(s,h)
  if(refs.length)return modal('Busca especial','<p>Escolha a recompensa desta sala ou compre do monte.</p>',[...refs.map(ref=>[specialName(ref),()=>claim(h,ref)]),['Comprar do topo',()=>foundCard(h)]])
  foundCard(h)
@@ -633,27 +660,28 @@ async function search(){
 }
 function foundCard(h,chosen){
  const page=s.page,previous=h.weapon,i=drawCard(s,h,chosen)
+ if(cards[i].ref===26)wound(h,1)
  delete s.permit
  record(s,name(h)+' encontrou '+deck[i][0]);cue('loot');update()
  if(cards[i].auto){
-  showItem(i,h,true,page,async()=>{dialog.close();busy=true;if(!await resolve()){busy=false;update()}})
+  showItem(i,h,true,page,async()=>{dialog.close();busy=true;const captured=!h.hp;if(!await resolve()){if(captured)return pass();busy=false;update()}})
  }else showItem(i,h,true,page,leave,previous)
 }
-function pickSpace(title,allowed,choose){
+function pickSpace(title,allowed,choose,origin=actor()?.p,back=groupMenu){
  const m=map(s),under=m.art.startsWith('under')
  const tile='<div class="select34" style="background-image:url('+m.art+'.webp);background-size:'+(under?'100%':'200%')+';background-position:'+m.q%2*100+'% '+(m.q>1?100:0)+'%">'+m.pts.map(([x,y],p)=>{
-  const here=p===actor().p
+  const here=p===origin
   if(!allowed(p)&&!here)return ''
   return '<button data-cell="'+p+'" aria-label="Casa '+p+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" '+(here?'disabled':'')+'>'+(here?'●':s.traps.includes(p)?'!':'＋')+'</button>'
  }).join('')+'</div>'
- panel('collection','<h2>'+title+'</h2>'+tile+'<button data-back>Voltar</button>',groupMenu)
+ panel('collection','<h2>'+title+'</h2>'+tile+'<button data-back>Voltar</button>',back)
  dialog.querySelectorAll('[data-cell]').forEach(b=>b.onclick=()=>{dialog.close();choose(+b.dataset.cell)})
 }
 function grapeHit(id,p){
  const splat=die()<=3
  const units=[...live(s),...foes(s)].filter(u=>u.p===p&&footprint(u.kind)===1)
  for(const u of units){
-  if(!splat){u.stun=true;continue}
+  if(!splat){if(u.t!==2){u.stun=true;const t=live(s).find(v=>v.t===3&&v!==u);if(t&&u.t!=null)t.cheese++}continue}
   const hero=u.t!=null
   const defense=hero?equipment(u).def:types[kind(s,u)][4]
   const rolls=Array.from({length:defense},die)
@@ -668,7 +696,7 @@ function grapeHit(id,p){
 function groupMenu(){
  const h=actor(),here=h.p,actions=[]
  const commit=msg=>{delete s.turn.back;record(s,msg);update();flash(msg)}
- if(!s.turn.acted)actions.push(['Poder de '+name(h),power])
+ actions.push(['Habilidades de '+name(h),power])
  const stash=s.stash??=[]
  const grape=stash.find(i=>cards[i].party==='grape')
  if(grape!=null&&!s.grape){
@@ -706,13 +734,236 @@ function groupMenu(){
  const list=stash.map(i=>cards[i].name).join(' · ')||'Reserva vazia'
  modal('Grupo e poderes','<p>'+list+'</p>'+(s.grape?'<p>Uva · casa '+s.grape.p+'</p>':'')+(s.hook?'<p>Anzol entre '+s.hook.join(' e ')+'. Use Mover em uma das pontas. Recolher custa uma ação.</p>':'')+(s.fork!=null?'<p>Garfo na casa '+s.fork+'. Lançar ou recolher custa uma ação.</p>':'')+(stash.includes(cardId(53))?'<p>Use os disfarces ao revelar um encontro.</p>':''),actions)
 }
+const {skills,knows,available,usable,cost}=A
+const skillNames=h=>h.skills?.map(k=>skills[k][0]).join(' · ')||'Escolher habilidade'
+const fee=(h,k)=>cost(h,k)===0?(k==='cure'?'1–3 queijos':'1 por alvo'):cost(h,k)===1?'1 queijo':cost(h,k)+' queijos'
+const skillInfo=(h,k)=>'<small>'+skills[k][3]+' · '+fee(h,k)+'</small><strong>'+skills[k][0]+'</strong>'+skills[k][4]
+function talent(title,h,sub,body,actions,back){
+ const [,role,,,,,,,trait,desc]=roster[h.t]
+ modal(title,'<div class="who39">'+pic(h.t)+'<div><b>'+name(h)+' · '+role+'</b>'+trait+' — '+desc+'</div></div>'+body,actions,sub,true)
+ dialog.classList.add('talent39');escapeTo=back
+}
+function choices39(title,h,sub,intro,keys,onPick,actions,back,why=()=>null){
+ const grid=keys.map(k=>{
+  const reason=why(k)
+  return '<button data-talent="'+k+'" '+(reason?'disabled':'')+'>'+skillInfo(h,k)+(reason?'<em>'+reason+'</em>':'')+'</button>'
+ }).join('')
+ talent(title,h,sub,'<p>'+intro+'</p><div class="grid39">'+grid+'</div>',actions,back)
+ dialog.querySelectorAll('[data-talent]').forEach(b=>b.onclick=()=>onPick(b.dataset.talent))
+}
+function prepareParty(state,back){
+ const next=()=>{
+  const members=C.all(state)
+  const h=members.find(v=>!v.skills?.length)
+  if(h){
+   const i=members.indexOf(h)
+   const pick=k=>talent('Aprender '+skills[k][0]+'?',h,'ESCOLHA INICIAL','<div class="choice39">'+skillInfo(h,k)+'</div><p>A primeira carta é gratuita. O custo em queijos vale ao usar a habilidade.</p>',[['Aprender',()=>{if(A.learn(state,h,k))next()}],['Voltar',next]],next)
+   return choices39('Escolha uma habilidade',h,'COMPANHIA · '+(i+1)+' DE '+members.length,'Escolha uma carta gratuita. Cada carta só pode pertencer a um herói.'+(h.t===1&&!state.meepsUnlocked?' Meeps exige vitória no capítulo III.':''),available(state,h),pick,[['Voltar',back]],back)
+  }
+  const v=members.find(h=>h.carry?.length)
+  if(v){
+   const keep=id=>{A.keep(state,v,id);next()}
+   return talent('O que levar?',v,'CAMPANHA · UMA CARTA','<p>Além do equipamento inicial, leve uma carta de busca do capítulo anterior. Habilidades mantidas · '+skillNames(v)+'</p>',[...v.carry.map(id=>[deck[id][0],()=>keep(id)]),['Não levar carta',()=>keep(null)],['Voltar',back]],back)
+  }
+  s=state;coverOpen=false;dialog.close();cue('loot');run()
+ }
+ next()
+}
+function upgrade(h){
+ const keys=available(s,h)
+ const learn=k=>talent('Aprender '+skills[k][0]+'?',h,'SUBIR DE NÍVEL','<div class="choice39">'+skillInfo(h,k)+'</div><p>Gastar 6 dos seus '+h.cheese+' queijos? Você mantém as cartas anteriores.</p>',[['Gastar 6 queijos',()=>{
+  if(A.learn(s,h,k)){record(s,name(h)+' aprendeu '+skills[k][0]+'.');cue('loot');update()}
+  power()
+ }],['Voltar',()=>upgrade(h)]],()=>upgrade(h))
+ choices39('Subir de nível',h,'AÇÃO LIVRE · 6 QUEIJOS',keys.length?'Escolha mais uma carta para a campanha.':'Nenhuma carta livre para sua classe.',keys,learn,[['Voltar',power]],power)
+}
+function reason(h,k){
+ const t=s.turn
+ if(h.usedSkill)return 'Habilidade já usada neste turno'
+ if(skills[k][3]==='Reação')return 'O jogo oferece no momento certo'
+ if(h.cheese<Math.max(1,cost(h,k)))return 'Faltam queijos'
+ if(['protect','inspire'].includes(k)&&(t.started||t.acted||t.moved&&!C.locked(s,h)||t.command))return 'Use no início do turno'
+ if(k==='rush'&&!t.acted)return 'Faça uma ação primeiro'
+ if(k==='order'&&(t.moved||C.locked(s,h)))return 'Movimento usado'
+ if(['lead','cloak'].includes(k)&&t.command)return 'Aguarde seu turno'
+ if(['Ataque','Busca','Ação'].includes(skills[k][3])&&t.acted)return 'Ação usada'
+ if(k==='eye'&&(h.searched||C.locked(s,h)))return 'Busca indisponível'
+ if(['aim','accurate','power'].includes(k)&&!equipment(h).ranged)return 'Equipe um arco'
+ if(k==='thunder'&&!blunt(h))return 'Equipe uma maça ou martelo'
+ if(k==='squeak'&&equipment(h).ranged)return 'Equipe uma arma corpo a corpo'
+ if(k==='knife'&&!knives(h))return 'É preciso uma adaga'
+ if(skills[k][3]==='Ataque'&&!foes(s).length)return 'Sem inimigos'
+ return ''
+}
 function power(){
- let h=actor(),heal=h.t===3,targets=live(s).filter(v=>v.hp<roster[v.t][6])
- let text=heal?'Gaste 1 queijo para curar um ferimento de um aliado.':'Gaste 1 queijo para lançar dois dados extras no próximo ataque deste turno.'
- let actions=[['Voltar',()=>{}]]
- if(h.cheese&&heal)for(let v of targets)actions.unshift(['Curar '+name(v),()=>{delete s.turn.back;v.hp++;h.cheese--;feedback(v,'+1 PV','safe');s.turn.acted=true;cue('heal');update()}])
- if(h.cheese&&!heal&&!s.turn.boost)actions.unshift(['Preparar golpe',()=>{h.cheese--;s.turn.boost=true;feedback(h,'+2 dados','safe');cue('magic');update()}])
- modal(heal?'Cura':'Golpe reforçado','<div class="power9">'+pic(h.t)+'<div><b>'+name(h)+'</b><p>'+text+'</p></div></div><p>'+icon('cheese')+' '+h.cheese+' · '+(heal&&!targets.length?'Grupo saudável':s.turn.boost?'Golpe preparado':h.cheese?'Disponível':'Falta queijo')+'</p>',actions)
+ const h=actor(),t=s.turn
+ const actions=[]
+ if(canLevel(h))actions.push(['Subir de nível · 6 queijos',()=>upgrade(h)])
+ if(s.stash?.length||s.hook||s.fork!=null||s.grape)actions.push(['Itens do grupo',groupMenu])
+ if(canInspire(h))actions.push(['Inspiração · +1 ação por 1 queijo',()=>{h.cheese--;t.inspired=true;t.acted=false;update()}])
+ actions.push(['Voltar à mesa',leave])
+ const advice=t.leveled?'Você já subiu de nível neste turno.':!available(s,h).length?'Todas as cartas disponíveis já têm dono.':'Subir de nível · '+Math.min(h.cheese,6)+'/6 queijos'
+ choices39('Habilidades',h,h.cheese+' QUEIJOS · '+h.skills.length+' CARTA(S)',advice+' · Uma habilidade por turno.',h.skills,k=>activate(h,k),actions,leave,k=>reason(h,k))
+}
+function canLevel(h){return h?.cheese>=6&&s.turn&&!s.turn.leveled&&!s.turn.command&&available(s,h).length>0}
+function canInspire(h){return s.inspired===s.round&&s.inspiredSide===s.side&&s.turn.acted&&!s.turn.inspired&&h.cheese>0&&!s.turn.command}
+function ask(title,text,options,skip='Cancelar'){
+ return new Promise(done=>{
+  modal(title,'<p>'+text+'</p>',[...options.map(([label,val])=>[label,()=>done(val)]),[skip,()=>done(null)]],'HABILIDADES')
+  escapeTo=()=>{dialog.close();done(null)}
+ })
+}
+const weaponRef=h=>h.weapon<0?kits[h.t][0]:cards[h.weapon]?.ref
+const blunt=h=>[4,28,46].includes(weaponRef(h))
+const knives=h=>Number(h.t===4)+h.items.filter(i=>[5,19,57,58].includes(cards[i].ref)).length
+const twoWeapons=h=>Number(h.t===0)+h.items.filter(i=>isWeapon(i)&&canUse(i,h.t)&&[2,19,30,57,58,62].includes(cards[i].ref)).length>=2
+const reach=(h,f)=>routes(s,h.p)[f.p].length<=(s.room===3&&!h.p?1:equipment(h).range)
+const targetList=list=>list.map((f,i)=>[bug(f)+' · casa '+f.p+' · '+f.hp+' PV'+(list.length>1?' ('+(i+1)+')':''),f])
+function pay(h,k,n){
+ if(!A.spend(h,k,n))return false
+ if(s.turn){delete s.turn.back;s.turn.started=true}
+ record(s,name(h)+' · '+skills[k][0]);cue('magic');return true
+}
+async function reaction(h,k,msg){
+ if(!usable(h,k))return false
+ const ok=await ask(skills[k][0],name(h)+' · '+msg,[['Usar · '+fee(h,k),true]],'Passar')
+ return ok&&pay(h,k)
+}
+async function activate(h,k){
+ if(reason(h,k))return
+ const t=s.turn,team=live(s),enemies=foes(s),same=team.filter(v=>v.p===h.p),title=skills[k][0]
+ const choose=(list,msg=skills[k][4])=>ask(title,msg,list,'Voltar')
+ const allies=vs=>vs.map(v=>[name(v)+' · '+v.hp+'/'+roster[v.t][6]+' PV',v])
+ const no=(msg='Nenhum alvo válido agora.')=>modal(title,'<p>'+msg+'</p>',[['Voltar',power]])
+ const free=k==='aid'
+ if(k==='heal'||free){
+  const hurt=team.filter(v=>v.hp<roster[v.t][6]-(v.poison||0)&&routes(s,h.p)[v.p].length<=(free?0:1))
+  if(!hurt.length)return no('Nenhum herói ferido ao alcance.')
+  const opts=allies(hurt).map(([label,v])=>[label,[v]])
+  if(!free)hurt.forEach((u,i)=>hurt.slice(i+1).forEach(v=>opts.push([name(u)+' e '+name(v),[u,v]])))
+  const chosen=await choose(opts)
+  if(!chosen)return power()
+  pay(h,k)
+  for(const v of chosen)v.hp=Math.min(roster[v.t][6]-(v.poison||0),v.hp+(free||chosen.length>1?1:2))
+  if(!free)t.acted=true
+ }else if(k==='cure'){
+  const afflicted=same.flatMap(v=>[...(v.stun?[{v,kind:'Condição'}]:[]),...Array.from({length:v.poison||0},()=>({v,kind:'Veneno'}))]),picked=[]
+  if(!afflicted.length)return no('Ninguém na sua casa está sob uma condição removível.')
+  while(afflicted.length&&picked.length<Math.min(3,h.cheese)){
+   const v=await choose([...afflicted.map(o=>[name(o.v)+" · "+o.kind,o]),...(picked.length?[['Curar agora',true]]:[])],'Escolha um herói afetado. Custo atual · '+picked.length)
+   if(!v)return power()
+   if(v===true)break
+   picked.push(v);afflicted.splice(afflicted.indexOf(v),1)
+  }
+  pay(h,k,picked.length);picked.forEach(({v,kind})=>{if(kind==='Veneno'){v.poison--;v.hp++}else v.stun=false});t.acted=true
+ }else if(k==='trap'){
+  const groups=[...new Set(enemies.map(v=>v.kind).filter(kind=>kind!=='f'))]
+  if(!groups.length)return no()
+  const kind=await choose(groups.map(id=>[types[id][1],id]))
+  if(!kind)return power()
+  pay(h,k);t.acted=true
+  enemies.filter(f=>f.kind===kind).forEach(f=>f.trapped=true)
+ }else if(k==='order'||k==='lead'){
+  const valid=team.filter(v=>v!==h&&(k==='order'||s.sequence.indexOf(v.t)<s.sequence.indexOf(h.t)))
+  if(!valid.length)return no()
+  const v=await choose(allies(valid))
+  if(!v)return power()
+  pay(h,k);dialog.close()
+  if(k==='order'){
+   t.moved=true
+   s.order.unshift(v.t)
+   s.turn={command:t,moved:true,steps:0,acted:false}
+   update();return
+  }
+  const a=s.sequence.indexOf(h.t),b=s.sequence.indexOf(v.t)
+  s.sequence[a]=v.t;s.sequence[b]=h.t
+  s.order.splice(1,0,v.t)
+  return pass()
+ }else if(k==='meeps'){
+  if(!enemies.length)return no()
+  const f=await choose(targetList(enemies))
+  if(!f)return power()
+  pay(h,k);f.meeps=true
+ }else if(k==='eye'){
+  pay(h,k);dialog.close();return search(true)
+ }else if(skills[k][3]==='Ataque'){
+  const targets=enemies.filter(f=>['bolt','chain','blast'].includes(k)||reach(h,f))
+  let picked=[],price=cost(h,k)
+  if(k==='thunder'){
+   picked=enemies.filter(f=>f.p===h.p);price=picked.length
+   if(!price)return no('É preciso um inimigo na sua casa.')
+   if(price>h.cheese)return no('Você precisa de '+price+' queijos.')
+   if(!await choose([['Atacar · '+price+' queijo(s)',true]]))return power()
+  }else if(k==='blast'){
+   const positions=[...new Set(enemies.map(f=>f.p))]
+   const p=await choose(positions.map(i=>['Casa '+i+' · '+enemies.filter(v=>v.p===i).length+' inimigo(s) · '+team.filter(v=>v.p===i).length+' herói(s)',i]))
+   if(p==null)return power()
+   picked=[...enemies,...team].filter(v=>v.p===p)
+  }else{
+   if(!targets.length)return no()
+   const max=k==='chain'?roster[h.t][4]:1
+   while(targets.length&&picked.length<max){
+    const f=await choose([...targetList(targets),...(picked.length?[['Atacar agora',true]]:[])])
+    if(!f)return power()
+    if(f===true)break
+    picked.push(f);targets.splice(targets.indexOf(f),1)
+   }
+  }
+  pay(h,k,price);dialog.close();t.acted=true;busy=true;draw()
+  const attack={skill:k,reaction:true}
+  for(const f of picked){
+   if(f.t!=null){
+    const defense=Array.from({length:equipment(f).def+A.effects(s,f).extra},die)
+    const blocked=defense.filter(n=>dice[n].shield).length+(A.effects(s,f).double?defense.filter(n=>n===6).length:0)
+    const hits=attack.shared.filter(n=>dice[n].bow).length+attack.shared.filter(n=>n===3).length
+    f.cheese+=defense.filter(n=>dice[n].cheese).length
+    const loss=Math.max(0,hits-blocked)
+    await toss({title:name(f),label:'Explosão mística',a:attack.shared,d:defense,result:loss?'−'+loss+' PV':'Bloqueio'})
+    if(loss)wound(f,loss)
+   }else await battle(h,f,false,attack)
+  }
+  if(k==='knife')for(let i=1;i<knives(h)&&foes(s).some(f=>reach(h,f));i++){
+   const f=await ask(title,'Escolha o próximo alvo.',targetList(foes(s).filter(f=>reach(h,f))))
+   if(!f)break
+   await battle(h,f,false,{reaction:true,skill:k})
+  }
+  if(await resolve())return
+  if(!h.hp)return pass()
+  busy=false
+ }else{
+  pay(h,k)
+  if(k==='rush')t.acted=false
+  if(k==='squeak')t.squeak=true
+  if(k==='protect'||k==='fortify')h[k]=true
+  if(k==='inspire'){s.inspired=s.round;s.inspiredSide=s.side}
+  if(k==='cloak'){h.invisible=true;dialog.close();return pass()}
+ }
+ dialog.close();mode='walk';update();flash(title)
+}
+async function dodge(){
+ const h=live(s).find(v=>usable(v,'dodge'))
+ if(!h)return
+ const steps=walkPaths(s,h.p)
+ const valid=Object.keys(steps).map(Number).filter(p=>steps[p].length&&steps[p].length<=2)
+ if(!valid.length||!await ask('Esquiva',name(h)+' pode andar até duas casas.',[['Escolher destino · 1 queijo',true]],'Passar'))return
+ const p=await new Promise(done=>pickSpace('Esquiva',i=>valid.includes(i),done,h.p,()=>{dialog.close();done(null)}))
+ if(p==null)return
+ pay(h,'dodge')
+ for(const i of steps[p]){
+  h.p=i
+  if(s.traps.includes(i)&&!(s.chapter===2&&s.room===10&&i===5)&&s.float==null&&!Array.from({length:roster[h.t][5]},die).some(n=>dice[n].star)){
+   s.traps.splice(s.traps.indexOf(i),1);h.cheese++;h.stun=true;const t=live(s).find(v=>v.t===3&&v!==h);if(t)t.cheese++;wound(h,1);break
+  }
+ }
+ draw()
+}
+async function earlyShot(){
+ const added=foes(s).filter(f=>f.fresh)
+ added.forEach(f=>delete f.fresh)
+ const h=live(s).find(v=>usable(v,'preempt')&&equipment(v).ranged)
+ if(!added.length||!h)return
+ const f=await ask('Tiro preventivo',name(h)+' · 1 queijo por um disparo contra um reforço.',targetList(added),'Passar')
+ if(f&&pay(h,'preempt'))await battle(h,f,false,{reaction:true})
 }
 function advanceTime(reason){
  s.page++
@@ -751,15 +1002,18 @@ function wound(h,n){
   const lost=h.items.filter(i=>isWorn(h,i)&&canUse(i,h.t))
   h.items=h.items.filter(i=>!lost.includes(i));s.discard.push(...lost);h.weapon=-1
   if(lost.length)record(s,'Equipamento perdido · '+lost.map(i=>deck[i][0]).join(', '))
-  h.stun=false
+  h.stun=false;h.poison=0;A.expire(s,h)
   if(s.float===h.t)s.float=null;advanceTime(name(h)+([3,5].includes(h.t)?' foi capturada.':' foi capturado.'));h.cheese=0}
 }
 async function resolve(){
- const ended=settle()
+ let ended=settle()
  if(s.timeEvents?.length){
   const events=s.timeEvents.splice(0)
   draw()
   await timeNotice(events)
+ }
+ if(!ended&&!s.intro&&foes(s).some(f=>f.fresh)){
+  await earlyShot();ended=settle()
  }
  if(ended)finish()
  return ended
@@ -777,20 +1031,22 @@ function settle(){
  }
  return false
 }
-async function battle(h,f,against){
+async function battle(h,f,against,opt={}){
+ if(against&&await reaction(h,'resolve','Somar dois dados antes da defesa?'))opt.resolve=true
  follow(against?f:h,260,false,against?h:f)
- const pool=combatPool(s,h,against,f)
+ const pool=combatPool(s,h,against,f,opt)
  const incoming=against?Array.from({length:pool.attack},die):null
  const hits=incoming?.filter(n=>dice[n].sword).length
  const title=against?bug(f)+' × '+name(h):name(h)+' × '+bug(f)
  const prompt=against?(hits?hits+(hits===1?' acerto':' acertos')+' · Cada escudo bloqueia 1.':'O ataque errou. Ainda dá para ganhar queijo.'):pool.bow?'Cada arco vale um acerto.':'Cada espada vale um acerto.'+(h.weapon===0?' Com estrela, vale dois.':'')
  let r,result
- const outcome=await toss({cancellable:!against,label:against?'Sua defesa':'Seu ataque',title,first:true,enemy:against,
+ const outcome=await toss({cancellable:!against&&!opt.reaction,label:against?'Sua defesa':'Seu ataque',title,first:true,enemy:against,
   a:incoming||Array(pool.attack).fill(1),d:Array(pool.defense).fill(1),
   custom:{battle:true,prompt,caption:against?'ATAQUE INIMIGO':pool.bow?'ATAQUE · ARCO':'ATAQUE · ESPADA',def:against?'SUA DEFESA':'DEFESA INIMIGA',ember:{good:n=>dice[n].sword}},
   roll:()=>{
-   if(!against){delete s.turn.back;s.turn.acted=true}
-   r=rollCombat(s,h,against,incoming,f)
+   if(!against&&!opt.reaction){delete s.turn.back;s.turn.acted=true}
+   r=rollCombat(s,h,against,opt.shared||incoming,f,opt)
+   if(['thunder','chain','blast'].includes(opt.skill))opt.shared=r.a
    result=r.damage?(against?name(h):bug(f))+' −'+r.damage+' PV':'Sem dano'
    return {...r,result,custom:{hits:r.hits,blocks:r.blocks,cheese:r.a.concat(r.d).filter(v=>v===1).length,azure:{good:n=>dice[n].shield},ember:{good:n=>dice[n][r.bow?'bow':'sword']}}}
   }
@@ -814,6 +1070,13 @@ async function battle(h,f,against){
  if(!r.damage)return
  f.hp=Math.max(0,f.hp-r.damage)
  if(f.hp)return
+ if(!against&&!opt.reaction&&!pool.bow&&[59,30,17,19,57,58,62].includes(weaponRef(h))&&usable(h,'slash')){
+  const targets=foes(s).filter(v=>reach(h,v))
+  if(targets.length){
+   const v=await ask('Golpe de retorno','Mais um ataque por 1 queijo.',targetList(targets),'Passar')
+   if(v&&pay(h,'slash'))await battle(h,v,false,{reaction:true})
+  }
+ }
  if(h.t===4){h.cheese++;if(['r','e'].includes(kind(s,f))&&s.wheel)s.wheel--}
  if(s.room===2&&!s.maggie&&(s.chapter===1?['g','b']:s.chapter===3?['r','e']:[]).includes(kind(s,f))){
   const n=die(),ok=!!dice[n].star
@@ -861,6 +1124,7 @@ async function tap(p,b){
     return
    }
   }
+  await dodge()
  }else if(v&&occupancy(s,p)>=4)return flash(footprint(v.kind)===4?bug(v)+' ocupa a casa inteira. Ataque de uma casa vizinha.':'Casa cheia.')
  else if(v)return flash(bug(v)+' · '+(s.turn.acted?'Ação já usada.':'Aproxime-se para atacar.'))
  else if(live(s).some(t=>t.p===p))return inspect(live(s).find(t=>t.p===p))
@@ -878,6 +1142,12 @@ async function enemies(){
  for(const f of foes(s).sort((a,b)=>dist(a)-dist(b))){
   if(!live(s).length)break
   if(!f.hp)continue
+  if(f.trapped){
+   delete f.trapped
+   const n=die(),stopped=dice[n].star
+   await toss({title:bug(f),label:'Armadilha',a:[n],result:stopped?'Perdeu a vez':'Escapou'})
+   if(stopped)continue
+  }
   const fallen=f.stun;f.stun=false
   const roach=['b','g'].includes(kind(s,f))
   if(s.grape&&['r','e'].includes(kind(s,f))&&f.p===s.grape.p&&!live(s).some(h=>h.p===f.p)){
@@ -909,13 +1179,22 @@ async function enemies(){
   }
   const steps=route.slice(0,fallen?0:Math.max(0,n-Number(!!slowed)))
   const gait=!['r','e','w','b','g','c'].includes(kind(s,f))?null:{unit:f,clip:steps.length>1?'Run':'Walk'}
+  const before=f.p
   for(const p of steps){
-   if(live(s).some(v=>v.p===f.p)||occupancy(s,p)+footprint(f.kind)>4)break
+   if(live(s).some(v=>!v.invisible&&v.p===f.p)||occupancy(s,p)+footprint(f.kind)>4)break
    f.p=p;draw(gait)
    const duration=gait?(scene?.pace?.(steps.length)??175):175
    follow(f,duration)
    await wait(duration)
+   const counter=live(s).find(v=>v.p===p&&usable(v,'feint')&&twoWeapons(v))
+   if(counter&&await reaction(counter,'feint','Atacar '+bug(f)+' ao entrar na sua casa?')){
+    await battle(counter,f,false,{reaction:true})
+    if(await resolve())return
+    if(!f.hp)break
+   }
   }
+  if(!f.hp)continue
+  if(f.p!==before){await dodge();if(await resolve())return}
   if(bait&&f.p===bait.p)continue
   h=priority(s,f,used).find(v=>routes(s,f.p)[v.p].length<=1)
   if(h){
@@ -933,6 +1212,10 @@ async function enemies(){
  if(!await resolve())pass()
 }
 async function pass(){
+ if(s.turn?.command){
+  s.order.shift();s.turn=s.turn.command;busy=false;mode='walk';update();return
+ }
+ for(const v of C.all(s))delete v.usedSkill
  const u=actor()
  if(u?.hp&&water(s,u.p)&&s.float==null){
   const next=downstream(s,u.p)
@@ -1031,15 +1314,17 @@ async function run(){
 
  }
  if(s.encounter.pending)return encounterView(true)
+ if(foes(s).some(f=>f.fresh)){await earlyShot();if(await resolve())return;save()}
  if(typeof s.order[0]==='string'){if(!foes(s).length)return pass();await wait(260);return enemies()}
  let h=actor()
+ if(!s.turn)A.expire(s,h)
  if(s.wager)return wagerMenu(h)
  if(C.locked(s,h)&&!s.turn)s.turn={steps:0,moved:true,acted:false}
  await follow(h,mix.fast?220:440,true)
  if(!s.turn){
   if(s.float===h.t)s.float=null
   let face=die(),roll=dice[face].steps,steps=roster[h.t][5]+roll
-  if(s.room===8&&foes(s).length&&roll===1){steps=0;record(s,name(h)+' ficou preso na teia.')}
+  if(h.t!==2&&s.room===8&&foes(s).length&&roll===1){const t=live(s).find(v=>v.t===3&&v!==h);if(t)t.cheese++;steps=0;record(s,name(h)+' ficou preso na teia.')}
   if(h.stun){steps=0;h.stun=false}
   let crow=s.room===3&&roll===1&&h.p!==0
   await toss({title:name(h),label:'Movimento',move:true,first:s.round===1&&s.room===0&&!s.team.some(v=>v.rolled),a:[face],result:crow?'Corvo · −1 PV':steps?steps+' passos':'Derrubado',custom:{caption:'AGILIDADE '+roster[h.t][5]+' + DADO'}})

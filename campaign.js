@@ -1,6 +1,6 @@
 import {chapters,setupBook,splitAfterLab} from './storybook.js'
-import {maps,map,roster,shuffle,cardId,live,foes,record,die,routes,bank,water} from './chapter.js?v=37'
-import {cards} from './search.js?v=34'
+import {maps,map,roster,shuffle,cardId,live,foes,record,die,routes,bank,water} from './chapter.js?v=39'
+import {cards} from './search.js?v=39'
 import {sheets,hard,spawnWave,occupancy,types} from './encounters.js?v=37'
 import {faces} from './faces.js'
 export {chapters}
@@ -80,7 +80,7 @@ const hp={v:3,k:3,f:6,s:2,c:2}
 export function spawn(s,row){
  const pre=s.foes.length
  spawnWave(s,map(s),row,shuffle)
- for(const f of s.foes.slice(pre))f.hp=hp[f.kind]||1
+ for(const f of s.foes.slice(pre)){f.hp=hp[f.kind]||1;f.fresh=true}
  return s.foes.slice(pre)
 }
 function encounter(s){
@@ -150,6 +150,7 @@ export function visit(s,n){
   const other=s.away;unite(s,from===14?1:25);s.foes=other.foes;s.traps=other.traps;s.encounter={...other.encounter,pending:false}
  }
  if(n===15&&s.chapter===4)s.forgeStarted=true
+ for(const u of all(s))delete u.usedSkill
  if(!s.away||from==null)turns(s,s.chapter===2&&from==null?s.team[0].t:undefined)
  else{
   s.order.shift();s.turn=null;syncEnemies(s)
@@ -162,7 +163,7 @@ export function visit(s,n){
   const visions=[]
   for(const id of s.sequence){
    const h=s.team.find(h=>h.t===id)
-   if(h&&Array.from({length:roster[id][4]},die).some(i=>faces[i].star)){h.stun=true;visions.push(roster[id][0])}
+   if(h&&Array.from({length:roster[id][4]},die).some(i=>faces[i].star)){if(h.t!==2){h.stun=true;const v=s.team.find(u=>u.t===3&&u.hp&&u!==h);if(v)v.cheese++}visions.push(roster[id][0])}
   }
   if(visions.length){s.vision=visions.join(', ');clue(s,'vision','Visão nos cristais')}
  }
@@ -178,7 +179,7 @@ export function split(s,pair){
  s.team=team.filter(h=>b.includes(h.t));s.team.forEach(h=>h.p=11)
  s.away={...pack(s),side:2,team:team.filter(h=>a.includes(h.t)),foes:[],stash:[],traps:[],encounter:{...s.encounter}}
  s.away.team.forEach(h=>h.p=8)
- s.side=s.mainSide=0;s.split=true;s.groups=[a,b];turns(s,0)
+ s.side=s.mainSide=0;s.split=true;s.groups=[a,b];for(const v of team)delete v.usedSkill;turns(s,0)
 }
 // [space on the local, unrotated board, destination]. Reversing a tile
 // restores the traps and searches already resolved on each face.
@@ -201,7 +202,7 @@ export function marks(s){
  return gates(s).map(([p])=>p)
 }
 export function choices(s,h){
- if(!h||!h.hp||s.turn?.acted||locked(s,h)||s.wager)return []
+ if(!h||!h.hp||s.turn?.command||s.turn?.acted||locked(s,h)||s.wager)return []
  const c=s.chapter,r=s.room,a=[]
  if(c===2&&r===10&&!s.free&&h.p===5&&(h.t===2||fork(s)))a.push('release')
  if(c===5&&r===2&&h.p<3&&fork(s)&&h.cheese&&!foes(s).some(f=>f.kind==='f'))a.push('bell')
@@ -246,7 +247,7 @@ export function prize(s,h,ref){
  s.specials[ref]=true
  if(ref===54&&s.chapter===2)s.limit+=2
  if(ref==='brush'){s.limit++;s.brush=true}
- if(ref==='elixir')h.hp=Math.min(roster[h.t][6],h.hp+1)
+ if(ref==='elixir')h.hp=Math.min(roster[h.t][6]-(h.poison||0),h.hp+1)
  if(typeof ref==='number'){
   const id=cardId(ref)
   if(!s.deck.includes(id)&&s.discard.includes(id)){s.discard.splice(s.discard.indexOf(id),1);s.deck.push(id)}
@@ -277,7 +278,7 @@ export function fall(s){
    for(const u of foes(s))if(u.kind===(s.chapter===4?'r':'e')&&faces[die()].star)u.hp=0
   }
   if(s.chapter===4&&f.kind==='s'){
-   if(s.room===11&&!s.second){s.second=true;s.foes.push({p:17,hp:2,kind:'s'})}
+   if(s.room===11&&!s.second){s.second=true;s.foes.push({p:17,hp:2,kind:'s',fresh:true})}
    else if(s.room===11)s.kingSaved=true
    else if(s.kingSaved)s.limit++
   }

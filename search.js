@@ -34,7 +34,7 @@ armor([21],'Capa',1)
 function event(ids,title,text,auto){add(ids,'Evento',title,text,{auto})}
 event([7,8],'Alerta','Avance a roda dos inimigos em duas fatias.',(s,h)=>s.wheel+=2)
 event([15],'Furto','Perca um queijo, se tiver. A roda inimiga ganha uma fatia.',(s,h)=>{h.cheese=Math.max(0,h.cheese-1);s.wheel++})
-event([26],'Veneno','Perca até dois queijos.',(s,h)=>h.cheese=Math.max(0,h.cheese-2))
+event([26],'Veneno','Sofra uma ferida envenenada. Use Purificar para curá-la.',(s,h)=>{h.poison=(h.poison||0)+1;const v=s.team.find(u=>u.t===3&&u.hp&&u!==h);if(v)v.cheese++})
 event([31],'Queijo estragado','A roda dos inimigos ganha uma fatia.',s=>s.wheel++)
 event([69],'Alarme','Acrescente três fatias à roda dos inimigos.',s=>s.wheel+=3)
 add([3],'Item','Tesouro','Nez pode trocar esta carta por uma arma ou armadura da pilha de busca.',{tinker:true})

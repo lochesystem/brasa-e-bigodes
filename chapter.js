@@ -1,9 +1,10 @@
+import {effects} from './abilities.js?v=39'
 import {addBoards} from './boards.js'
 import {chapters} from './storybook.js'
 import {setupV,exitV,defenseV} from './copper.js?v=36'
 import {setup,lightExit,shell} from './lantern.js?v=29'
 import {prepareEncounter,kind,types,occupancy,footprint} from './encounters.js?v=37'
-import {cards,isWeapon} from './search.js?v=34'
+import {cards,isWeapon} from './search.js?v=39'
 import {faces} from './faces.js'
 // Each walkable space has its own position in the supplied tile, in 768-unit coordinates.
 const layouts=[
@@ -224,7 +225,7 @@ export function playCard(s,h,i){
  if(i===3)s.float=h.t
  else{
   const party=live(s),paths=routes(s,h.p)
-  const heal=(v,n)=>{const prev=v.hp;v.hp=Math.min(roster[v.t][6],v.hp+n);return v.hp>prev}
+  const heal=(v,n)=>{const prev=v.hp;v.hp=Math.min(roster[v.t][6]-(v.poison||0),v.hp+n);return v.hp>prev}
   const hit=(count,range=Infinity)=>{
    const targets=foes(s).filter(v=>paths[v.p].length<=range).sort((a,b)=>paths[a.p].length-paths[b.p].length).slice(0,count)
    targets.forEach(v=>v.hp=Math.max(0,v.hp-1))
@@ -251,7 +252,7 @@ export function downstream(s,p){
 export function linked(s,a,b){return a!==b&&s.hook?.includes(a)&&s.hook.includes(b)}
 export function targets(s,f,used=new Set()){
  const path=routes(s,f.p)
- return live(s).filter(h=>s.room!==3||h.p!==0).sort((a,b)=>
+ return live(s).filter(h=>!h.invisible&&(s.room!==3||h.p!==0)).sort((a,b)=>
   Number(used.has(a))-Number(used.has(b))||path[a.p].length-path[b.p].length||
   s.sequence.indexOf(a.t)-s.sequence.indexOf(b.t))
 }
@@ -356,22 +357,38 @@ export function equipment(u){
  const damage=w?.atk!=null?atk+w.atk:ranged?(u.t===5?atk:lore):atk+(u.weapon===0?1:u.t===2?2:1)
  return {atk:damage+Number(!ranged&&u.items.includes(4)&&canUse(4,u.t)),def:def+(w?.def||0)+Object.values(protection).reduce((a,b)=>a+b,0),ranged,range}
 }
-export function combatPool(s,u,enemy=false,f){
+export function combatPool(s,u,enemy=false,f,opt={}){
  const [,,,attack,defense]=types[kind(s,f)]
  let {atk,def,ranged}=equipment(u)
- return {attack:enemy?attack:atk+Number(!!s.valor)+(s.turn?.boost?2:0)+(u.extra||0),defense:enemy?def+(u.guard||0):f?.copper?defenseV(s):f?.kind==="w"&&!s.story?shell(s):defense,bow:!enemy&&ranged}
+ const {extra,marked}=effects(s,u,f)
+ const k=opt.skill
+ if(enemy)return {attack,defense:def+(u.guard||0)+extra+(opt.resolve?2:0),bow:false}
+ const armor=f?.copper?defenseV(s):f?.kind==="w"&&!s.story?shell(s):defense
+ let value=atk+Number(!!s.valor)+(s.turn?.boost?2:0)+(u.extra||0)
+ if(s.story&&u.t===2&&u.weapon<0&&u.p===f?.p)value--
+ if(s.story&&u.t===3&&u.weapon<0)value+=Math.max(0,live(s).filter(v=>v!==u&&v.p===u.p&&v.hp<roster[v.t][6]).length-1)
+ if(!ranged&&s.turn?.squeak)value++
+ if(k==='aim')value++
+ if(k==='power')value*=2
+ if(['bolt','blast','chain'].includes(k)){
+  ranged=true;value=k==='blast'?2:k==='chain'?3:roster[u.t][4]
+ }
+ if(k==='knife'){value=roster[u.t][2]+1;ranged=false}
+ return {attack:value,defense:Math.max(0,armor-marked-(k==='accurate'?2:0)),bow:ranged}
 }
-export function rollCombat(s,u,enemy=false,incoming,f){
- const {attack,defense,bow}=combatPool(s,u,enemy,f)
+export function rollCombat(s,u,enemy=false,incoming,f,opt={}){
+ const {attack,defense,bow}=combatPool(s,u,enemy,f,opt)
  if(enemy)u.guard=0;else u.extra=0
  const a=incoming??Array.from({length:attack},die)
  const d=Array.from({length:defense},die)
  let hits=a.filter(n=>faces[n][bow?'bow':'sword']).length
- if(!enemy&&u.weapon===0)hits+=a.filter(n=>faces[n].sword&&faces[n].star).length
- const blocks=d.filter(n=>faces[n].shield).length
+ if(!enemy&&opt.skill==="blast")hits+=a.filter(n=>n===3).length
+ if(!enemy&&!bow&&u.weapon===0)hits+=a.filter(n=>faces[n].sword&&faces[n].star).length
+ const blocks=d.filter(n=>faces[n].shield).length+(enemy&&effects(s,u,f).double?d.filter(n=>n===6).length:0)
  const cheese=l=>l.filter(n=>faces[n].cheese).length
- u.cheese+=cheese(enemy?d:a)*(!enemy&&u.t===1?2:1)
- s.wheel+=cheese(enemy?a:d)
+ if(!opt.shared)u.cheese+=cheese(enemy?d:a)*(!enemy&&u.t===1?2:1)
+ if(!enemy&&u.t===5&&u.weapon<0&&s.story)u.cheese+=cheese(d)
+ else s.wheel+=cheese(enemy?a:d)
  return {a,d,hits,blocks,bow,damage:Math.max(0,hits-blocks)}
 }
 
