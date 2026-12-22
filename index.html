@@ -25,6 +25,11 @@ body > #tray {
   justify-content: safe center;
   overflow: auto;
 }
+/* Rotating rings stay centered on the viewport, outside the scrollable content. */
+#tray .throwInner::before, #tray .throwInner::after {
+  position: fixed;
+  pointer-events: none;
+}
 @media (max-width: 700px), (max-height: 520px) {
   body > #tray { background: rgb(6 10 20 / 14%) }
   #tray::before { margin: -44px -34px }
