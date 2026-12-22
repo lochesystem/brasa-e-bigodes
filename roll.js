@@ -16,7 +16,7 @@ function cube(n,kind,symbols){
  return '<div class="rollSlot '+kind+(success?' success':'')+'"><div class="tumble">'+sides.join('')+'</div></div>'
 }
 const pose=(dx,dy,rx,ry,rz,scale=1)=>'translate3d('+dx+'%,'+dy+'%,0) rotateZ('+rz+'deg) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+scale+')'
-export function toss({title,label,a,d=[],result,first=false,move=false,enemy=false,custom,roll}){
+export function toss({title,label,a,d=[],result,first=false,move=false,enemy=false,custom,roll,cancellable=false}){
  return new Promise(resolve=>{
  const battle=custom?custom.battle:!move&&label!=='Busca',many=a.length+d.length>1
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -36,11 +36,16 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
  '<div class="verdict" aria-live="polite"></div><button class="rollButton">'+(roll?'Jogar os dados':first?'Rolar dado':'Pular')+'</button></div>'
  tray.hidden=false;document.querySelectorAll('body>header,body>main,body>footer').forEach(el=>el.inert=true)
  const cubes=[...tray.querySelectorAll('.tumble')],btn=tray.querySelector('button'),verdict=tray.querySelector('.verdict')
+ const cancel=cancellable&&first&&roll&&!enemy?document.createElement('button'):null
+ if(cancel){
+  cancel.type='button';cancel.className='cancelAttack';cancel.textContent='Cancelar ataque'
+  btn.after(cancel)
+ }
  let phase='wait',timeouts=[],anims=[],landedAt=0
  const later=(fn,ms)=>timeouts.push(setTimeout(fn,ms))
  function clear(){timeouts.forEach(clearTimeout);timeouts=[]}
- function done(){
-  clear();document.querySelectorAll('body>header,body>main,body>footer').forEach(el=>el.inert=false);window.removeEventListener('resize',resizeDice);tray.hidden=true;tray.innerHTML='';hush(false);tray.onclick=null;document.removeEventListener('keydown',key);resolve()
+ function done(cancelled=false){
+  clear();document.querySelectorAll('body>header,body>main,body>footer').forEach(el=>el.inert=false);window.removeEventListener('resize',resizeDice);tray.hidden=true;tray.innerHTML='';hush(false);tray.onclick=null;document.removeEventListener('keydown',key);resolve(cancelled?'cancelled':undefined)
  }
  function land(){
   clear();phase='land';anims.forEach(a=>a.finish());tray.classList.add('settled')
@@ -63,6 +68,7 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
   }
  }
  function spin(){
+  cancel?.remove()
   if(roll){
    const outcome=roll()
    result=outcome.result
@@ -94,8 +100,15 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
   later(land,duration)
  }
  function advance(){if(phase==='wait')spin();else if(phase==='roll')land();else if(performance.now()-landedAt>280)done()}
- function key(e){if(e.target.id!=='enableAudio'&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat&&!(phase==='wait'&&roll&&e.key==='Escape'))advance()}}
- tray.onclick=e=>{if(phase!=='wait'||!roll||btn.contains(e.target))advance()};document.addEventListener('keydown',key)
+ function key(e){
+  if(e.target.id==='enableAudio'||!['Enter',' ','Escape'].includes(e.key))return
+  e.preventDefault()
+  if(e.repeat)return
+  if(phase==='wait'&&cancel&&(e.key==='Escape'||e.target===cancel))return done(true)
+  if(!(phase==='wait'&&roll&&e.key==='Escape'))advance()
+ }
+ tray.onclick=e=>{if(phase==='wait'&&cancel?.contains(e.target))return done(true);if(phase!=='wait'||!roll||btn.contains(e.target))advance()};document.addEventListener('keydown',key)
  btn.focus({preventScroll:true});if(!first)spin()
  })
 }
+

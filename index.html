@@ -104,6 +104,15 @@ body > #tray {
 #popup .select34{width:min(82vw,58dvh,480px);aspect-ratio:1;position:relative;margin:12px auto}
 #popup.craft .select34 button{position:absolute;transform:translate(-50%,-50%);min-height:0;width:11%;aspect-ratio:1;border:2px solid #ffd37a;border-radius:50%;background:#0d4343dc;padding:0;color:white;font:bold 17px Body}
 #popup.craft .select34 button:disabled{background:#a5321c;opacity:1}
+#tray.duel.waiting .cancelAttack{
+ margin-top:8px;min-height:42px;padding:7px 18px;flex:none;
+ font:15px Body;color:#ffe3ad;background:#1d1312ed;
+ border:1px solid #c49156;border-radius:7px
+}
+@media(max-height:510px){
+ #tray.duel.waiting:has(.cancelAttack){--button-gap:6px}
+ #tray.duel.waiting .cancelAttack{margin-top:var(--button-gap);min-height:36px}
+}
 </style></head>
 <body><div id="loading"><strong>Mice &amp; Mystics</strong><small>PREPARANDO O TABULEIRO</small></div><div id="stars"></div>
 <header><div class="brand"><span class="seal" data-icon="crown"></span><div><strong>Mice &amp; Mystics</strong><small>FUGA PARA BARKSBURG</small></div></div>
@@ -154,5 +163,5 @@ new MutationObserver(()=>{
 }).observe(popup,{childList:true})
 </script>
 
-<script type="module" src="./escape.js?v=34"></script></body></html>
+<script type="module" src="./escape.js?v=35"></script></body></html>
 

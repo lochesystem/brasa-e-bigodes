@@ -3,7 +3,7 @@ import {openCover} from './autumn.js?v=15'
 import {swoop} from './rook.js?v=14'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js'
-import {toss} from './roll.js?v=26'
+import {toss} from './roll.js?v=35'
 import {mix,configure,cue,score,listen,tracks} from './sound.js?v=26'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
 import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=34'
@@ -246,6 +246,9 @@ function begin(ids){
  escapeTo=()=>select(ids)
 }
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&mode==='attack'&&!dialog.open&&!busy&&!coverOpen){
+  e.preventDefault();mode='walk';draw();return
+ }
  if(e.key==='Escape'&&dialog.open){
   e.preventDefault()
   if(e.repeat)return
@@ -605,7 +608,7 @@ function draw(gait){
   }
   mode='walk';update()
  })
- button('attack','Atacar','sword',turn?.acted||!foes(s).length,()=>{if(!field.querySelector('.target'))return flash('Nenhum alvo a até '+range+(range===1?' casa.':' casas.'));mode=mode==='attack'?'walk':'attack';draw()})
+ button('attack',mode==='attack'?'Cancelar':'Atacar','sword',turn?.acted||!foes(s).length,()=>{if(!field.querySelector('.target'))return flash('Nenhum alvo a até '+range+(range===1?' casa.':' casas.'));mode=mode==='attack'?'walk':'attack';draw()})
  const special=h?specialAt(s,h):null
  button('search',special!=null?'Especial':'Buscar','search',turn?.acted||h?.searched||!(s.deck.length+s.discard.length),search)
  $('search').title='Pilha de busca: '+s.deck.length+' · Descarte: '+s.discard.length
@@ -623,7 +626,7 @@ function draw(gait){
   $('tip').append(back)
  }
  if(turn?.boost)$('skill').classList.add('on')
- button('end',exitReady()?book===4?lightLeg(s).action:book===3?stage(s).action:book===2?rescueAction():s.room===3?'Fugir':exitFor(s)===2?'Subir':s.room===2?'Descer':'Explorar':'Encerrar','next',false,()=>{if(exitReady())advance();else pass()})
+ button('end',exitReady()?book===4?lightLeg(s).action:book===3?stage(s).action:book===2?rescueAction():s.room===3?'Fugir':exitFor(s)===2?'Subir':s.room===2?'Descer':'Explorar':'Encerrar','next',false,()=>{if(exitReady())exitOptions();else pass()})
 }
 async function search(){
  let h=actor();busy=true;delete s.turn.back;s.turn.acted=true;mode='walk';draw()
@@ -799,15 +802,17 @@ async function battle(h,f,against){
  const title=against?bug(f)+' × '+name(h):name(h)+' × '+bug(f)
  const prompt=against?(hits?hits+(hits===1?' acerto':' acertos')+' · Cada escudo bloqueia 1.':'O ataque errou. Ainda dá para ganhar queijo.'):pool.bow?'Cada arco vale um acerto.':'Cada espada vale um acerto.'+(h.weapon===0?' Com estrela, vale dois.':'')
  let r,result
- await toss({label:against?'Sua defesa':'Seu ataque',title,first:true,enemy:against,
+ const outcome=await toss({cancellable:!against,label:against?'Sua defesa':'Seu ataque',title,first:true,enemy:against,
   a:incoming||Array(pool.attack).fill(1),d:Array(pool.defense).fill(1),
   custom:{battle:true,prompt,caption:against?'ATAQUE INIMIGO':pool.bow?'ATAQUE · ARCO':'ATAQUE · ESPADA',def:against?'SUA DEFESA':'DEFESA INIMIGA',ember:{good:n=>dice[n].sword}},
   roll:()=>{
+   if(!against){delete s.turn.back;s.turn.acted=true}
    r=rollCombat(s,h,against,incoming,f)
    result=r.damage?(against?name(h):bug(f))+' −'+r.damage+' PV':'Sem dano'
    return {...r,result,custom:{hits:r.hits,blocks:r.blocks,cheese:r.a.concat(r.d).filter(v=>v===1).length,azure:{good:n=>dice[n].shield},ember:{good:n=>dice[n][r.bow?'bow':'sword']}}}
   }
  })
+ if(outcome==='cancelled')return false
  cue(r.bow?'arrow':'swing')
  let src=against?f:h,dst=against?h:f
  const motion=scene?.strike?.(src,dst,r.bow,r.damage)
@@ -840,7 +845,10 @@ async function battle(h,f,against){
 async function tap(p,b){
  let h=actor(),v=foes(s).find(v=>v.p===p)
  if(b.classList.contains('target')){
-  busy=true;mode='walk';delete s.turn.back;s.turn.acted=true;draw();await battle(h,v,false)
+  busy=true;mode='walk';draw()
+  if(await battle(h,v,false)===false){
+   busy=false;draw();follow(h,240,true);return
+  }
  }else if(b.classList.contains('available')){
   busy=true;s.turn.moved=true
   const path=walkPaths(s,h.p)[p]
@@ -960,6 +968,16 @@ async function pass(){
  }
  if(!await resolve())run()
 }
+function exitOptions(){
+ const dest=exitFor(s)
+ if(dest==null)return
+ const stay=[['Continuar nesta sala',leave],['Encerrar turno aqui',pass]]
+ const label=dest==='win'?'Concluir capítulo':typeof dest==='number'?'Ir para '+maps[dest].name:
+  dest==='clasp'?'Soltar fecho':dest==='arrow'?'Escolher alvo':'Escolher chama'
+ const choices=[[label,advance]]
+ if(dest===2&&live(s).some(v=>v.p===0))choices.push(['Seguir ao norte',()=>next(5)])
+ modal('O que fazer agora?', '<p>Você pode ficar e usar as ações disponíveis ou passar a vez sem sair da sala.</p>',[...choices,...stay],map(s).name)
+}
 function advance(){
  const dest=exitFor(s)
  if(dest==='spark'){
@@ -983,7 +1001,7 @@ function advance(){
  if(dest===null)return
  if(dest===2){
   s.tunnelCard=s.encounter;s.tunnelTraps=[...s.traps]
-  if(live(s).some(v=>v.p===0))return modal('Dois caminhos',place(2)+'<p>Suba para ajudar Maggie ou siga ao norte com o grupo.</p>',[['Ajudar Maggie',()=>next(2)],['Seguir ao norte',()=>next(5)]],'TÚNEIS DA COZINHA')
+
  }
  if(book===2)record(s,s.room===6?'A chave abriu a sala das runas.':'O piso se abriu sobre o ninho.')
  next(dest)
