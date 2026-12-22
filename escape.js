@@ -5,8 +5,8 @@ import {openCover} from './autumn.js?v=15'
 import {swoop} from './rook.js?v=14'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js'
-import {toss} from './roll.js?v=35'
-import {mix,configure,cue,score,listen,tracks} from './sound.js?v=26'
+import {toss} from './roll.js?v=38'
+import {mix,configure,cue,score,listen,tracks} from './sound.js?v=38'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
 import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=37'
 import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=34'
@@ -412,7 +412,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=37')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=38')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -522,7 +522,7 @@ function preview(i){
  for(let p of walkPaths(s,actor().p)[i]||[])$('board').children[p].classList.add('path')
 }
 function draw(gait){
- if(!coverOpen)score({...s,room:s.room<6?s.room:[0,2,4,5,4,0,1,1,1,2][s.room-6],brodie:foes(s).some(f=>f.kind==='f')})
+ if(!coverOpen)score({...s,waterRoom:s.room===1,room:s.room<6?s.room:[0,2,4,5,4,0,1,1,1,2][s.room-6],brodie:foes(s).some(f=>f.kind==='f')})
  previousTip=null
  const m=map(s),h=actor(),turn=s.turn,go=!busy&&turn&&h&&!s.over,paths=h?routes(s,h.p):{},walks=h?walkPaths(s,h.p):{},range=h&&!(s.room===3&&h.p===0)?equipment(h).range:1
  document.querySelector('.brand small').textContent=chapters[book].title

@@ -1,3 +1,4 @@
+import {correnteza} from "./rio.js?v=38"
 import {leg as lightLeg} from './lantern.js?v=29'
 import {kind,types} from './encounters.js?v=37'
 import * as T from './vendor.js'
@@ -389,6 +390,7 @@ function floor(k,m,refresh){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=768
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  const mat=new T.MeshStandardMaterial({roughness:.88})
+ const waterFX=k===1?correnteza(mat):null
  const geom=new T.PlaneGeometry(8,8,144,144);geom.rotateX(-pi/2)
  const slab=new T.Mesh(geom,mat);slab.receiveShadow=true;root.add(slab)
  const img=new Image()
@@ -406,7 +408,7 @@ function floor(k,m,refresh){
   mat.map=tex;mat.needsUpdate=true;refresh()
  }
  img.src=m.art+'.webp'
- return {root,lamps,captive}
+ return {root,lamps,captive,waterFX}
 }
 // The hinge turns toward the bait around the local X axis.
 function mousetrap(){
@@ -557,7 +559,7 @@ export function diorama(field,board){
  let last=0,slow=0,idle=0
  const idleTick=()=>{
   idle=0
-  if(document.hidden||reduced.matches||slow>=3||!m)return
+  if(document.hidden||reduced.matches||(slow>=3&&room!==1)||!m)return
   if(document.querySelector('dialog[open],#tray:not([hidden])')){idle=setTimeout(idleTick,420);return}
   refresh()
  }
@@ -689,13 +691,14 @@ export function diorama(field,board){
   }
   if(animating)animating(now)
   if(moving||animating)renderer.shadowMap.needsUpdate=true
+  rooms[room]?.waterFX?.(reduced.matches?0:now,actors.children)
   renderer.render(scene,cam)
   if(moving||animating){renderer.shadowMap.needsUpdate=true;refresh()}
-  else if(slow<3&&!reduced.matches){
+  else if((slow<3||room===1)&&!reduced.matches){
    const elapsed=performance.now()-now
    if(elapsed>41||last&&now-last>150&&now-last<400)slow++
    last=now
-   clearTimeout(idle);idle=setTimeout(idleTick,37)
+   clearTimeout(idle);idle=setTimeout(idleTick,slow>=3?85:37)
   }
  }
  function refresh(){if(!frame)frame=requestAnimationFrame(paint)}

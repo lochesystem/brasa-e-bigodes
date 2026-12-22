@@ -63,12 +63,33 @@ async function transition(){
  }catch(e){if(token===generation){failed=true;console.warn('Trilha indisponível',id,e)}}
  finally{if(token===generation){pending='';syncPrompt()}}
 }
+let river, loadingRiver=false, sewer=false
+async function ambience(){
+ const active=()=>sewer&&!mix.muted&&mix.fx>0&&!document.hidden
+ if(!active()){
+  if(river){river.stop();river=null}
+  return
+ }
+ if(loadingRiver||river)return
+ loadingRiver=true
+ try{
+  const buffer=await load("correnteza")
+  if(!active())return
+  const source=ac.createBufferSource(),gain=ac.createGain()
+  source.buffer=buffer;source.loop=true;gain.gain.value=.56
+  source.connect(gain);gain.connect(fx)
+  source.onended=()=>{source.disconnect();gain.disconnect()}
+  source.start();river=source
+ }catch(e){console.warn("Correnteza indisponível",e)}
+ finally{loadingRiver=false}
+}
 function apply(){
  if(ac){
   const now=ac.currentTime
   fx.gain.setTargetAtTime(mix.muted?0:mix.fx/100,now,.018)
   music.gain.setTargetAtTime(mix.muted?0:mix.music/100*(duck?.37:.78),now,duck?.06:.24)
   transition()
+  ambience()
  }
  syncPrompt()
 }
@@ -95,8 +116,9 @@ function unlock(){
  apply()
 }
 export function score(state){
- const id=themeFor(state)
- if(id===scene)return
+ const id=themeFor(state),wet=!!state?.waterRoom&&!state.over
+ if(id===scene&&wet===sewer)return
+ sewer=wet
  scene=id;unlock()
 }
 export function listen(id){preview=id;unlock()}
