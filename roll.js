@@ -1,5 +1,5 @@
 import {printFace,describe} from './faces.js'
-import {cue,hush,mix} from './sound.js?v=5'
+import {cue,hush,mix} from './sound.js?v=14'
 const tray=document.createElement('div')
 tray.id='tray';tray.hidden=true;tray.setAttribute('role','dialog');tray.setAttribute('aria-label','Rolagem de dados')
 document.body.append(tray)
@@ -16,23 +16,24 @@ function cube(n,kind,symbols){
  return '<div class="rollSlot '+kind+(success?' success':'')+'"><div class="tumble">'+sides.join('')+'</div></div>'
 }
 const pose=(dx,dy,rx,ry,rz,scale=1)=>'translate3d('+dx+'%,'+dy+'%,0) rotateZ('+rz+'deg) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+scale+')'
-export function toss({title,label,a,d=[],result,first=false,move=false,enemy=false,custom}){
+export function toss({title,label,a,d=[],result,first=false,move=false,enemy=false,custom,roll}){
  return new Promise(resolve=>{
  const battle=custom?custom.battle:!move&&label!=='Busca',many=a.length+d.length>1
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- const short=mix.fast
+ const short=mix.fast||enemy&&mix.brief
  const duration=reduced?110:short?510:move?1250:1450
  const resizeDice=()=>{
  const size=many?Math.min(75,Math.floor(innerWidth/(Math.max(a.length,d.length)*1.55+1.5)),Math.floor(innerHeight*.146)):Math.min(128,innerHeight*.25,innerWidth*.28)
  tray.style.setProperty('--size',size+'px')
  }
  resizeDice();window.addEventListener('resize',resizeDice)
- tray.className=(many?'many ':'')+(first?'waiting':'')
+ tray.className=(many?'many ':'')+(roll?'duel '+(enemy?'defending ':'striking '):'')+(first?'waiting':'')
  const group=(list,cls,caption)=>'<div class="throwSet"><div class="rollLabel">'+(custom?(cls==='azure'?custom.def:custom.caption):caption)+'</div><div class="diceRow">'+list.map(n=>cube(n,cls,custom?.[cls])).join('')+'</div></div>'
  tray.innerHTML='<div class="throwInner"><small>◆　'+label.toUpperCase()+'　◆</small><h2>'+title+'</h2>'+
+ (roll?'<div class="duelInfo">'+custom.prompt+'</div>':'')+
  group(a,battle?'ember':'jade',battle?'Ataque':move?'Movimento':'Busca')+
  (d.length?group(d,'azure','Defesa'):'')+
- '<div class="verdict" aria-live="polite"></div><button class="rollButton">'+(first?'Rolar dado':'Pular')+'</button></div>'
+ '<div class="verdict" aria-live="polite"></div><button class="rollButton">'+(roll?'Jogar os dados':first?'Rolar dado':'Pular')+'</button></div>'
  tray.hidden=false;document.querySelectorAll('body>header,body>main,body>footer').forEach(el=>el.inert=true)
  const cubes=[...tray.querySelectorAll('.tumble')],btn=tray.querySelector('button'),verdict=tray.querySelector('.verdict')
  let phase='wait',timeouts=[],anims=[],landedAt=0
@@ -62,6 +63,18 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
   }
  }
  function spin(){
+  if(roll){
+   const outcome=roll()
+   result=outcome.result
+   Object.assign(custom,outcome.custom)
+   const values=outcome.a.concat(outcome.d)
+   cubes.forEach((c,i)=>{
+    const cls=i<a.length?'ember':'azure',slot=c.parentElement
+    slot.outerHTML=cube(values[i],cls,custom[cls])
+   })
+   cubes.splice(0,cubes.length,...tray.querySelectorAll('.tumble'))
+   if(enemy)cubes.splice(0,a.length)
+  }
   phase='roll';tray.classList.remove('waiting');btn.textContent='Pular';hush(true);cue('roll')
   cubes.forEach((c,i)=>{
    let sign=i%2?-1:1,offset=Math.random()*40+15
@@ -81,8 +94,8 @@ export function toss({title,label,a,d=[],result,first=false,move=false,enemy=fal
   later(land,duration)
  }
  function advance(){if(phase==='wait')spin();else if(phase==='roll')land();else if(performance.now()-landedAt>280)done()}
- function key(e){if(e.target.id!=='enableAudio'&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat)advance()}}
- tray.onclick=advance;document.addEventListener('keydown',key)
+ function key(e){if(e.target.id!=='enableAudio'&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat&&!(phase==='wait'&&roll&&e.key==='Escape'))advance()}}
+ tray.onclick=e=>{if(phase!=='wait'||!roll||btn.contains(e.target))advance()};document.addEventListener('keydown',key)
  btn.focus({preventScroll:true});if(!first)spin()
  })
 }

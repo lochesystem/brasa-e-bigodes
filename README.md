@@ -6,13 +6,19 @@ Protótipo de fã em português, com fichas, cartas e tabuleiros fornecidos pelo
 
 A grade da Sala da Guarda leva ao Esgoto. Atravesse o canal até a margem esquerda e siga pelos Túneis da Cozinha. O alçapão leva à Cozinha e permite voltar aos túneis. A saída norte leva à Entrada do Túnel e depois ao Pátio. Partidas antigas na Galeria dos Canos retomam a travessia no Esgoto.
 
-A trilha mostra a ordem da rodada da esquerda para a direita no celular em pé e de cima para baixo em telas largas. O dourado marca a vez atual e o verde indica a próxima. A marca de verificação identifica quem já agiu. Toque no grupo inimigo para consultar a ordem completa.
+A trilha mostra a ordem da rodada de cima para baixo na lateral esquerda. O dourado marca a vez atual e o verde indica a próxima. A marca de verificação identifica quem já agiu. Toque no grupo inimigo para consultar a ordem completa.
 
 O jogo usa miniaturas em 3D e seis cartas de busca. Os poderes, encontros e regras de movimento foram simplificados. A aventura anterior continua disponível com salvamento independente.
 
 ## Livro de campanha
 
 A capa oferece acesso à partida salva e ao roteiro do primeiro capítulo. As prévias mostram os locais, inclusive o desvio opcional, sem avançar a partida. O Compêndio reúne os seis heróis, nove entradas do bestiário, o dado de ação, os marcadores, as regras e o acervo de busca. Cada local tem uma abertura ilustrada.
+
+## Combate e tempo
+
+Escolha um inimigo ao alcance e toque em **Jogar os dados**. A defesa inimiga é automática. Quando um inimigo atacar, confira os acertos e role a defesa do herói. A opção de defesa rápida acelera o giro e mantém o comando manual.
+
+Toque no objetivo para consultar a ampulheta e a roda. Cada captura ou roda completa avança a página. A faixa informa a causa, a página atual e o limite. No Pátio, tirar 1 no movimento fora da árvore atrai o corvo.
 
 ## Cartas e dados
 

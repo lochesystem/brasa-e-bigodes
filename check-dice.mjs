@@ -24,3 +24,15 @@ try {
  }
 } finally {Math.random=originalRandom}
 console.log('Seis faces, busca, combate e equipamento verificados.')
+{
+ const s=start([0,1,2,3]),h=s.team[0]
+ let draws=0
+ try{
+  Math.random=()=>{draws++;return .8}
+  const r=rollCombat(s,h,true,[4,1])
+  assert.deepEqual(r.a,[4,1])
+  assert.equal(draws,equipment(h).def)
+  assert.equal(r.damage,0)
+  assert.equal(s.wheel,1)
+ }finally{Math.random=originalRandom}
+}

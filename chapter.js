@@ -130,11 +130,14 @@ export function equipment(u){
  const [,,atk,def,lore]=roster[u.t],ranged=u.weapon===1||u.t===1&&u.weapon<0
  return {atk:ranged?lore:atk+(u.weapon===0?1:u.t===2?2:1)+Number(u.items.includes(4)&&canUse(4,u.t)),def:def+Number([0,3].includes(u.t))+Number(u.items.includes(5)&&canUse(5,u.t)),ranged}
 }
-export function rollCombat(s,u,enemy=false){
+export function combatPool(s,u,enemy=false){
  let {atk,def,ranged}=equipment(u)
- const a=Array.from({length:enemy?(s.room===2?1:2):atk+(s.turn?.boost?2:0)},die)
- const d=Array.from({length:enemy?def:s.room===2?0:1},die)
- const bow=!enemy&&ranged
+ return {attack:enemy?(s.room===2?1:2):atk+(s.turn?.boost?2:0),defense:enemy?def:s.room===2?0:1,bow:!enemy&&ranged}
+}
+export function rollCombat(s,u,enemy=false,incoming){
+ const {attack,defense,bow}=combatPool(s,u,enemy)
+ const a=incoming??Array.from({length:attack},die)
+ const d=Array.from({length:defense},die)
  let hits=a.filter(n=>faces[n][bow?'bow':'sword']).length
  if(!enemy&&u.weapon===0)hits+=a.filter(n=>faces[n].sword&&faces[n].star).length
  const blocks=d.filter(n=>faces[n].shield).length

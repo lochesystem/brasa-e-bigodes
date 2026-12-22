@@ -90,6 +90,8 @@ export function cue(type,p=1){
   case 'heal':bells([523,659,784,1046,1318]);break
   case 'loot':bells([880,1174,1479]);break
   case 'pass':note(350,225,.11,.105,'triangle');note(510,285,.13,.06,'sine',.05);break
+  case 'hour':bells([294,220,147],.29);note(120,46,1.3,.26,'triangle');break
+  case 'rook':for(let j of [0,.13,.56,.85])note(820,95,.23,.25,'noise',j,.07);note(680,267,.36,.085,'sawtooth',.19);break
   case 'loss':bells([392,349,294,220],.23);break
   case 'win':bells([293,440,587,740,880,1174,1480],.12);break
   case 'reveal':bells([587,880],.045);break
