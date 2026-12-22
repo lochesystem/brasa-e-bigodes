@@ -1,3 +1,4 @@
+import {setupV,exitV,defenseV} from './copper.js?v=36'
 import {setup,lightExit,shell} from './lantern.js?v=29'
 import {prepareEncounter,kind,types,occupancy,footprint} from './encounters.js?v=34'
 import {cards,isWeapon} from './search.js?v=34'
@@ -234,7 +235,7 @@ export function playCard(s,h,i){
 }
 export function start(ids,chapter=1){
  let s={team:ids.map(t=>({t,hp:roster[t][6],cheese:0,items:[],weapon:-1})),page:1,limit:6,wheel:0,searchVersion:1,discard:[],stash:[],deck:shuffle(cards.map((_,i)=>i)),log:[],maggie:false}
- s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===4?7:chapter===3?5:chapter===2?6:0);return s
+ s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===5?6:chapter===4?7:chapter===3?5:chapter===2?6:0);return s
 }
 export const itinerary=[0,1,4,2,5,3]
 export const water=(s,p)=>s.room===1&&p>=24
@@ -275,6 +276,7 @@ export function walkPaths(s,p){
  return paths
 }
 export function exitFor(s){
+ if(s.chapter===5)return exitV(s)
  if(s.chapter===4)return lightExit(s)
  if(foes(s).length)return null
  const party=live(s),at=p=>party.some(v=>v.p===p)
@@ -324,7 +326,8 @@ export function enter(s,n){
   for(const h of s.team)if(h.t===5)h.cheese+=2
  }
  ;(s.visited??={})[n]=true
- prepareEncounter(s,map(s),shuffle,returning)
+ if(s.chapter===5)setupV(s)
+ else prepareEncounter(s,map(s),shuffle,returning)
  if(s.chapter===4)setup(s)
  if(returning){
   s.kitchen=true
@@ -353,7 +356,7 @@ export function equipment(u){
 export function combatPool(s,u,enemy=false,f){
  const [,,,attack,defense]=types[kind(s,f)]
  let {atk,def,ranged}=equipment(u)
- return {attack:enemy?attack:atk+(s.turn?.boost?2:0)+(u.extra||0),defense:enemy?def+(u.guard||0):f?.kind==="w"?shell(s):defense,bow:!enemy&&ranged}
+ return {attack:enemy?attack:atk+(s.turn?.boost?2:0)+(u.extra||0),defense:enemy?def+(u.guard||0):f?.copper?defenseV(s):f?.kind==="w"?shell(s):defense,bow:!enemy&&ranged}
 }
 export function rollCombat(s,u,enemy=false,incoming,f){
  const {attack,defense,bow}=combatPool(s,u,enemy,f)

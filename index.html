@@ -113,6 +113,23 @@ body > #tray {
  #tray.duel.waiting:has(.cancelAttack){--button-gap:6px}
  #tray.duel.waiting .cancelAttack{margin-top:var(--button-gap);min-height:36px}
 }
+#popup .bookTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#popup .bookTabs [data-book="5"]:not([aria-pressed=true]){border-color:#cc8048;color:#ffc599}
+@media(max-width:630px){
+ #popup .bookTabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ #popup .bookTabs button{grid-column:span 2;font-size:12px;padding:6px 1px}
+ #popup .bookTabs button:nth-child(n+4){grid-column:span 3}
+}
+#popup.campaign:has([data-book="5"][aria-pressed="true"]) .stops button span{font-size:clamp(9px,1.45vw,12px)}
+.pulse36{position:relative}
+.pulse36 i{position:absolute;left:50%;bottom:5%;width:8px;height:8px;border:1px solid #ffeaae;border-radius:50%;background:#ffc06a;box-shadow:0 0 6px #ffac39,0 0 14px #ff7300}
+.pulse36 i:first-of-type{margin-left:-24px}
+.pulse36 i:nth-of-type(2){margin-left:-4px;animation-delay:.32s}
+.pulse36 i:last-of-type{margin-left:16px;animation-delay:.64s}
+@media(prefers-reduced-motion:no-preference){
+ .pulse36 i{animation:signal36 3.2s ease-in-out infinite}
+ @keyframes signal36{0%,24%,100%{opacity:.52;transform:scale(.8)}12%{opacity:1;transform:scale(1.25)}}
+}
 </style></head>
 <body><div id="loading"><strong>Mice &amp; Mystics</strong><small>PREPARANDO O TABULEIRO</small></div><div id="stars"></div>
 <header><div class="brand"><span class="seal" data-icon="crown"></span><div><strong>Mice &amp; Mystics</strong><small>FUGA PARA BARKSBURG</small></div></div>
@@ -163,5 +180,5 @@ new MutationObserver(()=>{
 }).observe(popup,{childList:true})
 </script>
 
-<script type="module" src="./escape.js?v=35"></script></body></html>
+<script type="module" src="./escape.js?v=36"></script></body></html>
 

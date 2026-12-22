@@ -1,2 +1,2 @@
-{"private":true,"type":"module","scripts":{"test":"node check-dice.mjs && node check-rules.mjs"}}
+{"private":true,"type":"module","scripts":{"test":"node check-dice.mjs && node check-rules.mjs && node check-copper.mjs"}}
 
