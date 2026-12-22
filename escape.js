@@ -3,9 +3,9 @@ import {openCover} from './autumn.js?v=15'
 import {swoop} from './rook.js?v=14'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js'
-import {toss} from './roll.js?v=16'
-import {mix,configure,cue,score,listen,tracks} from './sound.js?v=16'
-import {itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=22'
+import {toss} from './roll.js?v=26'
+import {mix,configure,cue,score,listen,tracks} from './sound.js?v=26'
+import {watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=26'
 const $=id=>document.getElementById(id)
 const icons={
  focus:'M2 6H7L9 3H15L17 6H22V20H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
@@ -88,8 +88,8 @@ const dialog=$('popup'),wait=ms=>new Promise(r=>setTimeout(r,ms))
 let s,busy=false,mode='walk',timer,zoom=1,tx=0,ty=0
 const slots={}
 let book=1
-try{if(localStorage.getItem('barksburg-recent')==='2')book=2}catch{}
-for(const id of [1,2]){
+try{const id=+localStorage.getItem('barksburg-recent');if([2,3].includes(id))book=id}catch{}
+for(const id of [1,2,3]){
  try{slots[id]=JSON.parse(localStorage.getItem('barksburg-fan-'+id))}catch{}
 }
 s=slots[1]
@@ -164,16 +164,16 @@ function home(){
  const crest='<div class="crest15">'+sprig+'<svg class="crown15" viewBox="0 0 80 55" aria-hidden="true"><path fill="#a3291f" stroke="#f4c87f" stroke-width="2" d="M11 18L27 29L40 8L53 29L69 18L62 43Q39 37 18 43Z"/><path fill="#f7d091" d="M9 14L24 33L40 6L55 33L71 14L64 43Q40 37 16 43ZM18 46Q40 40 62 46V50Q40 45 18 50Z"/><path fill="#812116" stroke="#fff1bc" d="M40 20L46 29L40 38L34 29Z"/><circle fill="#ffdd92" cx="9" cy="14" r="3"/><circle fill="#ffdd92" cx="71" cy="14" r="3"/><circle fill="#ffdd92" cx="40" cy="6" r="3"/></svg>'+sprig+'</div>'
  screen('cover','<canvas id="autumn" aria-hidden="true"></canvas><div class="dusk15"></div><button id="motion15"><i></i></button><div class="coverBody">'+crest+'<h2>Mice <i>&amp;</i> Mystics</h2><p class="tagline">Crônicas de Barksburg</p><div class="homeLinks">'+
  (saved?btn('continue',icon('flag'),'Continuar',map(s).name+' · Rodada '+s.round,true):'')+
- btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I e II',!saved)+
+ btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I a III',!saved)+
  '<div class="twins"><button id="codex">'+icon('bag')+' Compêndio</button><button id="options">'+icon('sound')+' Ajustes</button></div></div></div><div class="bottomNote">Adaptação de fã　·　<a href="./farois.html">Brasa &amp; Bigodes</a></div>',{continue:resume,campaign:()=>campaign(),codex:()=>codex(),options:()=>settings(home)})
  openCover(dialog)
 }
-function campaign(n=s?.room??(book===2?6:0)){
- const second=book===2
- const tabs='<div class="bookTabs">'+[1,2].map(id=>'<button data-book="'+id+'" aria-pressed="'+(book===id)+'">'+(id===1?'I · A fuga':'II · O resgate')+(slots[id]?.over==='win'?' ✓':'')+'</button>').join('')+'</div>'
+function campaign(n=s?.room??(book===3?5:book===2?6:0)){
+ const second=book===2,third=book===3
+ const tabs='<div class="bookTabs">'+[1,2,3].map(id=>'<button data-book="'+id+'" aria-pressed="'+(book===id)+'">'+(id===3?'III · O sino':id===1?'I · A fuga':'II · O resgate')+(slots[id]?.over==='win'?' ✓':'')+'</button>').join('')+'</div>'
  const saved=s&&!s.over
- const stops=(second?rescue:itinerary).map((i,j)=>'<button aria-pressed="'+(i===n)+'" data-stop="'+i+'"><span>'+['I','II','III','IV','V','VI'][j]+'</span><strong>'+maps[i].name+'</strong><small>'+(saved&&s.room===i?'Você está aqui':second?['A chave','Duas runas','O casulo'][j]:['Peça 1 · Frente','Peça 1 · Verso','Peça 2 · Verso','Peça 2 · Opcional','Peça 3 · Verso','Peça 3 · Frente'][j])+'</small></button>').join('')
- screen('campaign','<div class="folio"><button class="goBack" id="back">‹　Início</button><small>LIVRO DE CAMPANHA</small>'+tabs+'<h2>'+(second?'O resgate de Lily':'Fuga para Barksburg')+'</h2><div class="spread"><div class="stops">'+stops+'</div><div class="roomPrint">'+place(n)+'<p>'+maps[n].intro+'</p></div></div><div class="chapterActions">'+(saved?'<button id="continue" class="primary">Continuar partida</button>':'')+'<button id="new" class="'+(saved?'':'primary')+'">'+(saved?'Novo grupo':s?.over?'Jogar novamente':'Escolher heróis')+icon('next')+'</button></div></div>',{back:home,continue:resume,new:()=>select()},home)
+ const stops=(third?watch.map(m=>m.room):second?rescue:itinerary).map((i,j)=>'<button aria-pressed="'+(i===n)+'" data-stop="'+i+'"><span>'+['I','II','III','IV','V','VI'][j]+'</span><strong>'+maps[i].name+'</strong><small>'+(saved&&s.room===i?'Você está aqui':third?watch[j].label:second?['A chave','Duas runas','O casulo'][j]:['Peça 1 · Frente','Peça 1 · Verso','Peça 2 · Verso','Peça 2 · Opcional','Peça 3 · Verso','Peça 3 · Frente'][j])+'</small></button>').join('')
+ screen('campaign','<div class="folio"><button class="goBack" id="back">‹　Início</button><small>LIVRO DE CAMPANHA</small>'+tabs+'<h2>'+(third?'O sino de vigia':second?'O resgate de Lily':'Fuga para Barksburg')+'</h2><div class="spread"><div class="stops">'+stops+'</div><div class="roomPrint">'+place(n)+'<p>'+(third?watch.find(m=>m.room===n).intro:maps[n].intro)+'</p></div></div><div class="chapterActions">'+(saved?'<button id="continue" class="primary">Continuar partida</button>':'')+'<button id="new" class="'+(saved?'':'primary')+'">'+(saved?'Novo grupo':s?.over?'Jogar novamente':'Escolher heróis')+icon('next')+'</button></div></div>',{back:home,continue:resume,new:()=>select()},home)
  dialog.querySelectorAll('[data-book]').forEach(el=>el.onclick=()=>openBook(+el.dataset.book))
  dialog.querySelectorAll('[data-stop]').forEach(el=>el.onclick=()=>campaign(+el.dataset.stop))
 }
@@ -209,7 +209,7 @@ const villains=[
 ]
 function creature(i){return '<span class="creature9" style="background-position:'+i%3*50+'% '+Math.floor(i/3)*50+'%"></span>'}
 function beasts(i){
- panel('collection beasts9','<button class="return9" data-back>‹ Compêndio</button><div class="zoo9">'+villains.map(([n],j)=>'<button aria-label="'+n+'" aria-pressed="'+(j===i)+'" data-beast="'+j+'">'+creature(j)+'</button>').join('')+'</div><div class="reader9">'+creature(i)+'<div><small>'+(i<2?'Capítulos I e II':'Somente no acervo')+'</small><h2>'+villains[i][0]+'</h2><p>'+villains[i][1]+'</p></div></div>',codex)
+ panel('collection beasts9','<button class="return9" data-back>‹ Compêndio</button><div class="zoo9">'+villains.map(([n],j)=>'<button aria-label="'+n+'" aria-pressed="'+(j===i)+'" data-beast="'+j+'">'+creature(j)+'</button>').join('')+'</div><div class="reader9">'+creature(i)+'<div><small>'+(i<2?'Capítulos I a III':'Somente no acervo')+'</small><h2>'+villains[i][0]+'</h2><p>'+villains[i][1]+'</p></div></div>',codex)
  if(i===0&&document.querySelector('#field.depth:not(.baked)')){
   const target=dialog.querySelector('.reader9 .creature9')
   import('./miniatures.js?v=23').then(async m=>{
@@ -247,17 +247,17 @@ dialog.oncancel=e=>{
  if(escapeTo){e.preventDefault();escapeTo();return}
  if(coverOpen||!s||s.over||s.intro||s.choice)e.preventDefault()
 }
-function select(ids=[0,1,2,3]){
+function select(ids=book===3?[0,5,2,3]:[0,1,2,3]){
  const picks=roster.map(([n,c],i)=>{
   const chosen=ids.includes(i)
-  return '<button class="pick p'+i+(chosen?' chosen':'')+'" aria-pressed="'+chosen+'" data-t="'+i+'" style="--pos:' +atlasPos(i)+'"><span class="painting"></span><span class="badge">'+(i===5?icon('book'):chosen?'✓':'+')+'</span><b>'+n+'</b><em>'+c.split(' •')[0]+'</em></button>'
+  return '<button class="pick p'+i+(chosen?' chosen':'')+'" aria-pressed="'+chosen+'" data-t="'+i+'" style="--pos:' +atlasPos(i)+'"><span class="painting"></span><span class="badge">'+(i===5&&book!==3?icon('book'):chosen?'✓':'+')+'</span><b>'+n+'</b><em>'+c.split(' •')[0]+'</em></button>'
  }).join('')
- modal('Escolha quatro heróis','<div class="ruling"><span>Companhia</span> <b>'+ids.length+' / 4</b></div><div id="choose">'+picks+'</div><p class="fine">Toque para trocar os heróis. A ficha de Lily está disponível para consulta.</p>',[[book===2?'Iniciar resgate':'Iniciar fuga',()=>begin(ids)],['Voltar',()=>campaign()]],book===2?'CAPÍTULO II · MISSÃO AUTORAL':'CAPÍTULO I',true)
+ modal('Escolha quatro heróis','<div class="ruling"><span>Companhia</span> <b>'+ids.length+' / 4</b></div><div id="choose">'+picks+'</div><p class="fine">Toque para trocar os heróis. '+(book===3?'Lily usa o arco, ignora ratoeiras e ganha 2 queijos por nova sala.':'A ficha de Lily está disponível para consulta.')+'</p>',[[book===3?'Iniciar vigia':book===2?'Iniciar resgate':'Iniciar fuga',()=>begin(ids)],['Voltar',()=>campaign()]],book===3?'CAPÍTULO III · MISSÃO AUTORAL':book===2?'CAPÍTULO II · MISSÃO AUTORAL':'CAPÍTULO I',true)
  escapeTo=()=>campaign()
  dialog.querySelector('.cta').disabled=ids.length!==4
  dialog.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{
   let i=+b.dataset.t
-  if(i===5)return panel('collection',sheet(5)+'<h2>'+roster[5][8]+'</h2><p>'+roster[5][9]+'</p><p>Disponível apenas para consulta neste capítulo.</p><button class="gold9" data-back>Voltar</button>',()=>select(ids))
+  if(i===5&&book!==3)return panel('collection',sheet(5)+'<h2>'+roster[5][8]+'</h2><p>'+roster[5][9]+'</p><p>Disponível apenas para consulta neste capítulo.</p><button class="gold9" data-back>Voltar</button>',()=>select(ids))
   if(ids.includes(i))ids=ids.filter(v=>v!==i)
   else if(ids.length===4){
    modal('Incluir '+roster[i][0],sheet(i)+'<p>'+roster[i][9]+'</p><p>Quem vai ficar na reserva?</p><div class="replace">'+ids.map(t=>'<button data-swap="'+t+'">'+pic(t)+roster[t][0]+'</button>').join('')+'</div>',[['Voltar',()=>select(ids)]],'COMPANHIA')
@@ -369,7 +369,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+track(s).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(i==='foes'?enemy():pic(i))+'<span>'+(i==='foes'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=25')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=26')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -410,9 +410,11 @@ window.addEventListener('pointerup',()=>drag=null)
 window.addEventListener('pointercancel',()=>drag=null)
 function exitReady(){return exitFor(s)!=null}
 function moveGoal(i){
+ if(book===3)return remaining(s).includes(i)
  return i===map(s).goal||i===map(s).second||(s.room===4&&!s.kitchen&&i===8)||(s.room===1&&i===12)
 }
 function objective(){
+ if(book===3)return s.room===0?'Fechos abertos · '+s.opened.length+'/2':stage(s).task
  if(map(s).second!=null){
   const occupied=[map(s).goal,map(s).second].filter(p=>live(s).some(h=>h.p===p)).length
   return (s.room===7?'Runas ocupadas':'Marcas na teia')+' · '+occupied+'/2'
@@ -451,7 +453,7 @@ function preview(i){
  clearPath()
  if(s.traps.includes(i)){
   previousTip=$('tip').innerHTML
-  $('tip').textContent=s.float==null?'Ratoeira · Parar aqui causa 1 ferimento.':'Levitação · Pode passar pela ratoeira.'
+  $('tip').textContent=actor()?.t===5?'Lily ignora a ratoeira.':s.float==null?'Ratoeira · Parar aqui causa 1 ferimento.':'Levitação · Pode passar pela ratoeira.'
  }
  $('board').children[i].classList.add('dest')
  for(let p of walkPaths(s,actor().p)[i]||[])$('board').children[p].classList.add('path')
@@ -460,10 +462,11 @@ function draw(gait){
  if(!coverOpen)score(book===2?{...s,room:[0,4,2][s.room-6]}:s)
  previousTip=null
  const m=map(s),h=actor(),turn=s.turn,go=!busy&&turn&&h&&!s.over,paths=h?routes(s,h.p):{},walks=h?walkPaths(s,h.p):{},range=h&&equipment(h).ranged?4:1
- document.querySelector('.brand small').textContent=book===2?'O RESGATE DE LILY':'FUGA PARA BARKSBURG'
- $('title').textContent=m.name;$('chapter').textContent=book===2?'CAPÍTULO II · RESGATE': 'CAPÍTULO 1　·　'+['PRISÃO','ESGOTO','OPCIONAL','FUGA','TÚNEIS','PASSAGEM'][s.room]
+ document.querySelector('.brand small').textContent=book===3?'O SINO DE VIGIA':book===2?'O RESGATE DE LILY':'FUGA PARA BARKSBURG'
+ $('title').textContent=m.name;$('chapter').textContent=book===3?'CAPÍTULO III · VIGIA':book===2?'CAPÍTULO II · RESGATE': 'CAPÍTULO 1　·　'+['PRISÃO','ESGOTO','OPCIONAL','FUGA','TÚNEIS','PASSAGEM'][s.room]
  let count=foes(s).length
  $('mission').innerHTML=exitReady()?(s.room===3?'Fuja pela árvore':exitFor(s)===2?'Ajude Maggie ou siga ao norte':'Explore a passagem'):count?(s.room===2?'Ajude Maggie':'Derrote a patrulha')+' <b>'+count+'</b>':objective()
+ if(book===3)$('mission').textContent=count?'Derrote a patrulha · '+count:exitReady()?({5:'Escolha o alvo da flecha',0:'Solte o fecho da grade',3:'Toque o sino'})[s.room]:objective()
  if(book===2)$('mission').textContent=count?(insects(s)?'Elimine as baratas':'Derrote a patrulha')+' · '+count:exitReady()?rescueAction():objective()
  $('round').innerHTML=badge('hour')+'<span>Ampulheta</span><strong>'+s.page+' / '+s.limit+'</strong>'
  $('alarm').innerHTML='<div class="wheel" style="--deg:'+Math.min(6,s.wheel)*60+'deg"></div><span>Roda de queijo</span><strong>'+s.wheel+' / 6</strong>'
@@ -515,7 +518,7 @@ function draw(gait){
  })
  let dock=$('dock');dock.innerHTML=h?'<button id="actor" aria-label="Abrir ficha de '+name(h)+'">'+pic(h.t)+'<div><strong>'+name(h)+'</strong><br>'+(turn?(turn.moved?'Movimento usado':turn.steps+' passos'):'')+'</div></button>':''
  if(h)$('actor').onclick=()=>{if(go)inspect(h)}
- $('tip').innerHTML=go?'<strong>'+name(h)+'</strong> · '+(exitReady()?exitFor(s)===2?'Suba para a cozinha ou ande até a saída norte.':'O grupo já pode avançar.':water(s,h.p)&&s.float==null&&!turn.moved?'Toque na margem para tentar sair da água.':mode==='attack'?(equipment(h).atk+(turn.boost?2:0))+' dados · '+(equipment(h).ranged?'Arco':'Espada')+' · Toque no alvo vermelho.':!turn.moved?(turn.acted?'Ação usada. Você ainda pode andar.':'Toque em um ponto para andar até '+turn.steps+' passos.') : !turn.acted?(field.querySelector('.target')?'Toque no inimigo em vermelho para atacar.':'Escolha uma ação ou corra mais uma vez.'):'Turno completo. Toque em Encerrar.'):(h?'Turno de '+name(h):'Turno dos inimigos')
+ $('tip').innerHTML=go?'<strong>'+name(h)+'</strong> · '+(exitReady()?book===3?'Toque em '+stage(s).action+' para continuar.':exitFor(s)===2?'Suba para a cozinha ou ande até a saída norte.':'O grupo já pode avançar.':water(s,h.p)&&s.float==null&&!turn.moved?'Toque na margem para tentar sair da água.':mode==='attack'?(equipment(h).atk+(turn.boost?2:0))+' dados · '+(equipment(h).ranged?'Arco':'Espada')+' · Toque no alvo vermelho.':!turn.moved?(turn.acted?'Ação usada. Você ainda pode andar.':'Toque em um ponto para andar até '+turn.steps+' passos.') : !turn.acted?(field.querySelector('.target')?'Toque no inimigo em vermelho para atacar.':'Escolha uma ação ou corra mais uma vez.'):'Turno completo. Toque em Encerrar.'):(h?'Turno de '+name(h):'Turno dos inimigos')
  function button(id,label,ic,disabled,fn){
   let el=document.createElement('button');el.id=id;el.innerHTML=actionGlyph(ic)+label;el.disabled=!go||!!disabled;el.className=id==='end'?'next':id===mode&&!disabled?'on':'';el.onclick=fn;dock.append(el)
  }
@@ -531,7 +534,7 @@ function draw(gait){
   $('tip').append(back)
  }
  if(turn?.boost)$('skill').classList.add('on')
- button('end',exitReady()?book===2?rescueAction():s.room===3?'Fugir':exitFor(s)===2?'Subir':s.room===2?'Descer':'Explorar':'Encerrar','next',false,()=>{if(exitReady())advance();else pass()})
+ button('end',exitReady()?book===3?stage(s).action:book===2?rescueAction():s.room===3?'Fugir':exitFor(s)===2?'Subir':s.room===2?'Descer':'Explorar':'Encerrar','next',false,()=>{if(exitReady())advance();else pass()})
 }
 function receive(h,i){
  if(i===2){s.page=Math.max(1,s.page-1);s.deck=shuffle([...s.deck,i]);return}
@@ -677,13 +680,13 @@ async function tap(p,b){
   for(const i of path){
    h.p=i;draw(path.length>1?"Run":"Walk")
    follow(h,scene?.pace?.(path.length)??160)
-   if(i===p&&s.traps.includes(p)&&s.float==null){
+   if(i===p&&s.traps.includes(p)&&h.t!==5&&s.float==null){
     await wait(55)
     await scene?.snap?.(p)
     cue('clack')
    }else await wait(scene?.pace?.(path.length)??160)
   }
-  if(s.traps.includes(p)&&s.float==null){
+  if(s.traps.includes(p)&&h.t!==5&&s.float==null){
    delete s.turn.back;s.traps=s.traps.filter(i=>i!==p);wound(h,1);flash('Ratoeira · 1 ferimento')
   }
  }else if(v&&live(s).concat(foes(s)).filter(v=>v.p===p).length>=4)return flash('Casa cheia.')
@@ -736,6 +739,19 @@ async function pass(){
 }
 function advance(){
  const dest=exitFor(s)
+ if(dest==='arrow'){
+  const shoot=choice=>{fireArrow(s,choice);cue('arrow');next(0)}
+  return modal('Uma flecha, dois alvos',pic(5)+'<p>Trave o portão para ganhar uma página ou derrube a lanterna para atrair dois guardas para fora da prisão.</p>',[['Portão · +1 página',()=>shoot('delay')],['Lanterna · −2 guardas',()=>shoot('lure')],['Voltar',()=>{}]],'O SINO DE VIGIA')
+ }
+ if(dest==='clasp'){
+  const n=releaseClasp(s)
+  if(!n)return
+  cue('clack')
+  if(n===2)return next(3)
+  delete s.turn.back
+  update();flash('Primeiro fecho solto · Falta um')
+  return
+ }
  if(dest==='win'){s.over='win';return finish()}
  if(dest===null)return
  if(dest===2){
@@ -747,8 +763,9 @@ function advance(){
 }
 function next(n){s.choice=false;enter(s,n);zoom=1;fit();cue('loot');run()}
 function finish(){
- busy=false;update();const win=s.over==='win';cue(win?'win':'loss')
- if(book===2)return modal(win?'Lily está livre!':'O resgate falhou',place(s.room)+'<div class="survivors">'+s.team.map(h=>pic(h.t)).join('')+(win?pic(5):'')+'</div><p>'+(win?'Um fio se rompe. A teia cede e Lily salta para o chão. “A próxima flecha vai com uma corda”, promete ela. Os cinco voltam juntos para a árvore.':live(s).length?'A ampulheta chegou ao limite.':'Todos foram capturados.')+'</p><p class="status">Página '+s.page+' de '+s.limit+'</p>',[['Campanha',()=>campaign(6)],['Início',home]],'CAPÍTULO II · '+(win?'VITÓRIA':'DERROTA'))
+ busy=false;update();const win=s.over==='win';cue(win?(book===3?'bell':'win'):'loss')
+ if(book===3)return modal(win?'Barksburg ouviu!':'O sino se calou',place(s.room)+'<div class="survivors">'+live(s).map(h=>pic(h.t)).join('')+'</div><p>'+(win?'A linha de Lily estica. O primeiro toque acorda os sentinelas. Ao segundo, as pontes já estão recolhidas. Ao terceiro, uma centena de lanternas responde das janelas.':live(s).length?'A patrulha chegou antes do aviso. A ampulheta alcançou a página '+s.limit+'.':'A patrulha capturou todo o grupo.')+'</p><p class="status">Página '+s.page+' de '+s.limit+'</p>',[['Campanha',()=>campaign(5)],['Início',home]],'CAPÍTULO III · '+(win?'VITÓRIA':'DERROTA'))
+ if(book===2)return modal(win?'Lily está livre!':'O resgate falhou',place(s.room)+'<div class="survivors">'+s.team.map(h=>pic(h.t)).join('')+(win?pic(5):'')+'</div><p>'+(win?'Um fio se rompe. A teia cede e Lily salta para o chão. “A próxima flecha vai com uma corda”, promete ela. Os cinco voltam juntos para a árvore.':live(s).length?'A ampulheta chegou ao limite.':'Todos foram capturados.')+'</p><p class="status">Página '+s.page+' de '+s.limit+'</p>',[...(win?[['Capítulo III',()=>openBook(3)]]:[]),['Campanha',()=>campaign(6)],['Início',home]],'CAPÍTULO II · '+(win?'VITÓRIA':'DERROTA'))
  modal(win?'A salvo na árvore':'Fim da fuga',place(win?3:s.room)+'<div class="survivors">'+s.team.map(h=>pic(h.t)).join('')+'</div><p>'+(win?'Os quatro heróis alcançaram o abrigo. '+(s.maggie?'Maggie agora é uma aliada.':''):(live(s).length?'A ampulheta chegou ao limite.':'Todos foram capturados.'))+'</p><p class="status">Página '+s.page+' de '+s.limit+' · '+map(s).name+'</p>',[...(win?[['Capítulo II',()=>openBook(2)]]:[]),['Início',home],['Jogar novamente',()=>campaign(0)]],'CAPÍTULO 1 · '+(win?'VITÓRIA':'DERROTA'))
 }
 async function run(){
@@ -756,6 +773,12 @@ async function run(){
  if(s.over)return finish()
 
  if(s.intro){
+  if(book===3){
+   const leg=watch.indexOf(stage(s))
+   const path=watch.map(m=>'<span class="'+(m.room===s.room?'here':'')+'">'+m.label+'</span>').join('')
+   const note=leg===1?(s.shot==='delay'?'Portão travado · uma página extra.':'A lanterna caiu · dois guardas deixaram a prisão.'):'Toque o sino antes da página '+s.limit+'. Cada captura ou roda de queijo cheia avança a ampulheta.'
+   return modal(map(s).name,place(s.room)+'<div class="journey">'+path+'</div><p>'+stage(s).intro+'</p><p class="lesson14">'+note+'</p>',[['Entrar',()=>{s.intro=false;run()}],['Início',home]],'CAPÍTULO III · SALA '+(leg+1)+' DE 3')
+  }
   if(book===2){
    const m=map(s)
    const path=rescue.map((id,i)=>'<span class="'+(s.room===id?'here':'')+'">'+['Chave','Runas','Teia'][i]+'</span>').join('')

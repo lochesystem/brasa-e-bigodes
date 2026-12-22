@@ -1,5 +1,5 @@
 import {printFace,describe} from './faces.js'
-import {cue,hush,mix} from './sound.js?v=16'
+import {cue,hush,mix} from './sound.js?v=26'
 const tray=document.createElement('div')
 tray.id='tray';tray.hidden=true;tray.setAttribute('role','dialog');tray.setAttribute('aria-label','Rolagem de dados')
 document.body.append(tray)

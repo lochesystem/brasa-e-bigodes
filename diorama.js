@@ -1,8 +1,8 @@
 import * as T from './vendor.js'
 import {group,box,bar,cone,ball,tube,merge,mouse,bug} from './art.js?v=7'
-import {maps} from './chapter.js?v=22'
+import {maps} from './chapter.js?v=26'
 const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x663726,brass=0xba7137,gold=0xf8b548,ivory=0xffe69b
-const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328]
+const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328,0x81c548]
 const loc=(m,i)=>m.pts[i].map(n=>n/96-4)
 // Shared by the WebGL and illustrated boards. Occupancy only changes position.
 const pawnSize=t=>t===5?.70:t===6?.62:.85
@@ -20,7 +20,7 @@ function seat(m,units,u){
 function pawn(i){
  const root=new T.Group(),base=group(root),body=group(root)
  cone(base,ink,0,.05,0,.4,.42,.1,32)
- cone(base,i>4?0xac2834:brass,0,.102,0,.4,.41,.052,32)
+ cone(base,i===7?brass:i>4?0xac2834:brass,0,.102,0,.4,.41,.052,32)
  cone(base,hue[i],0,.138,0,.375,.399,.045,32)
  cone(base,0x292434,0,.161,0,.33,.35,.025,32)
  for(let j=0;j<12;j++)ball(base,ivory,Math.sin(j*pi/6)*.369,.154,Math.cos(j*pi/6)*.369,.014,.013,.014,6)
@@ -435,6 +435,17 @@ export function diorama(field,board){
  const tex=soft(),lampMat=new T.SpriteMaterial({map:tex,color:0xff8416,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false})
  const shadowMat=new T.MeshBasicMaterial({map:tex,color:0x140915,transparent:true,opacity:.96,depthWrite:false})
  const plane=new T.PlaneGeometry(1.6,1.6);plane.rotateX(-pi/2)
+ const bell=new T.Group()
+ box(bell,oak,-.43,.58,0,1.35,.11,.12,.02)
+ cone(bell,brass,0,.41,0,.048,.05,.3)
+ ball(bell,gold,0,.22,0,.229,.178,.229)
+ cone(bell,0xe59630,0,.094,0,.219,.282,.303,24)
+ cone(bell,gold,0,-.088,0,.282,.377,.104,24)
+ cone(bell,brass,0,-.147,0,.38,.368,.04,24)
+ ball(bell,gold,0,-.21,0,.101,.12,.101)
+ for(let y of [.18,.098])cone(bell,ivory,0,y,0,.249,.256,.028,24)
+ tube(bell,0xb22e21,[[0,.42,0],[.14,.55,.09],[.28,.4,.13],[.52,.47,.07]],.04)
+ merge(bell);bell.position.set(-1.6,1.29,-3.59)
  const templates=[],rooms=[],actors=group(scene),spots=group(scene)
  let trapModel
  const traps=new Map()
@@ -664,6 +675,7 @@ export function diorama(field,board){
   const next=new Map()
   actors.clear()
   spots.clear()
+  if(s.chapter===3&&room===3)spots.add(bell)
   traps.clear()
   for(const i of s.traps||[]){
    const trap=(trapModel??=mousetrap()).clone(),[x,z]=loc(m,i)
@@ -679,7 +691,7 @@ export function diorama(field,board){
   let ratIndex=0
   const units=s.team.concat(s.foes).filter(a=>a.hp)
   for(const u of units){
-   const t=u.t??([2,8].includes(room)?6:5),i=u.p,[x,z]=seat(m,units,u)
+   const t=u.t===5?7:u.t??([2,8].includes(room)?6:5),i=u.p,[x,z]=seat(m,units,u)
    const dest=new T.Vector3(x,high(room,i),z)
    const model=(templates[t]??=pawn(t)).clone(),size=pawnSize(t)
    let a=group(actors);a.add(model);a.scale.setScalar(size)
@@ -688,7 +700,7 @@ export function diorama(field,board){
    }
    const shadow=new T.Mesh(plane,shadowMat);shadow.position.y=.029;a.add(shadow)
    const from=prev.get(u)||dest
-   a.userData={unit:u,foe:t>=5,from,to:dest,start:from.equals(dest)?-200:performance.now()}
+   a.userData={unit:u,foe:u.t==null,from,to:dest,start:from.equals(dest)?-200:performance.now()}
    const d=a.userData
    // Separate animated skeleton for every visible guard, with shared geometry and texture.
    d.slot=t===5?'guard'+ratIndex++:u.t
@@ -800,7 +812,9 @@ function illustrated(field,board){
    let [px,py]=project(a,high(k,u.p),b)
    let el=old.get(u)||document.createElement('i'),t=u.t??([2,8].includes(k)?6:5)
    el.style.width=scale*164*pawnSize(t)+'%'
-   el.style.backgroundPosition=(t*100/6)+'% 0';el.style.left=px+'%';el.style.top=py+'%';el.style.zIndex=Math.round(py*20)
+   if(u.t===5)el.style.cssText+=';background:url(company.webp) 100% 100%/300% 200%;border-radius:50%;box-shadow:0 0 0 2px #89c65a;aspect-ratio:1;height:auto'
+   else el.style.backgroundPosition=(t*100/6)+'% 0'
+   el.style.left=px+'%';el.style.top=py+'%';el.style.zIndex=Math.round(py*20)
    if(!old.has(u))layer.append(el)
    next.set(u,el)
   }

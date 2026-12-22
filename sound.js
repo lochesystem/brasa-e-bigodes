@@ -143,6 +143,12 @@ export function cue(type,p=1){
   case 'hour':bells([294,220,147],.29);note(120,46,1.3,.26,'triangle');break
   case 'rook':for(let j of [0,.13,.56,.85])note(820,95,.23,.25,'noise',j,.07);note(680,267,.36,.085,'sawtooth',.19);break
   case 'loss':bells([392,349,294,220],.23);break
+  case 'bell':
+   for(const delay of [0,.85,1.7]){
+    for(const [ratio,amp] of [[.5,.085],[1,.21],[1.205,.045],[2.01,.09],[2.72,.045],[4.1,.03]])note(523*ratio,522*ratio,3.6/Math.sqrt(ratio),amp,'sine',delay,.006)
+    note(2400,420,.095,.12,'noise',delay)
+   }
+   break
   case 'win':bells([293,440,587,740,880,1174,1480],.12);break
   case 'reveal':bells([587,880],.045);break
   case 'tap':note(612,424,.074,.085,'triangle');break

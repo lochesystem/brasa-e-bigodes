@@ -53,6 +53,31 @@ maps.forEach((m,k)=>{
  }
 })
 // Original side story using the supplied dining hall, laboratory and webbed cellar.
+// Chapter III reuses the physical boards, with its own encounters and objectives.
+export const watch=[
+ {room:5,label:'A flecha',goals:[0],action:'Disparar',task:'Leve a flecha à saída norte.',
+ intro:'Lily voltou com uma flecha e um carretel de linha. Do outro lado do muro, a patrulha marcha para Barksburg. Leve a flecha à saída norte e escolha onde prender a linha.'},
+ {room:0,label:'O badalo',goals:[12,15],action:'Soltar',task:'Solte os dois fechos.',
+ intro:'O badalo do sino serve de peso para a grade da prisão. Há um fecho de cada lado. Derrote os guardas, alcance uma marca e toque em Soltar. Repita na outra. Os fechos ficam abertos.'},
+ {room:3,label:'O sino',goals:[0],action:'Tocar sino',task:'Leve o badalo até a árvore.',
+ intro:'No alto da árvore, o sino espera em silêncio. Afaste a última patrulha e leve um herói até as raízes. Cuidado com o corvo! Um passo no dado custa uma vida fora da árvore.'}
+]
+export const stage=s=>watch.find(m=>m.room===s.room)
+export const remaining=s=>stage(s).goals.filter(p=>!s.opened.includes(p))
+export function releaseClasp(s){
+ if(s.chapter!==3||s.room!==0||foes(s).length)return
+ const p=remaining(s).find(p=>live(s).some(h=>h.p===p))
+ if(p==null)return
+ s.opened.push(p)
+ record(s,'Fechos abertos · '+s.opened.length+'/2')
+ return s.opened.length
+}
+export function fireArrow(s,choice){
+ if(s.chapter!==3||exitFor(s)!=='arrow'||s.shot||!['delay','lure'].includes(choice))return
+ s.shot=choice
+ if(choice==='delay')s.limit++
+ record(s,choice==='delay'?'Portão travado · limite na página 7.':'Distração · dois guardas saíram da prisão.')
+}
 export const rescue=[6,7,8]
 const chapters2=[
  {name:'Salão do Banquete',art:'castle',q:3,spawn:[26,27,28,29],enemies:[0,6,11],goal:8,
@@ -103,7 +128,7 @@ export const deck=[
  ['Anel da força felina','+1 dado em ataques corpo a corpo. Exige agilidade 2.'],
  ['Escudo de botão','+1 dado de defesa. Guerreiro ou curandeira.']
 ]
-export const canUse=(i,t)=>[[0,1,2],[1,3],[],[0,1,2,3],[0,1,3,4],[0,2,3]][i].includes(t)
+export const canUse=(i,t)=>[[0,1,2],[1,3],[],[0,1,2,3],[0,1,3,4,5],[0,2,3]][i].includes(t)
 export const live=s=>s.team.filter(u=>u.hp>0),foes=s=>s.foes.filter(u=>u.hp>0),map=s=>maps[s.room]
 export const die=()=>Math.floor(Math.random()*6)+1
 export function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -119,7 +144,7 @@ export function routes(s,p){
 export function record(s,msg){s.log.unshift(msg);s.log.length=Math.min(65,s.log.length)}
 export function start(ids,chapter=1){
  let s={team:ids.map(t=>({t,hp:roster[t][6],cheese:0,items:[],weapon:-1})),page:1,limit:6,wheel:0,deck:shuffle([0,1,2,3,4,5]),log:[],maggie:false}
- s.chapter=chapter;enter(s,chapter===2?6:0);return s
+ s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===3?5:chapter===2?6:0);return s
 }
 export const itinerary=[0,1,4,2,5,3]
 export const water=(s,p)=>s.room===1&&p>=24
@@ -135,6 +160,10 @@ export function walkPaths(s,p){
 export function exitFor(s){
  if(foes(s).length)return null
  const party=live(s),at=p=>party.some(v=>v.p===p)
+ if(s.chapter===3){
+  if(!remaining(s).some(at))return null
+  return s.room===5?'arrow':s.room===0?'clasp':'win'
+ }
  if(s.chapter===2){
   const m=map(s)
   if(!at(m.goal)||m.second!=null&&!at(m.second))return null
@@ -154,6 +183,14 @@ export function enter(s,n){
  s.room=n;s.round=1;s.float=null;s.traps=n===4?(returning?s.tunnelTraps||[]:[10]):n===5?[2,22]:n===6?[16]:n===7?[9,14]:n===8?[12]:[]
  s.team.forEach((u,i)=>{u.p=returning?8:map(s).spawn[i];u.searched=false;u.stun=false;if(!u.hp)u.hp=roster[u.t][6]})
  s.foes=returning?[]:map(s).enemies.map(p=>({p,hp:1}))
+ if(s.chapter===3){
+  if(n===0){
+   s.traps=[7,20]
+   if(s.shot!=='lure')s.foes.push({p:10,hp:1},{p:26,hp:1})
+  }
+  if(n===3)s.foes.push({p:21,hp:1})
+  if(n!==5)for(const h of s.team)if(h.t===5)h.cheese+=2
+ }
  if(returning){
   s.kitchen=true
   s.sequence=s.sequence.filter(i=>i!=='foes')
@@ -167,8 +204,8 @@ export function enter(s,n){
  s.routeVersion=10;s.intro=true;s.turn=null;record(s,map(s).name+' · Página '+s.page)
 }
 export function equipment(u){
- const [,,atk,def,lore]=roster[u.t],ranged=u.weapon===1||u.t===1&&u.weapon<0
- return {atk:ranged?lore:atk+(u.weapon===0?1:u.t===2?2:1)+Number(u.items.includes(4)&&canUse(4,u.t)),def:def+Number([0,3].includes(u.t))+Number(u.items.includes(5)&&canUse(5,u.t)),ranged}
+ const [,,atk,def,lore]=roster[u.t],ranged=u.weapon===1||[1,5].includes(u.t)&&u.weapon<0
+ return {atk:ranged?(u.t===5?atk:lore):atk+(u.weapon===0?1:u.t===2?2:1)+Number(u.items.includes(4)&&canUse(4,u.t)),def:def+Number([0,3].includes(u.t))+Number(u.items.includes(5)&&canUse(5,u.t)),ranged}
 }
 export function combatPool(s,u,enemy=false){
  let {atk,def,ranged}=equipment(u)
