@@ -51,6 +51,7 @@ export function tutorial({screen,pic,scene,stepPiece,draw,modal,showItem,wait,mo
   const {target,resolve}=request
   const b=typeof target==='number'?document.querySelector('#board [data-p="'+target+'"]'):$(target)
   b.disabled=false;b.classList.add('guided')
+  if(b.closest('#board,#dock'))b.insertAdjacentHTML('beforeend','<i class="lessonArrow" aria-hidden="true"></i>')
   if(b.dataset.p!=null)b.setAttribute('aria-label','Alvo do treino · '+b.getAttribute('aria-label'))
   b.onclick=()=>{
    if(locked||request?.resolve!==resolve)return

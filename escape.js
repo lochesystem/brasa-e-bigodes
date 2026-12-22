@@ -1,4 +1,4 @@
-import {tutorial} from './tutorial.js?v=47'
+import {tutorial} from './tutorial.js?v=48'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as C from './campaign.js?v=40'

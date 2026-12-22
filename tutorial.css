@@ -62,3 +62,43 @@ body.practice footer{position:absolute!important;inset:auto 0 calc(12px + var(--
 body:has(#popup[open]:is(.cover,.school))> :is(header,main,footer,#guide){visibility:hidden!important}
 #popup.school[open] section{padding-block:max(18px,var(--nt,0px)) max(18px,var(--nb,0px))}
 #popup.school[open] #schoolGo{bottom:max(10px,var(--nb,0px))}
+
+/* The marker travels with the projected square, even when the camera moves. */
+.practice #dock button.guided,.practice #guide #practiceActions button,
+.practice #tray .rollButton,.practice #popup:not(.bookPage) :is(.gold9,.cta){
+ position:relative;overflow:visible
+}
+.practice #board .guided>.lessonArrow,.practice #dock .guided>.lessonArrow,
+.practice #guide #practiceActions :is(#doLesson.guided,#nextLesson:not(:disabled))::before,
+.practice #tray:is(.waiting,.settled) .rollButton::before,
+.practice #popup[open]:not(.bookPage) :is(.gold9,.cta)::before{
+ content:"";display:block;pointer-events:none;position:absolute;z-index:20;
+ width:36px;height:46px;left:50%;top:auto;bottom:calc(100% + 4px);
+ translate:-50% 0;transform-origin:center;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 46'%3E%3Cpath d='M11 3H25V20H34L18 44 2 20H11Z' fill='%23ffbd38' stroke='%2344220a' stroke-linejoin='round' stroke-width='4'/%3E%3Cpath d='M11 3H25V20H34L18 44 2 20H11Z' fill='%23ffb520' stroke='%23fff4bd' stroke-linejoin='round' stroke-width='2'/%3E%3Cpath d='M14 6H22V23H28L18 36 8 23H14Z' fill='%23fff3a6'/%3E%3C/svg%3E");
+ filter:drop-shadow(0 2px 3px #130901) drop-shadow(0 0 6px #ffac32b0);
+ animation:lessonBounce .82s infinite
+}
+.practice #board .guided>.lessonArrow{bottom:calc(50% + clamp(24px,5vw + 4px,35px))}
+.practice #guide #practiceActions :is(#doLesson.guided,#nextLesson:not(:disabled))::before{
+ top:calc(100% + 4px);bottom:auto;rotate:180deg
+}
+.practice #tray:is(.waiting,.settled) .rollButton::before{
+ top:50%;bottom:auto;left:-26px;translate:-50% -50%;rotate:-90deg;width:29px;height:36px
+}
+.practice #popup[open]:not(.bookPage) :is(.gold9,.cta)::before{
+ top:50%;bottom:auto;left:11px;translate:-50% -50%;rotate:-90deg;width:24px;height:30px
+}
+@keyframes lessonBounce{
+ 0%,100%{transform:translateY(-10px);animation-timing-function:ease-in}
+ 48%{transform:translateY(0);animation-timing-function:ease-out}
+}
+@media(prefers-reduced-motion:reduce){
+ .practice .guided>.lessonArrow,.practice #guide button::before,.practice #tray .rollButton::before,.practice #popup button::before{animation:none!important}
+}
+@media(orientation:landscape) and (max-height:590px){
+ .practice #guide #practiceActions :is(#doLesson.guided,#nextLesson:not(:disabled)){padding-left:32px}
+ .practice #guide #practiceActions :is(#doLesson.guided,#nextLesson:not(:disabled))::before{
+  top:50%;left:17px;translate:-50% -50%;rotate:-90deg;width:22px;height:28px
+ }
+}
