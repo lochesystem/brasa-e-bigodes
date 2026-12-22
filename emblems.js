@@ -21,10 +21,11 @@ export const atlas=[
  ['hour','Ampulheta','Tempo','Quando a página chega ao limite, a fuga termina. Cada captura avança uma página.'],
  ['key','Fechadura','Exploração','Na mesa, a estrela indica a saída. Livre a sala e leve um herói até ela. No Pátio, reúna todos.'],
  ['nez','Nez','Companhia','Inventor e guerreiro. Seu martelo é uma boa escolha para o combate de perto.'],
- ['ability','Habilidade','Ações','Use Poder para gastar queijo. Tilda pode curar. Os outros heróis reforçam o próximo ataque.'],
+ ['ability','Habilidade','Ações','Use uma carta por turno. Troque 6 queijos por outra habilidade da sua classe.'],
  ['insect','Inseto','Cozinha','A infestação de baratas aparece no desvio opcional da Cozinha.'],
- ['stun','Atordoado','Condição','O herói perde o movimento no próximo turno. Nez é imune.'],
- ['rat','Rato de elite','Acervo','Referência para o símbolo da patrulha. A variante de elite ainda não participa dos encontros.'],
+ ['stun','Atordoado','Condição','Pode andar, mas só pode usar a ação Recuperar. Nez é imune.'],
+ ['rat','Rato de elite','Acervo','Ratazana com três dados de ataque e dois de defesa.'],
  ['charm','Enfeitiçado','Acervo','Condição reservada para aventuras futuras. Não afeta a partida atual.'],
  ['claw','Garra de Brodie','Acervo','Peça de referência. Brodie ainda não participa deste capítulo.']
 ]
+

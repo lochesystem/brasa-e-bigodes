@@ -1,3 +1,4 @@
+import * as Status from './conditions.js?v=40'
 import {chapters,setupBook,splitAfterLab} from './storybook.js'
 import {maps,map,roster,shuffle,cardId,live,foes,record,die,routes,bank,water} from './chapter.js?v=39'
 import {cards} from './search.js?v=39'
@@ -63,7 +64,7 @@ export function turns(s,first){
 const standard=sheets.map((_,i)=>i).filter(i=>!hard(i)),difficult=sheets.map((_,i)=>i).filter(hard)
 export function beginBook(ids,n,awards={}){
  const config=setupBook(n,ids),team=ids.map(t=>({t,hp:roster[t][6],items:[],cheese:0,weapon:-1}))
- const s={story:37,chapter:n,team,page:1,limit:config.limit,round:1,deck:shuffle(cards.map((c,i)=>i).filter(i=>![17,23].includes(cards[i].ref))),discard:[],stash:[],searchVersion:1,routeVersion:10,log:[],wheel:0,visits:{},info:[],specials:{},surged:{},maggie:!!awards.maggie,pack:n===5?[...shuffle(standard).slice(0,2),...shuffle(difficult)]:shuffle(standard),chiefs:shuffle(['v','k','f']),side:0,mainSide:0}
+ const s={story:37,conditions:40,chapter:n,team,page:1,limit:config.limit,round:1,deck:shuffle(cards.map((c,i)=>i).filter(i=>![17,23].includes(cards[i].ref))),discard:[],stash:[],searchVersion:1,routeVersion:10,log:[],wheel:0,visits:{},info:[],specials:{},surged:{},maggie:!!awards.maggie,pack:n===5?[...shuffle(standard).slice(0,2),...shuffle(difficult)]:shuffle(standard),chiefs:shuffle(['v','k','f']),side:0,mainSide:0}
  if(n===2){
   let lily=team.splice(team.findIndex(h=>h.t===5),1)[0]
   // In the supplied digital deck, the defensive one-use card is ref. 42.
@@ -163,7 +164,7 @@ export function visit(s,n){
   const visions=[]
   for(const id of s.sequence){
    const h=s.team.find(h=>h.t===id)
-   if(h&&Array.from({length:roster[id][4]},die).some(i=>faces[i].star)){if(h.t!==2){h.stun=true;const v=s.team.find(u=>u.t===3&&u.hp&&u!==h);if(v)v.cheese++}visions.push(roster[id][0])}
+   if(h&&Array.from({length:roster[id][4]},die).some(i=>faces[i].star)){Status.apply(s,h,'stun');visions.push(roster[id][0])}
   }
   if(visions.length){s.vision=visions.join(', ');clue(s,'vision','Visão nos cristais')}
  }
@@ -202,7 +203,7 @@ export function marks(s){
  return gates(s).map(([p])=>p)
 }
 export function choices(s,h){
- if(!h||!h.hp||s.turn?.command||s.turn?.acted||locked(s,h)||s.wager)return []
+ if(!h||!h.hp||h.stun||s.turn?.command||s.turn?.acted||locked(s,h)||s.wager)return []
  const c=s.chapter,r=s.room,a=[]
  if(c===2&&r===10&&!s.free&&h.p===5&&(h.t===2||fork(s)))a.push('release')
  if(c===5&&r===2&&h.p<3&&fork(s)&&h.cheese&&!foes(s).some(f=>f.kind==='f'))a.push('bell')
