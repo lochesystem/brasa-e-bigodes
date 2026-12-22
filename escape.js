@@ -428,7 +428,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=41')).diorama($('field'),$('board'))}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=45')).diorama($('field'),$('board'))}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -524,6 +524,12 @@ function initiative(h,go){
  }
 }
 function update(){save();draw()}
+// Board-space heading belongs to the moving piece, independent of camera and seat offsets.
+function stepPiece(unit,next){
+ const pts=map(s).pts,[x,z]=pts[unit.p],[nx,nz]=pts[next]
+ if(x!==nx||z!==nz)unit.facing=Math.atan2(nx-x,nz-z)
+ unit.p=next
+}
 let previousTip
 function clearPath(){
  if(previousTip!=null){$('tip').innerHTML=previousTip;previousTip=null}
@@ -633,7 +639,7 @@ function draw(gait){
  if(go&&turn.back!=null){
   const back=document.createElement('button')
   back.id='undo';back.innerHTML=icon('rotate')+' Desfazer'
-  back.onclick=()=>{h.p=turn.back;turn.moved=false;delete turn.back;mode='walk';cue('steps',1);update();follow(h,240)}
+  back.onclick=()=>{h.p=turn.back;h.facing=turn.backFacing;delete turn.backFacing;turn.moved=false;delete turn.back;mode='walk';cue('steps',1);update();follow(h,240)}
   $('tip').append(back)
  }
  if(go&&mode!=='attack')conditionTip(h,turn)
@@ -997,7 +1003,7 @@ async function dodge(){
  if(p==null)return
  pay(h,'dodge')
  for(const i of steps[p]){
-  h.p=i
+  stepPiece(h,i)
   if(s.traps.includes(i)&&!(s.chapter===2&&s.room===10&&i===5)&&s.float==null&&!Array.from({length:roster[h.t][5]},die).some(n=>dice[n].star)){
    s.traps.splice(s.traps.indexOf(i),1);h.cheese++;Status.apply(s,h,'down');wound(h,1);break
   }
@@ -1153,10 +1159,10 @@ async function tap(p,b){
    const ok=rolls.some(n=>dice[n].star)
    await toss({title:name(h),label:'Sair da água',a:rolls,result:ok?'Na margem':'Continua na água',custom:{caption:'UMA ESTRELA PARA SUBIR',jade:{good:n=>dice[n].star}}})
    if(!ok){busy=false;update();return}
-  }else s.turn.back=h.p
+  }else {s.turn.back=h.p;s.turn.backFacing=h.facing}
   cue('steps',path.length)
   for(const i of path){
-   h.p=i;draw(path.length>1?"Run":"Walk")
+   stepPiece(h,i);draw(path.length>1?"Run":"Walk")
    follow(h,scene?.pace?.(path.length)??160)
    await wait(scene?.pace?.(path.length)??160)
    if(!(s.chapter===2&&s.room===10&&i===5)&&s.traps.includes(i)&&h.t!==5&&s.float==null){
@@ -1230,7 +1236,7 @@ async function enemies(){
   const before=f.p
   for(const p of steps){
    if(live(s).some(v=>!v.invisible&&v.p===f.p)||occupancy(s,p)+footprint(f.kind)>4)break
-   f.p=p;draw(gait)
+   stepPiece(f,p);draw(gait)
    const duration=gait?(scene?.pace?.(steps.length)??175):175
    follow(f,duration)
    await wait(duration)

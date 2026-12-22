@@ -597,7 +597,7 @@ export function diorama(field,board){
    b.style.left=u+'px';b.style.top=v+'px';b.style.zIndex=Math.round(v+1500)
    if(b.matches('.hasPiece'))b.style.setProperty('--lift',(cy*(b.matches('.crowd,.stack')?.84:1.32))+'')
   }
-  for(let a of actors.children)a.rotation.y=yaw+(a.userData.foe?-.47:.34)
+  for(const a of actors.children)if(!animating)a.rotation.y=a.userData.facing
   const all=Array.from(board.children)
   for(const b of all){
    if(!b.classList.contains('available'))continue
@@ -628,7 +628,7 @@ export function diorama(field,board){
     elapsed+=Math.min(125,now-previous);previous=now
     let t=Math.min(1,elapsed/510),rush=Math.min(t/.44,1),hit=Math.max(0,(t-.44)/.56)
     let reach=Math.sin(pi*(rush*.5+hit*.5))
-    a.rotation.y=a.userData.rig&&delta.lengthSq()>.01?Math.atan2(delta.x,delta.z):yaw+(a.userData.foe?-.47:.34)+reach*1.03
+    a.rotation.y=a.userData.rig&&delta.lengthSq()>.01?Math.atan2(delta.x,delta.z):a.userData.facing+reach*1.03
     if(guard)guard.tick(0,t===1?'Idle':'Attack',1,t===1?0:t)
     a.children[0].rotation.x=reach*(guard?.055:.21)
     if(bow){
@@ -683,9 +683,8 @@ export function diorama(field,board){
     const walking=f<1&&d.gait
     if(!d.striking)d.rig.tick(reduced.matches?0:(!walking&&d.rig.root.userData.pose!=='Idle'?.08:(now-d.last)/1000),walking||'Idle',walking?1.13:1)
     d.last=now
-    const dx=d.to.x-d.from.x,dz=d.to.z-d.from.z
-    a.rotation.y=walking?Math.atan2(dx,dz):yaw+(d.foe?-.47:.34)
    }
+   a.rotation.y=d.facing
    if(f<1){moving=true;f=Math.max(0,f)}
    a.position.lerpVectors(d.from,d.to,f)
    if(!d.rig)a.position.y+=Math.sin(f*pi)*.25
@@ -827,6 +826,8 @@ export function diorama(field,board){
    const from=prev.get(u)||dest
    a.userData={crown,unit:u,foe:u.t==null,from,to:dest,start:from.equals(dest)?-200:performance.now()}
    const d=a.userData
+   // Initial pose for unmoved pieces and saves predating per-piece headings.
+   d.facing=Number.isFinite(u.facing)?u.facing:(d.foe?-.62:.19)
    // One skeleton per living piece. Share geometry and textures by species.
    const spec=d.foe?enemies[kind(s,u)]:[u.t,1.25]
    if(spec){
