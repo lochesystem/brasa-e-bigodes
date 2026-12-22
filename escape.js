@@ -1,3 +1,4 @@
+import {tutorial} from './tutorial.js?v=47'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as C from './campaign.js?v=40'
@@ -117,7 +118,9 @@ for(const id of [1,2,3,4,5]){
  try{slots[id]=JSON.parse(localStorage.getItem('barksburg-book37-'+id))}catch{}
 }
 s=slots[book]
+let training=null
 const save=()=>{
+ if(training)return
  slots[book]=s
  try{
   localStorage.setItem('barksburg-book37-'+book,JSON.stringify(s))
@@ -177,6 +180,21 @@ function resume(){
  }
  coverOpen=false;run()
 }
+function learn(){
+ const original={s,book,mode,busy,zoom,tx,ty}
+ training=tutorial({screen,pic,scene,stepPiece,draw,modal:(title,body,actions,top)=>{modal(title,body,actions,top);escapeTo=()=>{dialog.close();actions[1][1]()}},showItem,wait,
+  mount(state){
+   s=state;book=1;mode='walk';busy=false;coverOpen=false;escapeTo=null
+   zoom=1;tx=ty=0;dialog.close();fit();scene?.camera('home');draw()
+  },
+  quit(){
+   training=null
+   ;({s,book,mode,busy,zoom,tx,ty}=original)
+   home()
+  }
+ })
+ training.index()
+}
 function home(){
  if(studioDone)score(null)
  coverOpen=true
@@ -187,7 +205,7 @@ function home(){
  screen('cover','<canvas id="autumn" aria-hidden="true"></canvas><div class="dusk15"></div><button id="motion15"><i></i></button><div class="coverBody">'+crest+'<h2>Mice <i>&amp;</i> Mystics</h2><p class="tagline">Crônicas de Barksburg</p><div class="homeLinks">'+
  (saved?btn('continue',icon('flag'),'Continuar',map(s).name+' · Rodada '+s.round,true):'')+
  btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I a V',!saved)+
- '<div class="twins"><button id="codex">'+icon('bag')+' Compêndio</button><button id="options">'+icon('sound')+' Ajustes</button></div></div></div><div class="bottomNote">Adaptação de fã　·　<a href="./farois.html">Brasa &amp; Bigodes</a></div>',{continue:resume,campaign:()=>campaign(),codex:()=>codex(),options:()=>settings(home)})
+ '<div class="twins"><button id="tutorial">Tutorial</button><button id="codex">'+icon('bag')+' Compêndio</button><button id="options">'+icon('sound')+' Ajustes</button></div></div></div><div class="bottomNote">Adaptação de fã　·　<a href="./farois.html">Brasa &amp; Bigodes</a></div>',{tutorial:learn,continue:resume,campaign:()=>campaign(),codex:()=>codex(),options:()=>settings(home)})
  openCover(dialog)
 }
 function surface(n){
@@ -647,6 +665,7 @@ function draw(gait){
  if(go&&mode!=='attack')conditionTip(h,turn)
  if(h?.usedSkill&&!canLevel(h))$('skill').classList.add('on')
  button('end',turn?.command?'Retornar':exitReady()?'Explorar':'Encerrar','next',false,()=>{if(exitReady())exitOptions();else pass()})
+ training?.paint()
 }
 async function search(keen=false){
  keen=keen===true

@@ -1,0 +1,64 @@
+#popup.cover .twins:after{display:none}
+#popup.cover .twins button{flex:1;font-size:clamp(12px,3.45vw,16px);gap:4px}
+#popup.cover .twins button svg{display:none}
+#popup.cover .twins #tutorial{color:#ffe2a2;background:#1e4946;border:1px solid #cfa565;border-radius:8px}
+#popup.school[open]{padding:0;background:radial-gradient(ellipse at 50% 0,#214047,#091421 78%);display:block;overflow:auto;color:#ffedc3;text-align:left}
+#popup.school section{width:min(94%,520px);padding:18px 12px;margin:auto;box-sizing:border-box}
+#popup.school button,#guide button{min-width:0;min-height:40px;padding:7px 12px;font:15px Body;background:#10222e;color:#ffebc3;border:1px solid #92734a;border-radius:9px;box-shadow:none}
+#popup.school h2{font:clamp(23px,4vh,36px) Georgia,serif;text-align:center;margin:10px 0;color:#ffe4aa}
+#popup.school p{font:15px/1.35 Body;color:#d3dce0;text-align:center;margin:0 auto 15px;max-width:370px}
+#popup.school section>small{float:right;margin:12px;color:#ecc788}
+#popup.school section>div{display:grid;gap:6px}
+#popup.school section>div button{display:flex;gap:13px;align-items:center;justify-content:start;text-align:left;font-size:16px;background:linear-gradient(100deg,#233542,#0e1b27);border-color:#876b464f}
+#popup.school section>div button.current,#popup.school section>div button:hover{background:#18403e;border-color:#e5bc76}
+#popup.school b{margin-left:auto;color:#fdcd81;font-size:20px}
+#popup.school .passed b{color:#8ee8c5}
+#popup.school button small,#guide small{display:block;font:11px Body;color:#edc68c;letter-spacing:1.4px;text-transform:uppercase}
+#popup.school .portrait,#guide .portrait{display:block;width:39px;height:39px;flex:none;border-radius:50%;background:url(company.webp) var(--art)/300% 200%;border:1px solid #edbc79}
+#popup.school #schoolGo,#guide #practiceActions button:last-child{background:linear-gradient(#ffdfa3,#dba35c);color:#321b11;text-shadow:none;font-weight:bold;border:2px solid #ffe5b0}
+#popup.school #schoolGo{width:100%;margin-top:13px;position:sticky;bottom:10px;min-height:46px;box-shadow:0 6px 18px #06101b}
+body.practice>header,.practice #party,.practice #camera,.practice #quest,.practice #tip,.practice #actor,.practice #enableAudio{display:none!important}
+body.practice main{position:absolute!important;inset:0!important;width:auto!important;height:auto!important}
+body.practice #field{inset:calc(175px + var(--nt,0px)) 0 calc(100px + var(--nb,0px))!important}
+body.practice footer{position:absolute!important;inset:auto 0 calc(12px + var(--nb,0px))!important;height:auto!important}
+#guide{position:absolute;z-index:11;top:calc(10px + var(--nt,0px));left:50%;transform:translateX(-50%);width:min(94%,605px);box-sizing:border-box;padding:12px 14px;background:linear-gradient(125deg,#1d3940,#0b1624 80%);border:1px solid #b8945c;border-radius:15px;color:#fff0cd;box-shadow:0 6px 20px #0005;text-align:left}
+.lessonHead,#practiceActions{display:flex;align-items:center;gap:9px}
+.lessonHead div{flex:1}
+#guide strong{font: bold clamp(16px,4.5vw,22px) Georgia,serif}
+#guide small{letter-spacing:1px;font-size:10px;margin-bottom:3px}
+#guide #exitSchool{font-size:22px;line-height:1}
+#guide .ruler{display:flex;gap:4px;margin:10px 0}
+#guide .ruler i{flex:1;height:3px;background:#ffffff24;border-radius:4px}
+#guide .ruler .passed{background:#70cbb2}
+#guide .ruler .here{background:#ffce78}
+#instruction{font:16px/1.33 Body;color:#f1e8d9}
+#instruction b{color:#ffce78}
+#guide.success{border-color:#86d6b9}
+#practiceActions:not(:empty){margin-top:10px}
+#practiceActions button{flex:auto}
+#guide #syllabus{padding:6px}
+.practice #dock button:disabled{opacity:.38}
+.practice #dock button.guided,#guide #doLesson{outline:2px solid #ffdd85;box-shadow:0 0 18px #ffad4499;opacity:1}
+.practice #board .spot:disabled{pointer-events:none!important;opacity:1!important}
+.practice #board .spot .mark{display:none!important}
+.practice #board button.spot.guided{pointer-events:auto!important;display:block!important;opacity:1!important;z-index:999!important;min-width:44px;min-height:44px;background:none!important}
+.practice #board .guided:after{content:'';clip-path:none;height:auto;transform:none;position:absolute;inset:50% auto auto 50%;translate:-50% -50%;width:clamp(38px,10vw,60px);aspect-ratio:1;border-radius:50%;border:3px solid #fff1ab;background:#ffb62b30;box-shadow:0 0 12px #ffb43a,inset 0 0 8px #ec971c;animation:beacon 1.4s ease-in-out infinite}
+@keyframes beacon{50%{scale:1.12;box-shadow:0 0 20px #ffc94e,inset 0 0 12px #ec971c}}
+@media(prefers-reduced-motion:reduce){.practice #board .guided:after{animation:none}}
+@media(max-width:380px),(max-height:680px){
+ #guide{padding:9px}
+ #guide .lessonHead{gap:5px}
+ #guide .portrait{width:32px;height:32px}
+ #guide small{letter-spacing:.5px}
+ #instruction{font-size:14px}
+ #guide .ruler{margin:7px 0}
+ #guide button{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:590px){
+ #guide{width:40%;left:2%;transform:none;max-height:calc(100% - 102px);overflow:auto}
+ #guide .portrait{display:none}
+ body.practice #field{inset:0 0 67px 42%!important}
+}
+body:has(#popup[open]:is(.cover,.school))> :is(header,main,footer,#guide){visibility:hidden!important}
+#popup.school[open] section{padding-block:max(18px,var(--nt,0px)) max(18px,var(--nb,0px))}
+#popup.school[open] #schoolGo{bottom:max(10px,var(--nb,0px))}
