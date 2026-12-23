@@ -1,29 +1,37 @@
 export class Table{
  constructor(party){
   this.party=party
-  this.seats=new Map([['host',null]])
+  this.seats=new Map([['host',new Set()]])
   this.live=false
+  this.hostExtras=false
  }
  join(id){
-  if(this.seats.size>=5||this.seats.has(id))return false
-  this.seats.set(id,null)
+  if(this.live||this.seats.size>=5||this.seats.has(id))return false
+  this.seats.set(id,new Set())
   return true
  }
- choose(id,t){
-  if(this.live||!this.seats.has(id))return false
-  if(t!==null&&(!this.party.includes(t)||this.owner(t)!=='cpu'))return false
-  this.seats.set(id,t)
-  return true
- }
+ free(){return this.party.filter(t=>this.owner(t)==='cpu')}
  owner(t){
   if(!this.party.includes(t))return 'host'
-  for(const [id,p] of this.seats)if(p===t)return id
+  for(const [id,heroes] of this.seats)if(heroes.has(t))return id
   return 'cpu'
  }
+ choose(id,t){
+  const heroes=this.seats.get(id)
+  if(this.live||!heroes||!this.party.includes(t))return false
+  if(heroes.has(t))return heroes.delete(t)
+  if(this.owner(t)!=='cpu')return false
+  if(id!=='host'&&!this.seats.get('host').size&&this.free().length===1)return false
+  heroes.add(t)
+  return true
+ }
+ ready(){
+  const players=[...this.seats.values()].filter(h=>h.size).length
+  return !this.live&&this.seats.get('host').size>0&&players>=Math.min(this.party.length,this.seats.size)
+ }
  start(){
-  if(this.live||this.seats.get('host')==null)return false
-  const picked=[...this.seats.values()].filter(v=>v!==null)
-  if(picked.length<Math.min(this.party.length,this.seats.size))return false
+  if(!this.ready())return false
+  if(this.hostExtras)for(const t of this.free())this.seats.get('host').add(t)
   this.live=true
   return true
  }

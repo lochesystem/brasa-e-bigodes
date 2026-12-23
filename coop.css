@@ -26,3 +26,11 @@
  #popup.cover .homeLinks:has(#coopLink65){gap:3px;margin-top:3px}
  #popup.cover #coopLink65{min-height:30px;padding:4px}
 }
+#coop65 #seats65{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:510px;margin:8px auto;gap:6px}
+#popup #seats65 button{margin:0;min-height:43px;padding:6px}
+#popup #seats65 button[aria-pressed=true]::before{content:'✓ ';font-weight:bold}
+#coop65 #members65{white-space:pre-line;line-height:1.4;margin:7px auto}
+#coop65 #extra72[aria-pressed=true]{border-color:#7cd3be;color:#adf3e0}
+#coop65 #extra72[hidden]{display:none}
+#coop65 #ready72:not(:empty),#coop65 section:not(:empty){margin:8px 0;color:#ffda98}
+@media(min-width:600px){#coop65 #seats65{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}}

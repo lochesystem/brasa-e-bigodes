@@ -104,3 +104,52 @@ for(let n=1;n<=11;n++){
  }
 }
 console.log('IA · última baixa, saída, caminho bloqueado, túneis, espera do grupo e passagem nos 11 capítulos OK')
+
+function lobby72(players,hostExtras=false){
+ const table=new Table([0,1,2,3])
+ table.hostExtras=hostExtras
+ assert(table.choose('host',0))
+ for(let id=1;id<players;id++){
+  assert(table.join(id))
+  assert(table.choose(id,id))
+ }
+ return table
+}
+for(const count of [2,3]){
+ for(const hostExtras of [false,true]){
+  const table=lobby72(count,hostExtras)
+  assert.deepEqual(table.free(),table.party.slice(count))
+  assert(table.start())
+  assert(!table.join(4))
+  for(const t of table.party){
+   const who=t===0?'host':t<count?t:hostExtras?'host':'cpu'
+   assert.equal(table.owner(t),who)
+   for(const id of table.seats.keys())assert.equal(table.allowed(id,t,5,5),id===who)
+  }
+ }
+}
+const duo=lobby72(2,true)
+assert(duo.choose(1,2))
+assert(!duo.choose('host',2))
+assert(duo.choose(1,3))
+assert(duo.choose(1,2))
+assert.deepEqual([...duo.seats.get(1)],[1,3])
+assert(duo.start())
+assert.deepEqual([...duo.seats.get('host')],[0,2])
+assert(duo.allowed(1,3,7,7))
+assert(!duo.allowed(1,3,6,7))
+assert(!duo.choose(1,1))
+duo.seats.delete(1)
+for(const id of [1,3])assert.equal(duo.owner(id),'cpu')
+const trio=lobby72(3)
+assert(trio.choose(1,3))
+assert(!trio.choose(2,3))
+assert(trio.choose(2,2))
+assert(!trio.start())
+assert(trio.choose(2,2))
+assert(trio.start())
+assert(trio.allowed(1,1,9,9)&&trio.allowed(1,3,10,10))
+const other=lobby72(2)
+assert(other.choose(1,2)&&other.choose(1,3)&&other.start())
+assert.equal(other.seats.get(1).size,3)
+console.log('Multicontrole · 1+1+IA, 3+1, 1+3, 2+2, 2+1+1, disputa, liberação e desconexão OK')

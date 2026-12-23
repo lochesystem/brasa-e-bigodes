@@ -1,5 +1,5 @@
 import {roster} from './chapter.js?v=56'
-import {peer,copy,relay,service} from './coop-net.js?v=70'
+import {peer,copy,relay,service} from './coop-net.js?v=72'
 import {replica} from './sync69.js'
 import {playStory} from './storyview.js?v=69'
 import {cube} from './roll.js?v=69'
@@ -88,23 +88,34 @@ export async function guest(engine){
  function show(d){
   if(closed||d?.type!=='view')return
   last=Date.now()
+  const multiple=Array.isArray(d.mine)
+  const myHeroes=multiple?d.mine:d.mine==null?[]:[d.mine]
   if(!d.live){
-   lobby(d.count+' / 5 na sala · '+(d.mine==null?'Escolha um camundongo ou acompanhe como espectador.':'Aguardando o anfitrião iniciar.'))
+   lobby(d.count+' / 5 na sala · '+(multiple?'Escolha um ou mais heróis. Toque de novo para liberar.':'Escolha um herói.'))
    dialog.querySelector('h2').textContent=d.title
-   for(const t of d.party){
-    const b=document.createElement('button'),mine=d.mine===t
-    b.disabled=!mine&&d.taken.includes(t)
+   const reserved=multiple&&!d.owners.includes('host')&&d.owners.filter(x=>x==='cpu').length===1
+   for(const [i,t] of d.party.entries()){
+    const b=document.createElement('button'),mine=myHeroes.includes(t)
+    const owner=multiple?d.owners[i]:d.taken.includes(t)?'taken':'cpu'
+    b.disabled=!mine&&(owner!=='cpu'||reserved)
+    b.setAttribute('aria-pressed',mine)
     b.className=mine?'seat65':''
-    b.textContent=roster[t][0]+' · '+(mine?'Você':b.disabled?'Ocupado':'Livre')
-    b.onclick=()=>send({pick:mine?null:t})
+    b.textContent=roster[t][0]+' · '+(mine?'Você':owner==='host'||owner==='cpu'&&reserved?'Anfitrião':owner==='cpu'?'Livre':owner==='taken'?'Ocupado':'Amigo '+owner)
+    b.onclick=()=>send({pick:mine&&!multiple?null:t})
     $('seats65').append(b)
+   }
+   if(multiple){
+    const free=d.party.filter((t,i)=>d.owners[i]==='cpu')
+    dialog.querySelector('section').textContent=free.length?
+     'Ao iniciar, '+(d.hostExtras?'o anfitrião':'o computador')+' assume os heróis livres.':
+     myHeroes.length?'Aguardando o anfitrião iniciar.':d.count>d.party.length?'Você acompanha como espectador.':'Peça para liberarem um herói.'
    }
    return
   }
   if(stamp===d.stamp)return
   if(!live){dialog.close();dialog.replaceChildren();live=true;badge.hidden=false}
   stamp=d.stamp;pending=false;actions=new Set(d.actions.map(a=>a.k))
-  badge.textContent=(d.mine==null?'Espectador':roster[d.mine][0])+' · '+(actions.size?'Sua vez':d.notice)+' · '+d.count+'/5'
+  badge.textContent=(actions.size&&myHeroes.length?roster[myHeroes.includes(d.activeHero)?d.activeHero:myHeroes[0]][0]+' · Sua vez':(myHeroes.length?'':'Espectador · ')+d.notice)+' · '+d.count+'/5'
   badge.title='Sair da sala'
   if(!d.story&&story){story.close();story=null}
   paint(cleanState(d.view))

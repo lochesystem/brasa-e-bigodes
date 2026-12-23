@@ -1,5 +1,5 @@
-import {Table,plan} from './coop-core.js'
-import {peer,link,copy,service,relay} from './coop-net.js?v=70'
+import {Table,plan} from './coop-core.js?v=72'
+import {peer,link,copy,service,relay} from './coop-net.js?v=72'
 import {sharedView,packPanel} from './sync69.js'
 import {roster,routes,foes,live,map} from './chapter.js?v=56'
 import * as C from './campaign.js?v=59'
@@ -31,17 +31,18 @@ export function host({party,title,start,read,back,endTurn}){
  window.addEventListener("game-sound69",audio)
  const badge=document.createElement('button')
  badge.id='room65';badge.hidden=true;document.body.append(badge)
- const taken=()=>[...table.seats.values()].filter(x=>x!=null)
- const notice=()=>[...table.seats].map(([key,t])=>(key==='host'?'Você':'Amigo '+key)+' · '+(t==null?'Espectador':name(t))).join('　')
+ const rosterText=()=>[...table.seats].map(([id,heroes])=>
+  (id==='host'?'Você':'Amigo '+id)+' · '+([...heroes].map(name).join(', ')||'Sem herói'))
  function lobby(){
   if(destroyed||table.live)return
   dialog.className='wide';dialog.setAttribute('aria-label','Sala cooperativa')
-  dialog.innerHTML='<div id="coop65"><small>'+html(title)+' · '+table.seats.size+' / 5</small><h2>Companhia</h2><p>Escolha seu camundongo. O computador joga com os que sobrarem.</p><div id="seats65"></div><p id="members65"></p><button id="invite65">Convidar amigo</button><div id="exchange65"></div><small>Um convite por amigo. '+(service?'A sala é temporária. O servidor recebe somente os comandos e a visão compartilhada.':'Conexão direta WebRTC com descoberta de rede via Google STUN.')+' Compartilhe só com pessoas de confiança. Mantenha esta aba aberta.</small><button class="seat65" id="go65">Iniciar</button><button id="back65">Voltar</button></div>'
+  dialog.innerHTML='<div id="coop65"><small>'+html(title)+' · '+table.seats.size+' / 5</small><h2>Companhia</h2><p>Escolha um ou mais heróis. Toque de novo para liberar.</p><div id="seats65"></div><p id="members65"></p><button id="extra72" aria-pressed="false">Assumir os restantes ao iniciar</button><small id="ready72" role="status"></small><button id="invite65">Convidar amigo</button><div id="exchange65"></div><small>Um convite por amigo. '+(service?'A sala é temporária. O servidor recebe somente os comandos e a visão compartilhada.':'Conexão direta WebRTC com descoberta de rede via Google STUN.')+' Compartilhe só com pessoas de confiança. Mantenha esta aba aberta.</small><button class="seat65" id="go65">Iniciar</button><button id="back65">Voltar</button></div>'
   if(!dialog.open)dialog.showModal()
   $('back65').onclick=()=>{stop();back()}
+  $('extra72').onclick=()=>{table.hostExtras=!table.hostExtras;refresh()}
   $('invite65').onclick=invite
   $('go65').onclick=()=>{
-   if(!table.start())return
+   if(pending||!table.start())return
    pending?.stop();pending=null
    dialog.close();badge.hidden=false
    start()
@@ -54,20 +55,31 @@ export function host({party,title,start,read,back,endTurn}){
   $('seats65').replaceChildren()
   for(const t of party){
    const b=document.createElement('button'),owner=table.owner(t)
-   b.textContent=name(t);b.disabled=owner!=='cpu'&&owner!=='host'
+   b.disabled=owner!=='cpu'&&owner!=='host'
+   b.textContent=name(t)+(b.disabled?' · Amigo '+owner:'')
+   b.setAttribute('aria-pressed',owner==='host')
    if(owner==='host')b.className='seat65'
-   b.onclick=()=>{table.choose('host',owner==='host'?null:t);refresh()}
+   b.onclick=()=>{table.choose('host',t);refresh()}
    $('seats65').append(b)
   }
-  $('members65').textContent=notice()
-  $('go65').disabled=table.seats.get('host')==null||taken().length<Math.min(table.seats.size,party.length)||!!pending
+  const free=table.free(),lines=rosterText()
+  if(free.length)lines.push((table.hostExtras?'Você ao iniciar':'Computador')+' · '+free.map(name).join(', '))
+  $('members65').textContent=lines.join('\n')
+  $('extra72').setAttribute('aria-pressed',table.hostExtras)
+  $('extra72').textContent=table.hostExtras?'Deixar os restantes com o computador':'Assumir os restantes ao iniciar'
+  $('extra72').hidden=!free.length&&!table.hostExtras
+  $('go65').disabled=!table.ready()||!!pending
+  $('ready72').textContent=!table.seats.get('host').size?'Escolha seu primeiro herói.':!table.ready()?
+   (free.length?'Aguardando a escolha dos amigos.':'Liberem um herói para quem ainda não escolheu.'):
+   pending?'Aguardando o convite ser aceito ou cancelado.':table.seats.size>party.length?'Quem ficar sem herói acompanha como espectador.':''
   $('invite65').disabled=!!pending||table.seats.size>=5
   broadcast()
  }
  function broadcast(frame={}){
   for(const [id,p] of peers){
-   const mine=table.seats.get(id)
-   p.send({type:'view',title,count:table.seats.size,live:table.live,party,taken:taken(),mine,...frame,
+   const mine=[...table.seats.get(id)]
+   const owners=party.map(t=>table.owner(t))
+   p.send({type:'view',title,count:table.seats.size,live:table.live,party,owners,mine,hostExtras:table.hostExtras,activeHero:read().s?.order?.[0],...frame,
     actions:table.live&&id===current?Object.entries(actions).map(([k,b])=>({k,label:b.label})):[]})
   }
  }
@@ -82,7 +94,7 @@ export function host({party,title,start,read,back,endTurn}){
     pending=null;peers.set(id,p);box.innerHTML='';refresh()
    },data=>{
     if(!peers.has(id)||!data)return
-    if(!table.live){if(table.choose(id,data.pick))refresh();return}
+    if(!table.live){table.choose(id,data.pick);refresh();return}
     if(typeof data.action!=='string'||!table.allowed(id,read().s?.order?.[0],data.stamp,stamp))return
     update()
     if(id!==current||stamp!==data.stamp||!Object.hasOwn(actions,data.action))return
