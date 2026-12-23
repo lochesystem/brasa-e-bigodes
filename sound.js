@@ -147,6 +147,7 @@ export function cue(type,p=1){
  if(!scene||!ac||mix.muted||!mix.fx||document.hidden)return
  const bells=(ns,gap=.082)=>ns.forEach((n,i)=>{note(n,n,.78,.15,'sine',gap*i,.009);note(n*2.005,n*2,.41,.042,'sine',gap*i)})
  switch(type){
+  case 'wind':note(370,970,2.6,.095,'noise',0,.7);note(630,290,2.2,.075,'noise',.62,.55);break
   case 'clack':{
    const f=760+Math.random()*460
    note(f,f*.85,.054,.24*p,'triangle');note(f*2.17,f*1.94,.042,.13*p)

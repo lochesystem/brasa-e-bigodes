@@ -1,11 +1,30 @@
 // Tristeza e Lembrança. Adaptação para leitura interativa, páginas do PDF.
 // # = faixa ilustrada. As demais falas usam o par de retratos da cena.
-export const cast=['Collin','Maginos','Nez','Tilda','Filch','Lily','Ratazana','Vurst','Vanestra','Andon','Miz Maggie','Linera']
+export const cast=['Collin','Maginos','Nez','Tilda','Filch','Lily','Ratazana','Vurst','Vanestra','Andon','Miz Maggie','Linera','Daz Bellows','Tip']
 export const scenes={
 // 3–9
 1:{
+ prologue:[
+ '#an0|A neve se acumulava entre as raízes da árvore. Lá dentro, uma janelinha ainda brilhava.|wind',
+ '#an1|Daz Bellows ajeitou a manta sobre o filho e alisou o pelo entre as orelhas dele. Quando se virou para apagar a vela, Tip se sentou.',
+ 'dc|Papai… deixa a vela acesa mais um pouquinho?',
+ 'cd|Até agora você estava bocejando. O que foi, meu rapaz?',
+ 'dc|Escuta o vento. Parece que tem alguma coisa lá fora. Fica aqui e me conta uma história?',
+ 'cd|E qual vai ser desta vez?',
+ 'dc|A do valente Collin! Aquela do Reino dos Homens!',
+ '#an1|Daz riu e se acomodou na cadeira de balanço feita de casca de noz. Sabia de cor cada palavra que seu pai lhe contara tantas noites atrás.',
+ 'cd|Então deite, pequeno. Quando esta história começa, Collin era um menino mais ou menos da sua idade.',
+ 'cd|E pode esquecer esse vento. Naquele dia, Tip, era verão…',
+ '#en0|Era uma vez um rei chamado Andon. Desde a morte da rainha, criara o príncipe Collin sozinho. Tinha orgulho do filho, mas sentia falta dela.|heal',
+ '#en1|Um dia, o capitão Vurst, velho amigo do rei, trouxe uma visita. Era Vanestra, rainha de Dahrklend. Atrás dela marchavam centenas de soldados.|steps',
+ '#en1|Fazia anos que Collin não via o pai tão feliz. Em quinze dias, Andon se declarou apaixonado. Na semana seguinte, anunciou o casamento.',
+ '#en2|Então veio a tosse. Em poucos dias, Andon já não conseguia sair da cama. Tilda tentou todos os remédios que conhecia. Nenhum funcionou.|hour',
+ '#en2|Vanestra passou a governar. Vurst trocou a guarda pelos soldados da rainha. E, noite adentro, ouvia-se o martelar da forja de onde Nez fora expulso.|clack',
+ '#en3|Collin chamou Nez, Tilda e Maginos ao laboratório. À luz de velas, os quatro traçaram um plano para expulsar Vanestra e seu exército.',
+ '#en3|Uma pancada escancarou a porta. Vurst entrou à frente dos guardas. “Em nome do rei, estão todos presos por conspiração!”|hit'
+ ],
  start:[
- '#a0|Por conspirarem contra Vanestra, Collin e seus amigos foram presos. Na cela, conheceram Filch, um ladrão.|hour',
+ '#a0|Nos calabouços do castelo, Collin e seus amigos encontraram um quinto companheiro de cela. Era Filch, um ladrão.|hour',
  '#a1|Meeps trouxe um fio do cabelo de Vanestra. Maginos ergueu a mecha e uma luz azul envolveu os cinco prisioneiros.|magic',
  '#a2|Cinco ratinhos passaram pelas grades. Sob a cadeira do guarda, o castelo parecia pertencer a um gigante.|steps',
  '#c0|Ali estavam as armas que Vurst havia confiscado. Sem fazer barulho, Maginos e Tilda abriram a bolsa.|loot',
@@ -88,6 +107,7 @@ export const scenes={
 export function events(s){
  const n=s.chapter,r=s.room,list=[]
  if(s.over==='loss')return list
+ if(s.opening&&n===1&&!s.chronicle?.includes('start'))list.push('prologue')
  if(s.opening)list.push('start')
  if(s.intro)list.push('r'+r)
  if(n===2&&s.free)list.push('free')

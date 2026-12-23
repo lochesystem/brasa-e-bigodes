@@ -1,7 +1,7 @@
 import {enterStory} from './story-orientation.js?v=58'
-import {cast,scenes} from './chronicle.js?v=57'
+import {cast,scenes} from './chronicle.js?v=60'
 import {chapters} from './storybook.js'
-import {cue} from './sound.js?v=50'
+import {cue} from './sound.js?v=60'
 const art=id=>'url("./hq-'+id+'.webp")'
 const roman=' I II III IV V VI VII VIII IX X XI'.split(' ')
 export function playStory(n,keys,room='',record=null){
@@ -48,17 +48,26 @@ export function playStory(n,keys,room='',record=null){
   if(panel)back=id.slice(1)
   else if(!at||frames[at-1].key!==key)back=room||'t'
   el.className=panel?'comic':'talk'
-  q('strong').textContent=roman[n]+'  ·  '+chapters[n].title
+  const title=key==='prologue'?'Prólogo · A hora de Tip dormir':roman[n]+'  ·  '+chapters[n].title
+  q('strong').textContent=title
+  el.setAttribute('aria-label',title)
+  if(record)q('[data-skip]').textContent=key==='prologue'?'Pular prólogo ›':'Pular ›'
   q('.scenery').style.backgroundImage=art(back)
   q('span').textContent=(at+1)+' / '+frames.length
   q('em').textContent=at===frames.length-1?'Concluir  ◆':'Avançar  ›'
   if(panel){
    const box=q('.panelart');box.style.backgroundImage=art(back)
    el.style.setProperty('--ratio','calc(var(--sw) * '+(back==='t'||back==='guard'?56.25:back.startsWith('d')?48.6:/^[ac]/.test(back)?32:23.6)+')')
-   if(!reduce)box.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:390,easing:'ease-out'})
+   if(!reduce&&back==='en0'){
+    const glow=document.createElement('div')
+    glow.style.cssText='position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 94% 34%,#fffde2 2%,#ffc567 23%,#ffb64600 72%);transform-origin:94% 34%'
+    el.append(glow)
+    glow.animate([{transform:'scale(.04)',opacity:.8},{transform:'scale(2.3)',opacity:.93,offset:.4},{transform:'scale(3)',opacity:0}],{duration:850}).onfinish=()=>glow.remove()
+    box.animate([{opacity:0,filter:'brightness(4) sepia(1)'},{opacity:1,filter:'brightness(1) sepia(0)'}],{duration:850})
+   }else if(!reduce&&frames[at-1]?.line.split('|')[0]!==id)box.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:390,easing:'ease-out'})
   }else{
    const speaker=parseInt(id[0],16),other=parseInt(id[1],16)
-   if(left===speaker||right===other||speaker!==right&&other!==left&&speaker<6){left=speaker;right=other}
+   if(left===speaker||right===other||speaker!==right&&other!==left&&(speaker<6||speaker===12)){left=speaker;right=other}
    else{right=speaker;left=other}
    for(const [j,v] of [left,right].entries()){
     const face=q('.pair').children[j]

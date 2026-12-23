@@ -8,14 +8,19 @@ for(let n=1;n<=11;n++){
  const ids=[4,11].includes(n)?[0,1,2,3,4,5]:n===9?[0,1]:n===10?[1,2,3,4]:n===2?[0,1,2,5]:[0,1,2,3]
  const s=beginBook(ids,n)
  s.opening=true;s.chronicle=[]
- assert.deepEqual(events(s),['start'])
+ assert.deepEqual(events(s),n===1?['prologue','start']:['start'])
+ if(n===1){
+  assert.deepEqual(events({...s,opening:false}),[])
+  s.chronicle.push('prologue')
+  assert.deepEqual(events(JSON.parse(JSON.stringify(s))),['start'])
+ }
  s.chronicle.push('start')
  assert.deepEqual(events(JSON.parse(JSON.stringify(s))),[])
  for(let [id,rows]of Object.entries(scenes[n])){
   count++
   let trial={...s,opening:false,chronicle:[],intro:false,foes:[{hp:1}]}
   if(id.startsWith('r')){trial.intro=true;trial.room=+id.slice(1)}
-  else if(id==='start')trial.opening=true
+  else if(id==='start'||id==='prologue')trial.opening=true
   else if(id==='end')trial.over='win'
   else Object.assign(trial,({shelf:{room:7,foes:[]},king:{kingSaved:true},crow:{crowGone:true},dice:{info:['dice']},levitate:{flew:true},heal:{cured:true},save:{rescue:true,kingRescued:true},ally:{foes:[{captain:true,ally:true}]},maggie:{maggieLeft:true},away:{kingAway:true},blast:{device:'spent'},fallen:{defeated:true}})[id]||{[id]:true})
   assert.ok(events(trial).includes(id),n+' '+id)

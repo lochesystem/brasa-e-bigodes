@@ -1,11 +1,11 @@
-import {events as storyEvents,scenes as storyScenes} from './chronicle.js?v=57'
-import {playStory} from './storyview.js?v=58'
+import {events as storyEvents,scenes as storyScenes} from './chronicle.js?v=60'
+import {playStory} from './storyview.js?v=60'
 import {rail,stats as enemyStats} from './vitality.js?v=56'
 import * as XI from './finale.js?v=55'
 import * as X from './beast.js?v=55'
 import * as IX from './redemption.js?v=53'
 import * as VIII from './sorrow.js?v=52'
-import {tutorial} from './tutorial.js?v=50'
+import {tutorial} from './tutorial.js?v=60'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as Tome from './tome.js?v=51'
@@ -17,8 +17,8 @@ import {openCover} from './autumn.js?v=15'
 import {swoop} from './rook.js?v=14'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js?v=40'
-import {toss} from './roll.js?v=50'
-import {mix,configure,cue,score,listen,tracks} from './sound.js?v=50'
+import {toss} from './roll.js?v=60'
+import {mix,configure,cue,score,listen,tracks} from './sound.js?v=60'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
 import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=37'
 import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=39'
@@ -196,8 +196,8 @@ function storyBackdrop(room){
  return ({0:'guard',2:'e01',3:'e00',6:'q23',7:'q42',8:'e12',10:'e30',11:'e11',15:'q31'})[room]||'t'
 }
 function revisit(){
- const keys=[...new Set(['start',...(s?.chronicle||[]),...(s?.over==='win'?['end']:[])])].filter(k=>Object.hasOwn(storyScenes[book],k))
- const labels={start:'Abertura',end:book===11?'Epílogo':'Desfecho',free:'A ratoeira',dice:'Segredo à mesa',vision:'A visão de Nextor',meeps:'Meeps',shelf:'A estante',king:'O veneno',crow:'O velho corvo',tome:'A leitura',levitate:'Levitação',tray:'A bandeja',heal:'O elixir',save:'O rei',ally:'O capitão',maggie:'A partida',away:'No bolso de Maggie',midnight:'Meia-noite',blast:'A explosão',fallen:'O anel'}
+ const keys=[...new Set(['prologue','start',...(s?.chronicle||[]),...(s?.over==='win'?['end']:[])])].filter(k=>Object.hasOwn(storyScenes[book],k))
+ const labels={prologue:'Prólogo · A hora de Tip dormir',start:'Abertura',end:book===11?'Epílogo':'Desfecho',free:'A ratoeira',dice:'Segredo à mesa',vision:'A visão de Nextor',meeps:'Meeps',shelf:'A estante',king:'O veneno',crow:'O velho corvo',tome:'A leitura',levitate:'Levitação',tray:'A bandeja',heal:'O elixir',save:'O rei',ally:'O capitão',maggie:'A partida',away:'No bolso de Maggie',midnight:'Meia-noite',blast:'A explosão',fallen:'O anel'}
  const show=async k=>{
   await playStory(book,[k],storyBackdrop(k.startsWith('r')?Number(k.slice(1)):C.tile[chapters[book].start]))
   revisit()
@@ -544,7 +544,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(i==='vurst'?'Vurst':typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=56')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=60')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
