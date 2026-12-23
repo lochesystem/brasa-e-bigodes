@@ -1,4 +1,4 @@
-import {tutorial} from './tutorial.js?v=48'
+import {tutorial} from './tutorial.js?v=50'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as C from './campaign.js?v=49'
@@ -9,8 +9,8 @@ import {openCover} from './autumn.js?v=15'
 import {swoop} from './rook.js?v=14'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js?v=40'
-import {toss} from './roll.js?v=38'
-import {mix,configure,cue,score,listen,tracks} from './sound.js?v=38'
+import {toss} from './roll.js?v=50'
+import {mix,configure,cue,score,listen,tracks} from './sound.js?v=50'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
 import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=37'
 import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=39'
@@ -457,7 +457,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=46')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=50')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -1087,6 +1087,8 @@ async function crowAttack(v){
  const who=v.t==null?bug(v):name(v)
  $('tip').textContent='O corvo ataca · '+who
  await swoop($('field'),$('board').children[v.p],cue)
+ const cat=s.chapter===6&&Fields.cat(s)
+ if(cat&&!s.crowGone&&scene?.pounce)await scene.pounce(cat,v,()=>{},true)
  if(Fields.intercept(s,v)){
   cue('win');draw();save()
   await fieldNotice('O mergulho do corvo','Brodie saltou antes que o bico atingisse '+who+'. Ninguém se feriu. O velho corvo aceita levar a mensagem. Agora limpem o Pátio. A Erva de gato pode afastar Brodie.')
@@ -1152,13 +1154,19 @@ async function battle(h,f,against,opt={}){
   }
  })
  if(outcome==='cancelled')return false
- cue(r.bow?'arrow':'swing')
+ if(!against||f.kind!=='f')cue(r.bow?'arrow':'swing')
  let src=against?f:h,dst=against?h:f
- const motion=scene?.strike?.(src,dst,r.bow,r.damage)
- await wait(mix.fast?110:211)
- feedback(dst,r.damage?'−'+r.damage+' PV':'Bloqueio',r.damage?'hurt':'safe')
- cue(r.damage?'hit':'block');record(s,title+' · '+result)
- await motion
+ const impact=()=>{
+  feedback(dst,r.damage?'−'+r.damage+' PV':'Bloqueio',r.damage?'hurt':'safe')
+  cue(r.damage?'hit':'block');record(s,title+' · '+result)
+ }
+ if(src.kind==='f'&&scene?.pounce){
+  await scene.pounce(src,dst,impact)
+ }else{
+  const motion=scene?.strike?.(src,dst,r.bow,r.damage)
+  await wait(mix.fast?110:211)
+  impact();await motion
+ }
 
  if(against){
   if(r.damage){

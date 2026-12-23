@@ -1,3 +1,5 @@
+import {makeBrodie} from './brodie.js?v=50'
+import {cue} from './sound.js?v=50'
 import {effectFor} from './status-fx.js?v=41'
 import {correnteza} from "./rio.js?v=38"
 import {leg as lightLeg} from './lantern.js?v=29'
@@ -327,6 +329,16 @@ function detail(g,k,lamps){
   for(let a of [-1,1])tube(g,oak,[[-2.77+.23*a,1,-3.66],[-2.74+.5*a,.29,-3.19],[-2.63+1.07*a,.039,-2.41]],.166)
   ball(g,ink,-2.722,.344,-3.241,.354,.564,.172)
   for(let i=0;i<7;i++)ball(g,i%2?0x547535:0x3c5d39,-2.795+Math.sin(i)*.686,1.91+.168*Math.cos(i*2),-3.612+Math.cos(i)*.31,.604,.382,.529,9)
+  // The hollow and canopy frame the far edge, leaving the path clear.
+  for(let side of [-1,1]){
+   tube(g,0x835539,[[-2.72+.4*side,.065,-3.14],[-2.72+.36*side,.68,-3.15],[-2.72+.18*side,.91,-3.18],[-2.72,1,-3.19]],.075)
+   tube(g,0x68472b,[[-2.77+.39*side,.74,-3.51],[-2.77+.73*side,.13,-3.23],[-2.77+1.1*side,.05,-3.31]],.087)
+  }
+  for(let i=0;i<34;i++){
+   const a=i*2.4,r=.94*Math.sqrt((i+1)/34),x=-2.79+r*Math.sin(a),z=-3.6+.75*r*Math.cos(a),y=2.54-.56*r*r
+   ball(g,[0x819738,0x638636,0x456638,0x9ca644][i%4],x,y,z,.26,.21,.24,7)
+   if(i%4===0)ball(g,0xd95924,x+.08,y+.1,z+.19,.083,.1,.09)
+  }
   for(let j=0;j<88;j++){
    const x=Math.sin(j*76)*3.67,v=(j%2?1:-1)*(3.64+.21*Math.sin(j*19))
    const a=group(g,x,.122,v);a.rotation.y=j*23
@@ -557,6 +569,7 @@ export function diorama(field,board,settings={}){
  const pointer=new T.Vector3()
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  // Respect the OS default until the player chooses an explicit preference.
+ let brodie,catActor
  const animatePieces=()=>settings.idleMotion??!reduced.matches
  const animateBoard=()=>animatePieces()||(!reduced.matches&&(room===1||slow<3))
  let last=0,slow=0,idle=0
@@ -579,15 +592,17 @@ export function diorama(field,board,settings={}){
   if(home){
    const wide=innerWidth>innerHeight
    yaw=wide?-.695:-.15;pitch=wide?.625:.885
+   if(catActor){yaw=wide?-.28:-.1;pitch=wide?.66:.81}
   }
   const span=8.55*(Math.abs(Math.sin(yaw))+Math.abs(Math.cos(yaw)))
   const sy=Math.sin(pitch),cy=Math.cos(pitch)
   const rail=railWidth(),free=w-rail
   const maxWidth=document.body.classList.contains('showcase')||innerWidth<=innerHeight?free:Math.min(free,innerWidth*(innerWidth<760?.58:.618))
-  scale=Math.min(maxWidth/(span+.12),h/(span*sy+2.25*cy+.28))*mag
+  const extra=catActor?3.5:0
+  scale=Math.min(maxWidth/(span+.12),h/(span*sy+2.25*cy+.28+extra))*mag
   panX=Math.max(-w*(mag-1)*.5,Math.min(w*(mag-1)*.5,panX))
   panY=Math.max(-h*(mag-1)*.5,Math.min(h*(mag-1)*.5,panY))
-  let cx=-(panX+rail/2)/scale,cy0=panY/scale
+  let cx=-(panX+rail/2)/scale,cy0=panY/scale+extra*.48/mag
   Object.assign(cam,{left:cx-w/2/scale,right:cx+w/2/scale,top:cy0+h/2/scale,bottom:cy0-h/2/scale})
   cam.position.set(16*Math.sin(yaw)*cy,16*sy+.57,16*Math.cos(yaw)*cy);cam.lookAt(0,.57,0);cam.updateProjectionMatrix();cam.updateMatrixWorld()
   board.style.setProperty('--unit',scale+'px')
@@ -617,6 +632,31 @@ export function diorama(field,board,settings={}){
   motes.add(shard)
  }
  motes.visible=false
+ function pounce(source,victim,impact,intercept=false){
+  const dst=actors.children.find(a=>a.userData.unit===victim)
+  if(!dst||catActor?.userData.unit!==source||reduced.matches){impact();return Promise.resolve()}
+  const duration=settings.fast?960:1560,stroke={dest:dst.userData.to.clone(),progress:0}
+  tracker.interrupt()
+  if(intercept)stroke.dest.y+=.79
+  let start,unsheathed=false,landed=false
+  brodie.attack(stroke)
+  return new Promise(done=>{
+   animating=now=>{
+    start??=now
+    const t=stroke.progress=Math.min(1,(now-start)/duration)
+    if(t>=.165&&!unsheathed){cue('claws');unsheathed=true}
+    if(t>=.77&&!landed){cue('pounce');impact();landed=true}
+    if(landed){
+     const f=(t-.77)/.23
+     if(!intercept)dst.position.y+=Math.sin(pi*f)*.15
+     flare.visible=true;flare.position.copy(stroke.dest);flare.position.y+=.32
+     flare.material.color.setHex(0xffaf50);flare.scale.setScalar(2.4*(1-f))
+    }
+    if(t===1){brodie.attack(null);animating=false;flare.visible=false;align();done()}
+   }
+   refresh()
+  })
+ }
  function strike(source,victim,bow,damage){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve()
   let a=actors.children.find(x=>x.userData.unit===source),b=actors.children.find(x=>x.userData.unit===victim)
@@ -697,6 +737,7 @@ export function diorama(field,board,settings={}){
    if(!d.rig)a.position.y+=Math.sin(f*pi)*.25
   }
   if(animating)animating(now)
+  if(catActor)brodie.pose(now,catActor.position,yaw,pitch,8.55*(Math.abs(Math.sin(yaw))+Math.abs(Math.cos(yaw))),resting,room)
   if(moving||animating)renderer.shadowMap.needsUpdate=true
   rooms[room]?.waterFX?.(reduced.matches?0:now,actors.children)
   for(const a of actors.children){
@@ -735,6 +776,7 @@ export function diorama(field,board,settings={}){
   // Project the midpoint of both chests with the current camera rotation.
   const dx=Math.cos(yaw),dz=Math.sin(yaw),sy=Math.sin(pitch),cy=Math.cos(pitch)
   const x=(a.x+b.x)/2,d=(a.z+b.z)/2
+  if(catActor)return [1,0,0]
   const z=a.distanceTo(b)>2.5?1.18:1.55,k=scale*z/mag
   const clamp=(v,n)=>Math.max(-n*(z-1)/2,Math.min(n*(z-1)/2,v))
   return [z,clamp(-k*(x*dx-d*dz),w),clamp(-k*((x*dz+d*dx)*sy-(a.y+b.y)*.5*cy),Math.min(h,w*.8))]
@@ -785,6 +827,8 @@ export function diorama(field,board,settings={}){
    light.position.set(...(room===0?[-2.1,2,-1.9]:[2.8,1.8,-2.7]))
    camera('home')
   }
+  const hadCat=!!catActor
+  catActor=null
   const next=new Map()
   const previousFX=new Map(actors.children.filter(a=>a.userData.fx).map(a=>[a.userData.unit,a.userData.fx]))
   actors.clear()
@@ -818,6 +862,10 @@ export function diorama(field,board,settings={}){
    const dest=new T.Vector3(x,high(room,i),z)
    const model=(templates[t]??=pawn(t)).clone(),size=['w','s','k','f'].includes(u.kind)?largeBase:t===10?.65:pawnSize(t)
    let a=group(actors),crown;a.add(model)
+   if(u.kind==='f'){
+    brodie??=makeBrodie(scene)
+    catActor=a;model.visible=false
+   }
    // Match the Weaver's footprint without stretching the centipede or its gait.
    const baseScale=u.kind==='c'?largeBase/size:1
    if(u.kind==='c'||u.kind==='w'){
@@ -832,7 +880,7 @@ export function diorama(field,board,settings={}){
    }
    if(['v','e','k'].includes(u.kind))cone(a,gold,0,.13,0,.44,.44,.07,32)
    a.scale.setScalar(size)
-   if(u===current||board.children[i]?.classList.contains('target')){
+   if(u.kind!=='f'&&(u===current||board.children[i]?.classList.contains('target'))){
     const ring=new T.Mesh(ringGeo,rings[u===current?0:1]);ring.scale.set(baseScale,1,baseScale);ring.position.y=.045;a.add(ring)
    }
    const shadow=new T.Mesh(plane,shadowMat);shadow.position.y=.029;a.add(shadow)
@@ -860,6 +908,8 @@ export function diorama(field,board,settings={}){
    next.set(u,dest)
   }
   for(const el of previousFX.values())el.remove()
+  if(!catActor)brodie?.hide()
+  if(hadCat!==!!catActor&&home){tracker.interrupt();mag=1;panX=panY=0}
   prev=next;renderer.shadowMap.needsUpdate=true;align();refresh()
  }
  field.prepend(canvas);field.classList.add('depth')
@@ -889,7 +939,7 @@ export function diorama(field,board,settings={}){
  canvas.onwebglcontextlost=e=>{e.preventDefault();canvas.hidden=true;clearTimeout(idle);field.classList.remove('depth');board.removeAttribute('style');board.style.backgroundImage='url('+m.art+'.webp)';board.style.backgroundPosition=(m.q%2*100)+'% '+(m.q>1?100:0)+'%';window.dispatchEvent(new Event('resize'))}
  canvas.onwebglcontextrestored=()=>{field.classList.add('depth');canvas.hidden=false;renderer.shadowMap.needsUpdate=true;resize()}
  resize()
- return {sync,camera,resize,strike,snap,pace,follow:tracker.follow,resumeIdle:resume}
+ return {sync,camera,resize,strike,pounce,snap,pace,follow:tracker.follow,resumeIdle:resume}
 }
 
 // Fixed-angle projection of the same models for browsers without WebGL 2.

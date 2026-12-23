@@ -1,7 +1,7 @@
 import * as C from './campaign.js?v=40'
 import {roster,maps,walkPaths,routes,combatPool,equipment,drawCard,downstream} from './chapter.js?v=39'
 import {cards,catalogue} from './search.js?v=39'
-import {toss} from './roll.js?v=38'
+import {toss} from './roll.js?v=50'
 import {faces} from './faces.js'
 
 const lessons=[

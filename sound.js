@@ -13,7 +13,7 @@ tracks.brodie='As garras de Brodie'
 export function themeFor(s){
  if(!s||s.over)return 'vale'
  const foes=s.foes.filter(f=>f.hp>0)
- if(s.room===2&&(s.brodie===true||s.brodie?.hp>0||foes.some(f=>f.type==='brodie')))return 'brodie'
+ if(s.brodie===true||s.room===2&&(s.brodie===true||s.brodie?.hp>0||foes.some(f=>f.type==='brodie')))return 'brodie'
  if(s.room===3&&s.team.some(h=>h.hp>0&&h.p!==0))return 'corvo'
  return rooms[s.room]+(foes.length?'-luta':'-calma')
 }
@@ -154,6 +154,15 @@ export function cue(type,p=1){
   }
   case 'roll':note(900,4200,.48,.105,'noise',0,.11);note(137,238,.45,.086,'triangle');break
   case 'steps':for(let i=0;i<p;i++){note(144+i%2*22,70,.105,.19,'sine',.17*i);note(1600,450,.117,.084,'noise',.17*i)}break
+  case 'claws':
+   for(let j=0;j<4;j++){
+    const shift=j*.016
+    note(1750,7600,.142,.14,'noise',shift,.045)
+    note(710+j*83,2610+j*140,.158,.049,'sine',shift,.06)
+   }
+   for(const f of [1155,1729,2473,2941,4150])note(f*1.04,f,.54,65/f,'sine',.13,.006)
+   break
+  case 'pounce':note(142,54,.33,.49);note(415,85,.21,.31,'noise');break
   case 'hit':note(240,52,.26,.4,'triangle');note(3100,128,.22,.58,'noise');note(917,852,.29,.08);break
   case 'block':bells([954,1423,1910],.014);note(4500,900,.145,.26,'noise');break
   case 'swing':note(450,4500,.27,.28,'noise',0,.095);break
