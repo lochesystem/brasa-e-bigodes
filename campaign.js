@@ -229,6 +229,9 @@ export function gates(s){
  if(s.chapter===2&&s.room===9&&!fork(s)&&!s.team.some(h=>h.t===2))return conditions.filter(([,n])=>n===6)
  return conditions
 }
+export function northExit(s,i){
+ return s.chapter===1&&s.room===4&&i===0
+}
 export function marks(s){
  if(s.chapter===11)return XI.marks(s)
  if(s.chapter===10){
@@ -279,6 +282,7 @@ export function objective(s){
  if(s.chapter===4&&s.split)return (s.away?'Trio de '+(s.side?'Nez':'Collin'):'Reencontro')+' · '+n+' inimigos'
  if(r===2&&s.chapter===1)return (s.maggie?'Maggie aliada':'Balcão '+s.counter+'/6')+' · '+n+' inimigos'
  if(n)return 'Inimigos · '+n
+ if(northExit(s,0))return s.visits?.[2]?'Saída norte · Entrada do Túnel':'Norte · Entrada do Túnel ou alçapão · Cozinha'
  if(r===1)return 'Reunir na margem esquerda'
  if(r===3&&s.chapter===1)return 'Árvore · '+live(s).filter(h=>!h.p).length+'/4'
  if(s.chapter===5&&[2,6,7].includes(r))return 'Aguarde a onda ou explore'

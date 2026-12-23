@@ -93,3 +93,13 @@
 #field{isolation:isolate}
 
 body:not(.numbers) #board .spot.available.bait:not(.dest,.hasPiece) .mark{top:84%}
+
+/* A peça sobre o selo não deve esconder a saída norte dos túneis. */
+#board .spot.goal .northExit{
+ position:absolute;pointer-events:none;display:grid;place-items:center;
+ width:1.42em;height:1.42em;left:50%;top:50%;transform:translate(-50%,-50%);
+ font:700 clamp(13px,calc(var(--unit,60px)*.26),22px)/1 Georgia,serif;
+ border-radius:50%;border:2px solid #ffde79;color:#fff2b8;background:#573312;
+ box-shadow:0 0 0 1px #412609,0 0 8px #ffbd38;z-index:2
+}
+#board .spot.goal.hasPiece .northExit{left:85%;top:56%}

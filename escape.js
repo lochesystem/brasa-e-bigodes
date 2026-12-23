@@ -9,7 +9,7 @@ import {tutorial} from './tutorial.js?v=50'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as Tome from './tome.js?v=51'
-import * as C from './campaign.js?v=56'
+import * as C from './campaign.js?v=59'
 import * as Fields from './fields.js?v=49'
 const {titles,chapters}=C
 import {showStudio} from './studio.js?v=16'
@@ -708,10 +708,12 @@ function draw(gait){
   const goal=s.grape?.p===i||moveGoal(i)||hint||s.hook?.includes(i)||s.fork===i,trap=s.traps.includes(i)
   const front=(!scene||scene.fixed)&&m.pts.some(([a,b],j)=>b>y&&b-y<148&&Math.abs(a-x)<53&&live(s).concat(foes(s)).some(t=>t.p===j))
   let label=(attack?'Atacar':walk?'Mover '+walks[i].length:s.grape?.p===i?'Uva':hint?'Busca especial':s.hook?.includes(i)?'Anzol':s.fork===i?'Garfo':goal?'Saída':'Casa '+i)+' '+party.map(name).concat(guards.map(bug)).join(', ')
+  const north=C.northExit(s,i)&&goal&&!attack
+  if(north)label+=' · Saída norte para a Entrada do Túnel'
   if(guards.some(f=>footprint(f.kind)===4))label+=' · Ocupa a casa inteira'
   if(trap)label+=s.float==null?' · Teste de ratoeira':' · Ratoeira, levitando'
   let inner=party.map(v=>'<i class="token '+(h===v?'current':'')+'">'+pic(v.t)+'</i>').join('')+guards.map(f=>'<i class="token foe">'+enemy(f)+'</i>').join('')
-  return '<button aria-label="'+label+'" data-p="'+i+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" class="spot '+(front?'front ':'')+(occ?'hasPiece ':'')+(party.includes(h)?'activePiece ':'')+(guards.length?'hostile ':'')+(trap?'bait ':'')+(goal?'goal ':'')+(attack?'target ':walk?'available ':'')+(occ>1?'stack ':'')+(occ>2?'crowd ':'')+'">'+'<span class="mark">'+(attack?icon('sword'):goal?'✦':walk?walks[i].length:'')+'</span><span class="fallback">'+inner+'</span>'+'</button>'
+  return '<button aria-label="'+label+'" data-p="'+i+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" class="spot '+(front?'front ':'')+(occ?'hasPiece ':'')+(party.includes(h)?'activePiece ':'')+(guards.length?'hostile ':'')+(trap?'bait ':'')+(goal?'goal ':'')+(attack?'target ':walk?'available ':'')+(occ>1?'stack ':'')+(occ>2?'crowd ':'')+'">'+(north?'<span aria-hidden="true" class="northExit">✦</span>':'')+'<span class="mark">'+(attack?icon('sword'):goal?'✦':walk?walks[i].length:'')+'</span><span class="fallback">'+inner+'</span>'+'</button>'
  }).join('')
  scene?.sync(s,h,gait)
  field.querySelectorAll('.spot').forEach(b=>{

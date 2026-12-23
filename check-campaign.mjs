@@ -26,6 +26,11 @@ for(let k=0;k<30;k++){
  let s=fresh(1)
  assert.deepEqual(C.specials(s,{p:27}),[3])
  go(s,1);go(s,4);s.team[0].searched=true;go(s,2);go(s,4)
+ s=save(s)
+ assert.deepEqual(C.marks(s).filter(i=>C.northExit(s,i)),[0])
+ assert.match(C.objective(s),/Saída norte/)
+ s.team[0].p=0
+ assert.deepEqual(C.choices(s,s.team[0]),[5])
  assert(s.team[0].searched);go(s,5);go(s,3);clear(s)
  s.team.forEach(u=>u.p=0);assert(C.choices(s,s.team[0]).includes('win'))
  s=fresh(2);assert.equal(s.room,3);assert.equal(s.away.room,10)
