@@ -1,3 +1,4 @@
+import {enterStory} from './story-orientation.js?v=58'
 import {cast,scenes} from './chronicle.js?v=57'
 import {chapters} from './storybook.js'
 import {cue} from './sound.js?v=50'
@@ -18,7 +19,7 @@ export function playStory(n,keys,room='',record=null){
  const stop=()=>{clearInterval(typing);clearTimeout(delay)}
  const end=()=>{
   if(closed)return
-  closed=true;stop();el.close();el.remove();done()
+  closed=true;stop();release();el.close();el.remove();done()
  }
  function skip(){
   if(!record)return end()
@@ -53,7 +54,7 @@ export function playStory(n,keys,room='',record=null){
   q('em').textContent=at===frames.length-1?'Concluir  ◆':'Avançar  ›'
   if(panel){
    const box=q('.panelart');box.style.backgroundImage=art(back)
-   el.style.setProperty('--ratio',back==='t'||back==='guard'?'56.25vw':back.startsWith('d')?'48.6vw':/^[ac]/.test(back)?'32vw':'23.6vw')
+   el.style.setProperty('--ratio','calc(var(--sw) * '+(back==='t'||back==='guard'?56.25:back.startsWith('d')?48.6:/^[ac]/.test(back)?32:23.6)+')')
    if(!reduce)box.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:390,easing:'ease-out'})
   }else{
    const speaker=parseInt(id[0],16),other=parseInt(id[1],16)
@@ -102,6 +103,9 @@ export function playStory(n,keys,room='',record=null){
   else if(e.key==='ArrowRight'||(['Enter',' '].includes(e.key)&&e.target.tagName!=='BUTTON')){e.preventDefault();if(!e.repeat)next()}
  }
  el.oncancel=e=>{e.preventDefault();history.hidden?skip():toggle()}
- el.showModal();el.focus();render()
+ el.showModal()
+ const release=enterStory(el)
+ el.onclose=end
+ el.focus();render()
  })
 }
