@@ -2,7 +2,7 @@
 // Matrizes na orientação dos diagramas, de cima para baixo. Não são itinerários.
 // Nenhuma permissão de passagem é inferida só pela proximidade das peças.
 export const rooms={
- royal:'Túneis Reais',queen:'Aposentos da Rainha',galley:'Cozinha',guard:'Casa de Guarda',kitchen:'Túneis da Cozinha',entrance:'Entrada do Túnel',
+ sewer:'Esgoto',pipes:'Encanamentos',royal:'Túneis Reais',queen:'Aposentos da Rainha',galley:'Cozinha',guard:'Casa de Guarda',kitchen:'Túneis da Cozinha',entrance:'Entrada do Túnel',
  yard:'Pátio',dining:'Sala de Jantar',passage:'Túneis da Sala de Jantar',
  crystal:'Túneis de Cristal',lab:'Laboratório de Alquimia',drain:'Cano de Drenagem do Esgoto',
  king:'Aposentos do Rei',forge:'Forja'
@@ -27,7 +27,8 @@ export const chapters={
  9:{title:'A Redenção de Vurst',pdf:43,limit:5,start:'royal',count:2,require:[0],exclude:[2],space:0,
     grid:[[null,'royal'],['passage','kitchen'],['queen',null]]},
  10:{title:'De volta à barriga da besta',pdf:48,limit:7,start:'guard',count:4,require:[2],exclude:[0],space:27,
-    grid:[['guard',null],['crystal',null],['drain','forge']],standardOnTop:2,blocked:['queen']}
+    grid:[['guard',null],['crystal',null],['drain','forge']],standardOnTop:2,blocked:['queen']},
+ 11:{title:'O incêndio final',pdf:52,limit:6,start:'forge',count:6,grid:[['sewer','pipes','forge']],standardOnTop:0}
 }
 export function setupBook(n,ids){
  const c=chapters[n]

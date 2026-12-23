@@ -837,7 +837,7 @@ export function diorama(field,board,settings={}){
    const model=actor.children[0]
    model.children[1].visible=false
    d.rig=rigs.get(id)
-   if(d.crown)d.crown.visible=false
+   if(d.crown)d.crown.visible=!!d.unit.final
    model.add(d.rig.root)
    d.rig.root.position.y=.174
    d.rig.root.scale.setScalar(d.modelScale)
@@ -874,6 +874,21 @@ export function diorama(field,board,settings={}){
   actors.clear()
   rooms[room].captive.visible=s.chapter!==4
   spots.clear()
+  if(s.chapter===11){
+   if(room===15||room===0){
+    const p=room===15?s.pipe:26
+    if(p!=null){
+     const [x,z]=loc(m,p),g=group(spots,x,.03,z)
+     cone(g,brass,0,0,0,.43,.49,.065,24)
+     cone(g,ink,0,.045,0,.36,.37,.04,24)
+     for(let j=-2;j<=2;j++)box(g,steel,0,.075,j*.117,.65-Math.abs(j)*.071,.034,.041)
+    }
+   }
+   if(room===15){
+    const [x,z]=loc(m,5)
+    for(let i=0;i<6;i++)box(spots,i%2?brass:gold,x-.25+i*.09,.066,z-.31+i*.1,.16,.053,.09,.02).rotation.y=i%2?.52:-.52
+   }
+  }
   if(room===15&&s.chapter===10){
    const device=rooms[room].device??=forgeMechanism(m)
    device.update(s.device);spots.add(device.root)
@@ -917,7 +932,7 @@ export function diorama(field,board,settings={}){
     cone(a,gold,0,.112,0,.435*baseScale,.44*baseScale,.054,32)
    }
    if(u.kind==='w'){
-    crown=group(a)
+    crown=group(a,0,u.final?.29:0,0)
     cone(crown,brass,0,.738,-.12,.179,.15,.095,10)
     for(let j=0;j<5;j++)cone(crown,gold,.15*Math.cos(j*tau/5),.838,-.12+.15*Math.sin(j*tau/5),.006,.065,.176,5)
     ball(crown,0xf74136,0,.815,.05,.053)
@@ -1037,6 +1052,15 @@ function illustrated(field,board){
   }
   state=s
   marks.replaceChildren()
+  if(s.chapter===11){
+   const markers=({15:[[s.pipe??5,s.pipe==null?'Correntes':'Cano']],0:[[26,'Cano'],[27,'Tesouro']],11:s.kingRescued?[[12,'Túneis']]:[[18,'Andon']],12:[[4,'Corrente']],13:[[12,'Corrente']],1:[[24,'Fuga']]})[k]||[]
+   for(const [p,title] of markers){
+    const [x,z]=loc(m,p),[px,py]=project(x,.05,z),tag=document.createElement('span')
+    tag.textContent=title
+    tag.style.cssText='position:absolute;pointer-events:none;left:'+px+'%;top:'+py+'%;transform:translate(-50%,40%);font:bold 11px system-ui;color:#ffe4a6;background:#26170eed;border-radius:5px;padding:2px 5px'
+    marks.append(tag)
+   }
+  }
   if(k===15&&s.chapter===10){
    for(const [i,label] of [[5,'Cano'],[26,s.device==='spent'?'Ruínas':s.device==='planted'?'Bomba':'Roda']]){
     const [x,z]=loc(m,i),[px,py]=project(x,.04,z),tag=document.createElement('span')

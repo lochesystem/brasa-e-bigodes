@@ -1,11 +1,12 @@
-import * as X from './beast.js?v=54'
+import * as XI from './finale.js?v=55'
+import * as X from './beast.js?v=55'
 import * as IX from './redemption.js?v=53'
 import * as VIII from './sorrow.js?v=52'
 import {tutorial} from './tutorial.js?v=50'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as Tome from './tome.js?v=51'
-import * as C from './campaign.js?v=54'
+import * as C from './campaign.js?v=55'
 import * as Fields from './fields.js?v=49'
 const {titles,chapters}=C
 import {showStudio} from './studio.js?v=16'
@@ -18,7 +19,7 @@ import {mix,configure,cue,score,listen,tracks} from './sound.js?v=50'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
 import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=37'
 import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=39'
-import {cardId,downstream,linked,targets as priority,specialAt,exchange,exchangeOptions,discardForCheese,approach,drawCard,playCard,upgradeDeck,watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=54'
+import {cardId,downstream,linked,targets as priority,specialAt,exchange,exchangeOptions,discardForCheese,approach,drawCard,playCard,upgradeDeck,watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=55'
 const $=id=>document.getElementById(id)
 const icons={
  focus:'M2 6H7L9 3H15L17 6H22V20H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
@@ -118,8 +119,8 @@ const dialog=$('popup'),wait=ms=>new Promise(r=>setTimeout(r,ms))
 let s,busy=false,mode='walk',timer,zoom=1,tx=0,ty=0
 const slots={}
 let book=1
-try{const id=+localStorage.getItem('barksburg-livro-recente');if([2,3,4,5,6,7,8,9,10].includes(id))book=id}catch{}
-for(const id of [1,2,3,4,5,6,7,8,9,10]){
+try{const id=+localStorage.getItem('barksburg-livro-recente');if([2,3,4,5,6,7,8,9,10,11].includes(id))book=id}catch{}
+for(const id of [1,2,3,4,5,6,7,8,9,10,11]){
  try{slots[id]=JSON.parse(localStorage.getItem('barksburg-book37-'+id))}catch{}
 }
 s=slots[book]
@@ -136,7 +137,7 @@ function openBook(id){
  book=id;s=slots[id];campaign()
 }
 const actor=()=>s.team.find(h=>h.t===s.order[0])
-const name=h=>roster[h.t][0],bug=f=>f.vanestra?'Ferrões de Vanestra':types[kind(s,f)][0],enemy=f=>badge(['r','e'].includes(kind(s,f))?'rat':'insect')
+const name=h=>roster[h.t][0],bug=f=>f.final?'Vanestra':f.vanestra?'Ferrões de Vanestra':types[kind(s,f)][0],enemy=f=>badge(['r','e'].includes(kind(s,f))?'rat':'insect')
 const atlasPos=i=>(i%3*50)+'% '+Math.floor(i/3)*100+'%'
 const pic=t=>'<span class="portrait p'+t+'" style="--art:'+atlasPos(t)+'"></span>'
 function sheet(t){return heroArt(t)+stats(t)}
@@ -209,7 +210,7 @@ function home(){
  const crest='<div class="crest15">'+sprig+'<svg class="crown15" viewBox="0 0 80 55" aria-hidden="true"><path fill="#a3291f" stroke="#f4c87f" stroke-width="2" d="M11 18L27 29L40 8L53 29L69 18L62 43Q39 37 18 43Z"/><path fill="#f7d091" d="M9 14L24 33L40 6L55 33L71 14L64 43Q40 37 16 43ZM18 46Q40 40 62 46V50Q40 45 18 50Z"/><path fill="#812116" stroke="#fff1bc" d="M40 20L46 29L40 38L34 29Z"/><circle fill="#ffdd92" cx="9" cy="14" r="3"/><circle fill="#ffdd92" cx="71" cy="14" r="3"/><circle fill="#ffdd92" cx="40" cy="6" r="3"/></svg>'+sprig+'</div>'
  screen('cover','<canvas id="autumn" aria-hidden="true"></canvas><div class="dusk15"></div><button id="motion15"><i></i></button><div class="coverBody">'+crest+'<h2>Mice <i>&amp;</i> Mystics</h2><p class="tagline">Crônicas de Barksburg</p><div class="homeLinks">'+
  (saved?btn('continue',icon('flag'),'Continuar',map(s).name+' · Rodada '+s.round,true):'')+
- btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I a X',!saved)+
+ btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I a XI',!saved)+
  '<div class="twins"><button id="tutorial">Tutorial</button><button id="codex">'+icon('bag')+' Compêndio</button><button id="options">'+icon('sound')+' Ajustes</button></div></div></div><div class="bottomNote">Adaptação de fã　·　<a href="./farois.html">Brasa &amp; Bigodes</a></div>',{tutorial:learn,continue:resume,campaign:()=>campaign(),codex:()=>codex(),options:()=>settings(home)})
  openCover(dialog)
 }
@@ -218,9 +219,9 @@ function surface(n){
  return 'background-image:url('+m.art+'.webp);background-size:'+size+' '+size+';background-position:'+m.q%2*100+'% '+(m.q>1?100:0)+'%'
 }
 function campaign(){
- const d=chapters[book],startTile=book===6&&Fields.startRoom(slots[5])===2?'galley':d.start,saved=s&&!s.over
+ const d=book===11?{...chapters[11],grid:XI.grid(s?.rescue??XI.needsRescue(slots[8],slots[9]))}:chapters[book],startTile=book===6&&Fields.startRoom(slots[5])===2?'galley':d.start,saved=s&&!s.over
  const tabs=titles.slice(1).map((v,i)=>'<button data-book="'+(i+1)+'" aria-pressed="'+(book===i+1)+'">'+v+(slots[i+1]?.over==='win'?' ✓':'')+'</button>').join('')
- const tiles=d.grid.flat().map(t=>t?'<div class="piece37"><i style="position:absolute;inset:0;'+surface(C.tile[t])+(book===7||book===6&&t==='entrance'?';transform:rotate(-90deg)':'')+'"></i><span>'+maps[C.tile[t]].name+'</span>'+(t===startTile?'<b>Início</b>':'')+'</div>':'<div></div>').join('')
+ const tiles=d.grid.flat().map(t=>t?'<div class="piece37"><i style="position:absolute;inset:0;'+surface(C.tile[t])+(book===11&&t==='sewer'||book===7||book===6&&t==='entrance'?';transform:rotate(-90deg)':'')+'"></i><span>'+maps[C.tile[t]].name+'</span>'+(t===startTile?'<b>Início</b>':'')+'</div>':'<div></div>').join('')
  screen('campaign atlas37','<div class="folio"><button class="goBack" id="back">‹　Início</button><small>TRISTEZA E LEMBRANÇA</small><div class="tabs37">'+tabs+'</div><h2>'+d.title+'</h2><div class="layout37"><div class="tiles37'+(book>=9?' ninth':'')+'" style="--cols:'+d.grid[0].length+'">'+tiles+'</div><section><small>CAPÍTULO '+titles[book]+'　◆　'+d.count+' HERÓIS</small><p>'+C.goals[book]+'</p><p>'+C.rules[book]+'</p><strong>Fim do capítulo · página '+d.limit+'</strong></section></div><div class="chapterActions">'+(saved?'<button id="continue" class="primary">Continuar · '+map(s).name+'</button>':'')+'<button id="new" class="'+(saved?'':'primary')+'">'+(saved?'Recomeçar':book===4?'Reunir os seis':'Escolher heróis')+icon('next')+'</button></div></div>',{back:home,continue:resume,new:()=>select()},home)
  dialog.querySelectorAll('[data-book]').forEach(el=>el.onclick=()=>openBook(+el.dataset.book))
 }
@@ -320,8 +321,10 @@ function readTome(){
 
 function begin(ids){
  const startGame=()=>{
-  const state=C.beginBook(ids,book,{previous:slots[5],ninth:slots[9],kingRescued:book===9&&slots[8]?.over==='win'&&slots[8].kingRescued,brush:book===9?(slots[8]?.over==='win'?slots[8].brush:slots[5]?.over==='win'&&slots[5].brush):book===8&&slots[5]?.over==='win'&&slots[5].brush,maggie:book===8?[1,3].some(n=>slots[n]?.over==='win'&&slots[n].maggie):book===3&&slots[1]?.over==='win'&&slots[1].maggie})
-  A.inherit(state,slots[book-1])
+  const state=C.beginBook(ids,book,{previous:slots[5],eighth:slots[8],tenth:slots[10],ninth:slots[9],kingRescued:book===9&&slots[8]?.over==='win'&&slots[8].kingRescued,brush:book===9?(slots[8]?.over==='win'?slots[8].brush:slots[5]?.over==='win'&&slots[5].brush):book===8&&slots[5]?.over==='win'&&slots[5].brush,maggie:book===8?[1,3].some(n=>slots[n]?.over==='win'&&slots[n].maggie):book===3&&slots[1]?.over==='win'&&slots[1].maggie})
+  const prev=slots[book-1]
+  A.inherit(state,book===11&&prev?.continuation?.length?{...prev,team:prev.continuation}:prev)
+  if(book===11&&prev?.over==='win')for(const h of state.team)h.cheese+=prev.continuation?.find(v=>v.t===h.t)?.cheese||0
   if(book===8)state.maggie||=[1,3].some(n=>slots[n]?.over==='win'&&slots[n].maggie)
   if(book>3&&slots[3]?.over==='win'&&slots[3].meeps)state.meepsUnlocked=true
   prepareParty(state,()=>select(ids))
@@ -345,16 +348,16 @@ dialog.oncancel=e=>{
  if(escapeTo){e.preventDefault();escapeTo();return}
  if(coverOpen||!s||s.over||s.intro||busy)e.preventDefault()
 }
-function select(ids=book===10?X.group(slots[9]):book===9?[0,1]:book===4?[0,1,2,3,4,5]:book===2?[0,5,2,3]:[0,1,2,3]){
+function select(ids=book===10?X.group(slots[9]):book===9?[0,1]:[4,11].includes(book)?[0,1,2,3,4,5]:book===2?[0,5,2,3]:[0,1,2,3]){
  const reserve=book===10?X.reserve(slots[9]):[]
- const fixed=i=>book===10&&reserve.length>0||book===4||chapters[book].require?.includes(i)
+ const fixed=i=>book===10&&reserve.length>0||book===4||book===11||chapters[book].require?.includes(i)
  const picks=roster.map(([n,c],i)=>{
   const chosen=ids.includes(i)
   if(book===10&&(i===0||reserve.some(h=>h.t===i)))return '<button disabled class="pick p'+i+'" style="opacity:.45;--pos:'+atlasPos(i)+'"><span class="painting"></span><b>'+n+'</b><em>Capítulo IX</em></button>'
   if(book===9&&i===2)return '<button disabled class="pick p2" style="opacity:.44;--pos:'+atlasPos(i)+'"><span class="painting"></span><b>Nez</b><em>Em missão</em></button>'
   return '<button class="pick p'+i+(chosen?' chosen':'')+'" aria-pressed="'+chosen+'" data-t="'+i+'" style="--pos:' +atlasPos(i)+'"><span class="painting"></span><span class="badge">'+(i===5&&book===1||fixed(i)?icon('book'):chosen?'✓':'+')+'</span><b>'+n+'</b><em>'+c.split(' •')[0]+'</em></button>'
  }).join('')
- modal(book===10?'A equipe de Nez':book===9?'Collin e um companheiro':book===4?'Os seis heróis':'Escolha quatro heróis','<div class="ruling"><span>Companhia</span> <b>'+ids.length+' / '+chapters[book].count+'</b></div><div id="choose">'+picks+'</div><p class="fine">'+(book===10&&!reserve.length?'Sem vitória salva no IX, escolha quem ficou com Collin deixando esse rato de fora. Nez é obrigatório.':C.rules[book])+'</p>',[['Habilidades',()=>begin(ids)],['Voltar',()=>campaign()]],chapters[book].title,true)
+ modal(book===10?'A equipe de Nez':book===9?'Collin e um companheiro':[4,11].includes(book)?'Os seis heróis':'Escolha quatro heróis','<div class="ruling"><span>Companhia</span> <b>'+ids.length+' / '+chapters[book].count+'</b></div><div id="choose">'+picks+'</div><p class="fine">'+(book===10&&!reserve.length?'Sem vitória salva no IX, escolha quem ficou com Collin deixando esse rato de fora. Nez é obrigatório.':C.rules[book])+'</p>',[['Habilidades',()=>begin(ids)],['Voltar',()=>campaign()]],chapters[book].title,true)
  escapeTo=()=>campaign()
  dialog.querySelector('.cta').disabled=ids.length!==chapters[book].count
  dialog.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{
@@ -421,6 +424,7 @@ function gallery(back,all=false,query='',scroll=0){
  render();dialog.scrollTop=scroll
 }
 function showItem(i,h,found=false,page=null,back=found?leave:()=>inspect(h),previous=-1){
+ if(h&&s?.chapter===11&&(i===XI.ring||i===XI.blade))return modal(deck[i][0],'<p>'+(i===XI.ring?'O anel protege Collin da maldição da lâmina.':'Contra Vanestra, um acerto permite empurrá-la mesmo que ela se defenda. Sem espaço, ela sofre uma ferida extra.')+'</p>',[['Voltar',back]],'EQUIPAMENTO · FORJA')
  if(h&&s?.chapter===10&&i===X.bomb)return modal('Bomba Relógio','<div style="max-width:290px;margin:auto">'+gear(61)+'</div><p>Nez guarda a bomba até chegar à roda da Forja. Em uma casa marcada, use Plantar no lugar do ataque. Depois, qualquer rato pode usar uma ação para detonar.</p>',[['Voltar',back]],'MISSÃO · NEZ')
  const catnip=s?.chapter===6&&cards[i].ref===65
  const [kind,ic,bonus,originalDesc,req,color]=treasures[i],desc=catnip?'Afaste Brodie do Pátio após a derrota do corvo.':originalDesc,own=h&&h===actor()&&h.hp&&h.items.includes(i),usable=h&&canUse(i,h.t)
@@ -432,10 +436,10 @@ function showItem(i,h,found=false,page=null,back=found?leave:()=>inspect(h),prev
  if(own&&found&&!(book===9&&cards[i].ref===23))actions.push(['Descartar · +1 queijo',()=>{
   if(discardForCheese(s,h,i,previous))apply(name(h)+' trocou '+deck[i][0]+' por um queijo.')
  }])
- if(own&&cards[i].tinker&&h.t===2)actions.push(['Escolher equipamento',()=>{
+ if(own&&cards[i].tinker&&h.t===2)actions.push([book===11?'Escolher carta':'Escolher equipamento',()=>{
   const opts=exchangeOptions(s).sort((a,b)=>deck[a][0].localeCompare(deck[b][0]))
   if(!opts.length)return flash('Não há armas ou armaduras na pilha.')
-  panel('collection','<button data-back>Voltar</button><h2>Tesouro do Funileiro</h2><p>Escolha uma arma ou armadura. O tesouro será descartado.</p><div id="tiles9">'+opts.map(j=>'<button data-equip="'+j+'">'+relic(j)+'<b>'+deck[j][0]+'</b></button>').join('')+'</div>',()=>showItem(i,h,found,page,back,previous))
+  panel('collection','<button data-back>Voltar</button><h2>Tesouro do Funileiro</h2><p>Escolha '+(book===11?'uma carta de busca':'uma arma ou armadura')+'. O tesouro será descartado.</p><div id="tiles9">'+opts.map(j=>'<button data-equip="'+j+'">'+relic(j)+'<b>'+deck[j][0]+'</b></button>').join('')+'</div>',()=>showItem(i,h,found,page,back,previous))
   dialog.querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>{
    const j=+b.dataset.equip
    if(!exchange(s,h,j))return
@@ -492,7 +496,12 @@ function help(back){
  if(typeof back==='function')escapeTo=back
 }
 $('book').onclick=help
-function place(n){return '<div class="scene37" style="'+surface(n)+'" role="img" aria-label="'+maps[n].name+'"></div>'}
+function place(n){
+ if(book===11&&(s?.over==='win'||n===15&&s?.intro)){
+  const end=s.over==='win'
+  return '<img alt="'+(end?'Collin sob a lua':'Vanestra na Forja')+'" src="'+(end?'epilogue':'vanestra')+'.webp" style="display:block;width:100%;height:clamp(84px,20dvh,205px);object-fit:cover;border-radius:12px">'
+ }
+ return '<div class="scene37" style="'+surface(n)+'" role="img" aria-label="'+maps[n].name+'"></div>'}
 
 function pause(){
  const actions=[['flag','Continuar',leave],['book','Regras',()=>help(pause)],['bag','Cartas',()=>gallery(pause)],['star','Dados',()=>dicebook(pause)],['sound','Ajustes',()=>settings(pause)],['focus','Ver tabuleiro',()=>{leave();showBoard(true)}],['crown','Início',home]]
@@ -502,7 +511,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(i==='vurst'?'Vurst':typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=54')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=55')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -551,12 +560,12 @@ function encounterView(first=false){
  const count=foes(s).reduce((a,v)=>{const k=kind(s,v);a[k]=(a[k]||0)+1;return a},{})
  const ranks=Object.entries(count).map(([k,n])=>{
   const [one,many,img,atk,base]=types[k],def=base
-  return '<div class="host28">'+creature(img)+'<div><b>'+n+' × '+one+(n===1&&foes(s).find(f=>f.kind===k)?.hp>1?' · '+foes(s).find(f=>f.kind===k).hp+' PV':'')+'</b><span>Ataque '+atk+'　 Defesa '+def+'</span></div></div>'
+  return '<div class="host28">'+creature(img)+'<div><b>'+n+' × '+(k==='w'&&book===11?'Vanestra':one)+(n===1&&foes(s).find(f=>f.kind===k)?.hp>1?' · '+foes(s).find(f=>f.kind===k).hp+' PV':'')+'</b><span>Ataque '+atk+'　 Defesa '+def+'</span></div></div>'
  }).join('')
- const rows='<div class="story28">'+creature(types[foes(s)[0]?.kind||'r'][2])+'<strong>'+ (describeRow(c.row)||'Passagem livre')+'</strong></div>'
+ const rows='<div class="story28">'+creature(types[foes(s)[0]?.kind||'r'][2])+'<strong>'+ ((book===11&&s.room===15?'Vanestra e ':'')+describeRow(c.row)||'Passagem livre')+'</strong></div>'
  const effect=C.note(s)
  const msg=first?'Ao entrar':'Na sala agora'
- const body='<div class="face28"><div class="head28"><small>'+label+(special?'':'　◆　Nº '+String(c.id+1).padStart(2,'0'))+'</small><h2>'+c.title+'</h2></div><div class="paper28">'+rows+'<div class="surge28"><small>Quando a roda encher</small><strong>'+(s.chapter===10&&s.room===15?'Destroços sobre o último rato da iniciativa':s.chapter===9?(s.room===8?'Só avança a ampulheta':'Vurst volta aos lacaios'):s.chapter===5&&[2,6,7].includes(s.room)&&!s.surged[s.room]?'Sortear chefe':describeRow(c.surge)||'Coragem do Rei')+'</strong></div></div></div>'
+ const body='<div class="face28"><div class="head28"><small>'+label+(special?'':'　◆　Nº '+String(c.id+1).padStart(2,'0'))+'</small><h2>'+c.title+'</h2></div><div class="paper28">'+rows+'<div class="surge28"><small>Quando a roda encher</small><strong>'+(s.chapter===11&&s.room!==15?'Incêndio · defesa individual':s.chapter===10&&s.room===15?'Destroços sobre o último rato da iniciativa':s.chapter===9?(s.room===8?'Só avança a ampulheta':'Vurst volta aos lacaios'):s.chapter===5&&[2,6,7].includes(s.room)&&!s.surged[s.room]?'Sortear chefe':describeRow(c.surge)||'Coragem do Rei')+'</strong></div></div></div>'
  const details='<section class="side28"><small>'+msg+'　·　Página '+(first?c.page:s.page)+'</small><h3>'+map(s).name+'</h3>'+(ranks||'<p>A sala está livre.</p>')+'<p>'+effect+(count.g?' Baratas vorazes roubam um queijo ao ferir.':'')+'</p><button data-back class="cta">'+(first?'À batalha':'Voltar à mesa')+'</button></section>'
  const close=()=>{
   dialog.close()
@@ -578,7 +587,7 @@ function encounterView(first=false){
 
 function initiative(h,go){
  const line=s.sequence.filter(i=>C.hasTurn(s,i)),active=line.indexOf(s.order[0]),next=active<0?-1:line.indexOf(s.order.slice(1).find(id=>line.includes(id))??line[0])
- const title=i=>i==='vurst'?(IX.captain(s).ally?'Vurst aliado':'Vurst hostil'):typeof i==='string'?'Inimigos':roster[i][0]
+ const title=i=>XI.lane(i)?(i==='fang'?'Presas':'Teia'):i==='vurst'?(IX.captain(s).ally?'Vurst aliado':'Vurst hostil'):typeof i==='string'?'Inimigos':roster[i][0]
  const node=$('party')
  node.setAttribute('aria-label','Iniciativa da rodada '+s.round)
  node.style.setProperty('--slots',line.length)
@@ -587,12 +596,13 @@ function initiative(h,go){
  node.innerHTML='<small>Ordem</small>'+line.map((id,j)=>{
   const v=C.all(s).find(u=>u.t===id),now=j===active,soon=!now&&j===next,done=!s.order.includes(id)
   const label=now?'Agora':soon?next===0?'Reinicia':'A seguir':done?'Jogou':''
-  const details=id==='vurst'?'<div class="count10">'+IX.captain(s).hp+' PV</div>':v?'<div class="hp">'+Array.from({length:roster[v.t][6]},(_,i)=>'<b class="'+(i<v.hp?'live':i<v.hp+(v.poison||0)?'venom40':'')+'">'+icon('heart')+'</b>').join('')+'</div>':'<div class="count10">× '+foes(s).length+'</div>'
+  const details=XI.lane(id)?'<div class="count10">'+XI.boss(s).stacks[id].join(' / ')+' PV</div>':id==='vurst'?'<div class="count10">'+IX.captain(s).hp+' PV</div>':v?'<div class="hp">'+Array.from({length:roster[v.t][6]},(_,i)=>'<b class="'+(i<v.hp?'live':i<v.hp+(v.poison||0)?'venom40':'')+'">'+icon('heart')+'</b>').join('')+'</div>':'<div class="count10">× '+foes(s).length+'</div>'
   const cls=(now?' now':soon?' upcoming':'')+(done&&!soon?' played':'')
-  return '<button class="hero '+(v?'p'+id:'host10')+cls+'" data-h="'+id+'" aria-label="'+(j+1)+'. '+title(id)+' · '+(soon?then:label)+'" '+(now?'aria-current="step"':'')+'><i class="rank10">'+(done&&!soon?'✓':j+1)+'</i>'+(v?pic(id):id==='vurst'?creature(3):creature(types[foes(s)[0]?.kind||"r"][2]))+'<div><strong>'+title(id)+'</strong>'+details+'</div><span class="flag10">'+label+'</span>'+(v?(v.cheese?'<span class="spark">'+icon('cheese')+' '+v.cheese+'</span>':'')+ailments(v)+(v.items.length?'<i class="bagDot">'+icon('bag')+'</i>':''):'')+'</button>'
+  return '<button class="hero '+(v?'p'+id:'host10')+cls+'" data-h="'+id+'" aria-label="'+(j+1)+'. '+title(id)+' · '+(soon?then:label)+'" '+(now?'aria-current="step"':'')+'><i class="rank10">'+(done&&!soon?'✓':j+1)+'</i>'+(v?pic(id):XI.lane(id)?creature(8):id==='vurst'?creature(3):creature(types[foes(s)[0]?.kind||"r"][2]))+'<div><strong>'+title(id)+'</strong>'+details+'</div><span class="flag10">'+label+'</span>'+(v?(v.cheese?'<span class="spark">'+icon('cheese')+' '+v.cheese+'</span>':'')+ailments(v)+(v.items.length?'<i class="bagDot">'+icon('bag')+'</i>':''):'')+'</button>'
  }).join('')
  for(const b of node.querySelectorAll('button'))b.onclick=()=>{
   if(!go)return
+  if(XI.lane(b.dataset.h))return modal('Vanestra','<p>'+XI.status(XI.boss(s))+'</p><p>Presas avança para o corpo a corpo. Teia recua para a fornalha e ataca à distância. Cada pilha tem um turno por rodada.</p>',[['Voltar',leave]])
   if(b.dataset.h==='vurst')return modal('Capitão Vurst','<p>'+IX.captain(s).hp+' PV · '+(IX.captain(s).ally?'Aliado dos ratos':'Aliado dos lacaios')+'</p><p>Ao atacar, um queijo concede outro ataque. Na defesa, o queijo vai para a roda.</p>',[['Voltar',leave]])
   if(['foes','other'].includes(b.dataset.h))return encounterView()
   const u=s.team.find(h=>h.t===+b.dataset.h);if(u)inspect(u);else flash('Em '+map(s.away).name)
@@ -604,6 +614,7 @@ function stepPiece(unit,next){
  const pts=map(s).pts,[x,z]=pts[unit.p],[nx,nz]=pts[next]
  if(x!==nx||z!==nz)unit.facing=Math.atan2(nx-x,nz-z)
  unit.p=next
+ if(book===11&&unit.t!=null&&s.pipe==null){XI.reveal(s);if(s.pipe!=null&&s.turn)delete s.turn.back}
 }
 let previousTip
 function clearPath(){
@@ -1139,10 +1150,10 @@ $('quest').onclick=()=>{
 }
 function timeNotice(events){
  return new Promise(done=>{
-  const last=s.page>=s.limit||!live(s).length,warning=s.page===s.limit-1
+  const last=s.page>=s.limit||!C.all(s).some(h=>h.hp),warning=s.page===s.limit-1
   const note=document.createElement('dialog')
   note.className='notice14';note.setAttribute('aria-label','A ampulheta avançou')
-  note.innerHTML=badge('hour')+'<small>Página '+(s.page-events.length)+' → '+s.page+' de '+s.limit+'</small><h2>A ampulheta avançou</h2>'+clockStrip()+'<p>'+events.join(' ')+'</p><strong>'+(last?(live(s).length?'O tempo acabou.':'Todos os heróis foram capturados.'):warning?'Última chance! Mais um avanço encerra a fuga.':(book===5?'Parem a forja':book===4?'Libertem os vaga-lumes':book===2?'Libertem Lily':book===3?'Toquem o sino':'Cheguem à árvore')+' antes da página '+s.limit+'.')+'</strong><button>'+(last?'Ver desfecho':'Continuar')+'</button>'
+  note.innerHTML=badge('hour')+'<small>Página '+(s.page-events.length)+' → '+s.page+' de '+s.limit+'</small><h2>A ampulheta avançou</h2>'+clockStrip()+'<p>'+events.join(' ')+'</p><strong>'+(last?(live(s).length?'O tempo acabou.':'Todos os heróis foram capturados.'):warning?'Última chance! Mais um avanço encerra a fuga.':(book===11?'Fujam do castelo':book===5?'Parem a forja':book===4?'Libertem os vaga-lumes':book===2?'Libertem Lily':book===3?'Toquem o sino':'Cheguem à árvore')+' antes da página '+s.limit+'.')+'</strong><button>'+(last?'Ver desfecho':'Continuar')+'</button>'
   document.body.append(note)
   note.oncancel=e=>e.preventDefault()
   note.querySelector('button').onclick=()=>{note.close();note.remove();done()}
@@ -1167,7 +1178,12 @@ async function crowAttack(v){
 function wound(h,n){
  h.hp=Math.max(0,h.hp-n)
  if(!h.hp){
-  const lost=h.items.filter(i=>!(book===9&&[17,23].includes(cards[i].ref))&&isWorn(h,i)&&canUse(i,h.t))
+  if(book===11&&s.room===15&&h.items.includes(XI.blade)){
+   const recipients=live(s)
+   if(recipients.length)XI.transfer(s,h,recipients[0])
+   if(recipients.length>1)s.chooseBlade=true
+  }
+  const lost=h.items.filter(i=>!([9,11].includes(book)&&[17,23].includes(cards[i].ref))&&isWorn(h,i)&&canUse(i,h.t))
   h.items=h.items.filter(i=>!lost.includes(i));s.discard.push(...lost);h.weapon=-1
   if(lost.length)record(s,'Equipamento perdido · '+lost.map(i=>deck[i][0]).join(', '))
   Status.clear(h);A.expire(s,h)
@@ -1175,7 +1191,15 @@ function wound(h,n){
 }
 async function resolve(){
  let ended=settle()
- if(!ended&&s.notice){const msg=s.notice;delete s.notice;await fieldNotice('A partida de Maggie',msg)}
+ if(!ended&&s.chooseBlade){
+  delete s.chooseBlade
+  const source=live(s).find(h=>h.items.includes(XI.blade))
+  if(source){
+   const target=await ask('Lâmina da Tristeza','Quem continuará a luta?',live(s).map(h=>[name(h),h]),'Manter com '+name(source))
+   if(target&&source!==target){source.weapon=-1;XI.transfer(s,source,target)}
+  }
+ }
+ if(!ended&&s.notice){const msg=s.notice;delete s.notice;await fieldNotice(book===11?'A queda de Vanestra':'A partida de Maggie',msg)}
  if(s.timeEvents?.length){
   const events=s.timeEvents.splice(0)
   draw()
@@ -1193,10 +1217,23 @@ function settle(){
   s.wheel-=6;advanceTime('A roda completou seis fatias.')
   if(s.page>=s.limit){s.over='loss';return true}
   const eventIndex=s.timeEvents.length-1
+  if(book===11&&s.room!==15){
+   cue('hit')
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('field').animate([{filter:'brightness(1)'},{filter:'sepia(.86) saturate(3) brightness(1.55)',offset:.32},{filter:'brightness(1)'}],{duration:720})
+  }
   const msg=C.surge(s,wound);record(s,msg);s.timeEvents[eventIndex]+=' '+msg
-  if(book===10&&C.fall(s))return true
+  if(book>=10&&C.fall(s))return true
  }
- if(!foes(s).length)for(const h of s.team)if(!h.hp){
+ if(book===11&&s.away){
+  for(const area of [s,s.away]){
+   const partner=area===s?s.away:s
+   if(!live(area).length&&!foes(area).length&&live(partner).length){
+    for(const h of area.team){h.hp=roster[h.t][6];h.p=live(partner)[0].p;partner.team.push(h)}
+    area.team=[]
+   }
+  }
+ }
+ if(!foes(s).length&&live(s).length)for(const h of s.team)if(!h.hp){
 
   h.hp=roster[h.t][6];h.p=live(s).find(v=>v!==h).p;record(s,name(h)+' voltou ao grupo.')
  }
@@ -1207,7 +1244,7 @@ async function battle(h,f,against,opt={}){
  follow(against?f:h,260,false,against?h:f)
  const pool=combatPool(s,h,against,f,opt)
  const incoming=against?(opt.captainAttack??Array.from({length:pool.attack},die)):null
- const hits=incoming?.filter(n=>dice[n].sword).length
+ const hits=incoming?.filter(n=>dice[n][opt.silk?'bow':'sword']).length
  const title=against?bug(f)+' × '+name(h):name(h)+' × '+bug(f)
  const prompt=against?(hits?hits+(hits===1?' acerto':' acertos')+' · Cada escudo bloqueia 1.':'O ataque errou. Ainda dá para ganhar queijo.'):pool.bow?'Cada arco vale um acerto.':'Cada espada vale um acerto.'+(h.weapon===0?' Com estrela, vale dois.':'')
  let r,result
@@ -1243,6 +1280,22 @@ async function battle(h,f,against,opt={}){
    const effect=Status.hit(s,h,f.vanestra?'s':kind(s,f),r.damage)
    wound(h,r.damage)
    if(effect){const msg=name(h)+' · '+Status.effects[effect][0];record(s,msg);flash(msg)}
+  }
+  return
+ }
+ if(f.final){
+  if(r.hits&&h.weapon===XI.blade&&!pool.bow){
+   const spaces=XI.push(s,h,f)
+   if(!spaces.length){r.damage++;record(s,'Vanestra encurralada · ferimento extra.')}
+   else{
+    const dest=await new Promise(done=>pickSpace('Empurrar Vanestra',p=>spaces.includes(p),done,f.p,()=>{dialog.close();done(null)}))
+    if(dest!=null)stepPiece(f,dest)
+   }
+  }
+  if(r.damage){
+   const a=f.stacks
+   const lane=a.fang.length===a.silk.length&&a.fang.length?await ask('Vanestra',XI.status(f),[['Ferir Presas','fang'],['Ferir Teia','silk']],'Primeira disponível'):null
+   XI.damage(s,f,r.damage,lane)
   }
   return
  }
@@ -1382,9 +1435,20 @@ async function enemies(){
  const slowed=s.slow;s.slow=false
  const used=new Set()
  const dist=f=>Math.min(...live(s).map(h=>routes(s,f.p)[h.p].length))
- for(const f of foes(s).filter(f=>!f.captain).sort((a,b)=>dist(a)-dist(b))){
-  if(!live(s).length)break
+ const lane=s.order[0]
+ for(const f of foes(s).filter(f=>!f.captain&&(XI.lane(lane)?f.final:!f.final)).sort((a,b)=>dist(a)-dist(b))){
+  if(!live(s).length){
+   if(book!==11)break
+   if(XI.pursue(s,f))record(s,'Um lacaio seguiu pela corrente.')
+   continue
+  }
   if(!f.hp)continue
+  if(f.final&&lane==='silk'){
+   XI.retreat(s,f,dice[die()].steps);draw()
+   const target=priority(s,f)[0]
+   if(target){await battle(target,f,true,{silk:true});if(await resolve())return}
+   continue
+  }
   if(f.trapped){
    delete f.trapped
    const n=die(),stopped=dice[n].star
@@ -1475,7 +1539,11 @@ async function pass(horn=false){
  const u=actor()
  if(u?.hp&&water(s,u.p)&&s.float==null){
   const next=downstream(s,u.p)
-  if(next<0){wound(u,u.hp);flash('A correnteza levou '+name(u)+'.')}
+  if(book===11&&next<0){
+   C.drift(s,u)
+   if(s.over){s.turn=null;return finish()}
+   flash(name(u)+(next===-1?' escapou!':' chegou ao Esgoto.'))
+  }else if(next<0){wound(u,u.hp);flash('A correnteza levou '+name(u)+'.')}
   else if(next!==u.p){u.p=next;record(s,'A correnteza arrastou '+name(u)+'.')}
  }
  if(book===9&&IX.escape(s,u)){
@@ -1517,13 +1585,23 @@ function claim(h,ref){
  modal(specialName(ref),'<p>'+(book===8?'O elixir fica com '+name(h)+'. Reúnam o grupo na cama do rei.':ref==='brush'?'A escova vai para a reserva. O prazo aumentou uma página.':'Um ferimento curado.')+'</p>',[['Continuar',leave]])
 }
 function exitOptions(){
- const labels={...X.labels,...IX.labels,...VIII.labels,release:'Libertar Lily',win:'Concluir capítulo',split:'Dividir os trios',bell:'Tocar campainha',grape:'Pegar a uva'}
+ const labels={...XI.labels,...X.labels,...IX.labels,...VIII.labels,release:'Libertar Lily',win:'Concluir capítulo',split:'Dividir os trios',bell:'Tocar campainha',grape:'Pegar a uva'}
  const options=C.choices(s,actor()).map(dest=>[book===7?Tome.label(s,dest):labels[dest]||'Ir para '+maps[dest].name,()=>advance(dest)])
  modal('O que fazer agora?','<p>'+C.note(s)+'</p>',[...options,['Continuar nesta sala',leave],['Encerrar turno aqui',pass]],map(s).name)
 }
 async function advance(dest){
  const h=actor()
  if(!C.choices(s,h).includes(dest))return
+ if(book===11){
+  if(dest==='rescueKing'){
+   XI.rescue(s,h);mode='walk';update()
+   await fieldNotice('Andon está salvo','A escova se desfaz. Maginos transforma o rei em um pequeno rato branco. Nez o acolhe nos braços. O limite avança duas páginas.')
+   return
+  }
+  const gate=XI.gates(s).find(([p,n])=>p===h.p&&n===dest)
+  if(!gate)return
+  C.visit(s,dest,gate[2]);zoom=1;fit();cue('loot');return run()
+ }
  if(book===10){
   if(typeof dest==='number'){
    const gate=X.gates(s).find(([p,n])=>p===h.p&&n===dest)
@@ -1611,8 +1689,8 @@ function wagerMenu(h){
 
 function finish(){
  busy=false;update();const win=s.over==='win';cue(win?'win':'loss')
- const ends=['','Os ratos chegaram à árvore de Barksburg.','Lily está livre e o caminho de volta está seguro.','Meeps voltou para Maginos. As informações revelam os planos de Vanestra.','Os lacaios foram derrotados na Forja.','Brodie foi derrotado. A Garra de Brodie entra na reserva.','O Pátio está livre. O velho corvo parte com a mensagem para Nextor. Do alto da árvore, os heróis avistam um exército diante do castelo.','O tomo está a salvo. Maginos descobriu quando a rainha será obrigada a mostrar sua verdadeira forma.',s?.kingRescued?'Andon escapou com o grupo. A Lâmina da Tristeza está segura.':'Andon está curado. Os aposentos estão livres e a lâmina está com o grupo.','Os dois ratos escaparam com o Anel da Lembrança. Vurst ficou para enfrentar Vanestra. Seus equipamentos e queijos foram preservados.','A engrenagem está em ruínas e a Forja está livre. Nez ouve um grito de fúria. Vanestra está a caminho.']
- modal(win?'Capítulo concluído':'Fim da aventura',place(s.room)+'<p>'+(win?ends[book]:book===2&&C.all(s).some(h=>h.t===5&&!h.hp)?'Lily foi capturada.':s.page>=s.limit?'A ampulheta atingiu o limite.':'O grupo foi capturado.')+'</p>',[...(win&&book<10?[['Próximo capítulo',()=>openBook(book+1)]]:[]),['Jogar novamente',()=>select()],['Início',home]],chapters[book].title)
+ const ends=['','Os ratos chegaram à árvore de Barksburg.','Lily está livre e o caminho de volta está seguro.','Meeps voltou para Maginos. As informações revelam os planos de Vanestra.','Os lacaios foram derrotados na Forja.','Brodie foi derrotado. A Garra de Brodie entra na reserva.','O Pátio está livre. O velho corvo parte com a mensagem para Nextor. Do alto da árvore, os heróis avistam um exército diante do castelo.','O tomo está a salvo. Maginos descobriu quando a rainha será obrigada a mostrar sua verdadeira forma.',s?.kingRescued?'Andon escapou com o grupo. A Lâmina da Tristeza está segura.':'Andon está curado. Os aposentos estão livres e a lâmina está com o grupo.','Os dois ratos escaparam com o Anel da Lembrança. Vurst ficou para enfrentar Vanestra. Seus equipamentos e queijos foram preservados.','A engrenagem está em ruínas e a Forja está livre. Nez ouve um grito de fúria. Vanestra está a caminho.','Os seis atravessam o fosso e voltam a Barksburg. O castelo arde, mas o velho carvalho permanece de pé. Mais tarde, Collin sobe à muralha. Um a um, os amigos se juntam a ele. Sob a lua, olham para além da cidade. Ainda há muito a fazer.']
+ modal(win&&book===11?'Epílogo · Tristeza e Lembrança':win?'Capítulo concluído':'Fim da aventura',place(s.room)+'<p>'+(win?ends[book]:book===2&&C.all(s).some(h=>h.t===5&&!h.hp)?'Lily foi capturada.':s.page>=s.limit?'A ampulheta atingiu o limite.':'O grupo foi capturado.')+'</p>',[...(win&&book<11?[['Próximo capítulo',()=>openBook(book+1)]]:[]),['Jogar novamente',()=>select()],['Início',home]],chapters[book].title)
 
 }
 function checkWeb(h,steps){
@@ -1642,7 +1720,7 @@ async function soundHorn(){
 }
 async function run(){
  busy=true;mode='walk';save();draw()
- if(s.over||(book===8||book===10)&&C.fall(s))return finish()
+ if(s.over||(book===8||book>=10)&&C.fall(s))return finish()
  if(book===7&&s.failedExit){delete s.failedExit;return pass()}
  if(book===7&&s.tome&&!s.readTome)return readTome()
  if(s.wheel>=6&&await resolve())return
@@ -1657,7 +1735,7 @@ async function run(){
  }
  if(s.encounter.pending)return encounterView(true)
  if(book===9&&[2,6].includes(s.room)&&!s.maggieLeft&&!foes(s).length&&await resolve())return
- if(book===9&&!C.hasTurn(s,s.order[0])){advanceOrder();save()}
+ if((book===9||book===11)&&!C.hasTurn(s,s.order[0])){advanceOrder();save()}
  if(foes(s).some(f=>f.fresh)){await earlyShot();if(await resolve())return;save()}
  if(s.order[0]==='vurst')return captainTurn()
  if(typeof s.order[0]==='string'){if(!foes(s).length)return pass();await wait(260);return enemies()}

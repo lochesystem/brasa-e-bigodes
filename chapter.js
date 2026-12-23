@@ -173,7 +173,7 @@ export function specialAt(s,h){
  if(ref!=null&&!s.specials?.[ref]&&s.deck.includes(cardId(ref)))return cardId(ref)
 }
 export function exchangeOptions(s){
- return s.deck.filter(i=>cards[i].weapon||['Peitoral','Escudo','Elmo'].includes(cards[i].slot))
+ return s.deck.filter(i=>s.chapter===11||cards[i].weapon||['Peitoral','Escudo','Elmo'].includes(cards[i].slot))
 }
 export function exchange(s,h,i){
  const id=cardId(3)
@@ -243,10 +243,11 @@ export function start(ids,chapter=1){
  s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===5?6:chapter===4?7:chapter===3?5:chapter===2?6:0);return s
 }
 export const itinerary=[0,1,4,2,5,3]
-export const water=(s,p)=>s.chapter===10&&s.room===13&&p>=12&&p<=15||s.room===1&&p>=24||s.chapter===9&&s.room===12&&[3,4].includes(p)
+export const water=(s,p)=>s.chapter===11&&(s.room===13&&p>=12&&p<=15||s.room===12&&[3,4].includes(p))||s.chapter===10&&s.room===13&&p>=12&&p<=15||s.room===1&&p>=24||s.chapter===9&&s.room===12&&[3,4].includes(p)
 // Channel indices increase toward the bottom. Painted arrows point toward rows 24/25.
 export function downstream(s,p){
  if(!water(s,p)||s.float!=null)return p
+ if(s.chapter===11&&(s.room===13&&p===12||s.room===12&&p===4))return -2
  if(s.room===13)return p>12&&occupancy(s,p-1)<4?p-1:p
  if(s.room===12)return p===3&&occupancy(s,4)<4?4:p
  if(p<26)return -1
@@ -365,7 +366,7 @@ export function combatPool(s,u,enemy=false,f,opt={}){
  let {atk,def,ranged}=equipment(u)
  const {extra,marked}=effects(s,u,f)
  const k=opt.skill
- if(enemy)return {attack,defense:def+(u.guard||0)+extra+(opt.resolve?2:0),bow:false}
+ if(enemy)return {attack,defense:def+(u.guard||0)+extra+(opt.resolve?2:0),bow:!!opt.silk}
  const armor=f?.copper?defenseV(s):f?.kind==="w"&&!s.story?shell(s):defense
  let value=atk+Number(!!s.valor)+(s.turn?.boost?2:0)+(u.extra||0)
  if(s.story&&u.t===2&&u.weapon<0&&u.p===f?.p)value--
