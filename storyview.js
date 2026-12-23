@@ -3,7 +3,8 @@ import {cast,scenes} from './chronicle.js?v=60'
 import {chapters} from './storybook.js'
 import {storyTheme} from './story-score.js?v=62'
 import {cue,storyMusic} from './sound.js?v=75'
-const art=id=>'url("./hq-'+id+'.webp'+(id==='p2'?'?v=61':'')+'")'
+const artPath=id=>'./hq-'+id+'.webp'+(id==='c1'?'?v=78':id==='p2'?'?v=61':'')
+const art=id=>'url("'+artPath(id)+'")'
 const roman=' I II III IV V VI VII VIII IX X XI'.split(' ')
 export function playStory(n,keys,room='',record=null,remote=null){
  const frames=keys.flatMap(key=>(scenes[n][key]||[]).map((line,i)=>({key,line,theme:storyTheme(n,key,i)})))
@@ -89,7 +90,7 @@ export function playStory(n,keys,room='',record=null,remote=null){
    typing=setInterval(()=>{text.textContent=full.slice(0,++i);if(i>=full.length)complete()},26)
   }
   const nextID=frames[at+1]?.line.split('|')[0]
-  if(nextID?.startsWith('#'))new Image().src='./hq-'+nextID.slice(1)+'.webp'
+  if(nextID?.startsWith('#'))new Image().src=artPath(nextID.slice(1))
  }
  function toggle(){
   history.hidden=!history.hidden
