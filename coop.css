@@ -1,0 +1,28 @@
+@font-face{font-family:mesa;src:url(body.woff2)}
+.guest65{margin:0;min-height:100dvh;background:radial-gradient(ellipse at top,#203b3e,#090e19 78%);color:#faeed7;font:17px mesa,sans-serif}
+#table65{margin:auto;max-width:920px;padding:20px;text-align:center}
+#table65 h1{font:small-caps bold clamp(22px,4vw,36px) Georgia;margin:9px}
+#table65 small,#table65 a,#table65 b,#table65 h1{color:#f6cc88}
+#table65 a{display:block;padding:20px}
+#table65 button,#coop65 button,#room65{background:#182532;border:1px solid #c2995a;color:#ffe2b1;border-radius:10px;font:inherit;padding:10px;margin:4px;cursor:pointer}
+#table65 button:disabled,#coop65 button:disabled{opacity:.62}
+#coop65,#table65{overflow-wrap:anywhere}
+#table65 textarea,#coop65 textarea{box-sizing:border-box;width:100%;height:54px;padding:8px;background:#101920;color:#ead7ad;border:1px solid #917450;border-radius:8px}
+#table65 .map65{position:relative;width:min(90vw,54dvh,530px);aspect-ratio:1;margin:12px auto;border:2px solid #d1aa66;box-shadow:0 12px 36px #0007}
+#table65 .map65 button{position:absolute;translate:-50% -50%;padding:0;margin:0;width:10%;height:10%;border-radius:50%;font:bold clamp(10px,2.2vw,15px) mesa;opacity:1;background:#13232f;color:white;box-shadow:0 2px 4px #000}
+#table65 .map65 button:not(:disabled){border:2px solid #fff0b2;background:#006257}
+#table65 .map65 .foe{background:#7e2f27}
+#table65 .map65 .foe:not(:disabled){background:#c53121}
+#table65 .strip65{max-width:100%;max-height:39dvh}
+#table65 .seat65,#coop65 .seat65{background:#e6bb75;color:#161622}
+#table65 .read65{white-space:pre-line;line-height:1.4;max-height:40dvh;overflow:auto}
+#room65{position:fixed;top:10%;left:50%;transform:translateX(-50%);z-index:120;font-size:13px;padding:4px 10px;max-width:68vw}
+#popup #coop65 button{font-size:15px;min-height:38px}
+#popup #coop65{padding:4px;text-align:center}
+#popup #coop65 small{display:block}
+#popup.cover #coopLink65{font:600 clamp(14px,2.2dvh,18px) Body;color:#f9da99;background:#101a29e6;min-height:38px;padding:7px 12px;border:1px solid #ae8b55;border-radius:14px}
+#popup.cover .homeLinks:has(#coopLink65){margin-top:clamp(7px,3dvh,38px);gap:6px}
+@media(max-height:530px){
+ #popup.cover .homeLinks:has(#coopLink65){gap:3px;margin-top:3px}
+ #popup.cover #coopLink65{min-height:30px;padding:4px}
+}

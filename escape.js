@@ -119,12 +119,27 @@ if(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints){
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);if(el.title)el.setAttribute('aria-label',el.title)})
 for(let i=0;i<85;i++)$('stars').insertAdjacentHTML('beforeend','<i style="top:'+Math.random()*100+'%;left:'+Math.random()*100+'%;animation-delay:-'+Math.random()*9+'s"></i>')
 const dialog=$('popup'),wait=ms=>new Promise(r=>setTimeout(r,ms))
+const webTable=!window.BrasaScene&&new URLSearchParams(location.search).has('coop')
+let session65=null
+function closeTable(){
+ session65?.stop()
+ session65=null
+}
+async function seatParty(state,play){
+ closeTable()
+ if(!webTable||training)return play()
+ const {host}=await import('./coop.js?v=65')
+ const party=[...new Set([...C.all(state).map(h=>h.t),...(state.coopParty||[])])]
+ state.coopParty=party
+ session65=host({party,title:chapters[state.chapter].title,start:play,read:()=>({s,busy,mode,bug}),back:campaign})
+ escapeTo=campaign
+}
 let s,busy=false,mode='walk',timer,zoom=1,tx=0,ty=0
 const slots={}
 let book=1
-try{const id=+localStorage.getItem('barksburg-livro-recente');if([2,3,4,5,6,7,8,9,10,11].includes(id))book=id}catch{}
+try{const id=+localStorage.getItem((webTable?'barksburg-coop-recent':'barksburg-livro-recente'));if([2,3,4,5,6,7,8,9,10,11].includes(id))book=id}catch{}
 for(const id of [1,2,3,4,5,6,7,8,9,10,11]){
- try{slots[id]=JSON.parse(localStorage.getItem('barksburg-book37-'+id))}catch{}
+ try{slots[id]=JSON.parse(localStorage.getItem((webTable?'barksburg-coop65-':'barksburg-book37-')+id))}catch{}
 }
 s=slots[book]
 let training=null
@@ -132,11 +147,12 @@ const save=()=>{
  if(training)return
  slots[book]=s
  try{
-  localStorage.setItem('barksburg-book37-'+book,JSON.stringify(s))
-  localStorage.setItem('barksburg-livro-recente',book)
- }catch{}
+  localStorage.setItem((webTable?'barksburg-coop65-':'barksburg-book37-')+book,JSON.stringify(s))
+  localStorage.setItem((webTable?'barksburg-coop-recent':'barksburg-livro-recente'),book)
+ }catch{if(webTable)flash('Sem espaço para salvar a campanha neste aparelho.')}
 }
 function openBook(id){
+ closeTable()
  book=id;s=slots[id];campaign()
 }
 const actor=()=>s.team.find(h=>h.t===s.order[0])
@@ -216,7 +232,7 @@ function resume(){
   if(state.chapter>3&&slots[3]?.over==='win'&&slots[3].meeps)state.meepsUnlocked=true
   return prepareParty(state,home)
  }
- coverOpen=false;run()
+ seatParty(s,()=>{coverOpen=false;escapeTo=null;run()})
 }
 function learn(){
  const original={s,book,mode,busy,zoom,tx,ty}
@@ -234,6 +250,7 @@ function learn(){
  training.index()
 }
 function home(){
+ closeTable()
  if(studioDone)score(null)
  coverOpen=true
  const saved=s&&!s.over
@@ -242,8 +259,9 @@ function home(){
  const crest='<div class="crest15">'+sprig+'<svg class="crown15" viewBox="0 0 80 55" aria-hidden="true"><path fill="#a3291f" stroke="#f4c87f" stroke-width="2" d="M11 18L27 29L40 8L53 29L69 18L62 43Q39 37 18 43Z"/><path fill="#f7d091" d="M9 14L24 33L40 6L55 33L71 14L64 43Q40 37 16 43ZM18 46Q40 40 62 46V50Q40 45 18 50Z"/><path fill="#812116" stroke="#fff1bc" d="M40 20L46 29L40 38L34 29Z"/><circle fill="#ffdd92" cx="9" cy="14" r="3"/><circle fill="#ffdd92" cx="71" cy="14" r="3"/><circle fill="#ffdd92" cx="40" cy="6" r="3"/></svg>'+sprig+'</div>'
  screen('cover','<canvas id="autumn" aria-hidden="true"></canvas><div class="dusk15"></div><button id="motion15"><i></i></button><div class="coverBody">'+crest+'<h2>Mice <i>&amp;</i> Mystics</h2><p class="tagline">Crônicas de Barksburg</p><div class="homeLinks">'+
  (saved?btn('continue',icon('flag'),'Continuar',map(s).name+' · Rodada '+s.round,true):'')+
- btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I a XI',!saved)+
- '<div class="twins"><button id="tutorial">Tutorial</button><button id="codex">'+icon('bag')+' Compêndio</button><button id="options">'+icon('sound')+' Ajustes</button></div></div></div><div class="bottomNote">Adaptação de fã　·　<a href="./farois.html">Brasa &amp; Bigodes</a></div>',{tutorial:learn,continue:resume,campaign:()=>campaign(),codex:()=>codex(),options:()=>settings(home)})
+ btn('campaign',icon('book'),webTable?'Campanha cooperativa':'Campanha',webTable?'Sua sala · progresso do anfitrião':saved?'':'Capítulos I a XI',!saved)+
+ (!window.BrasaScene?'<button id="coopLink65" class="link65">'+(webTable?'Voltar ao modo solo':'Multiplayer · Criar sala')+'</button>':'')+
+ '<div class="twins"><button id="tutorial">Tutorial</button><button id="codex">'+icon('bag')+' Compêndio</button><button id="options">'+icon('sound')+' Ajustes</button></div></div></div><div class="bottomNote">Adaptação de fã　·　<a href="./farois.html">Brasa &amp; Bigodes</a></div>',{coopLink65:()=>location.assign(webTable?'./':'./?coop=1'),tutorial:learn,continue:resume,campaign:()=>campaign(),codex:()=>codex(),options:()=>settings(home)})
  openCover(dialog)
 }
 function surface(n){
@@ -251,10 +269,11 @@ function surface(n){
  return 'background-image:url('+m.art+'.webp);background-size:'+size+' '+size+';background-position:'+m.q%2*100+'% '+(m.q>1?100:0)+'%'
 }
 function campaign(){
+ closeTable()
  const d=book===11?{...chapters[11],grid:XI.grid(s?.rescue??XI.needsRescue(slots[8],slots[9]))}:chapters[book],startTile=book===6&&Fields.startRoom(slots[5])===2?'galley':d.start,saved=s&&!s.over
  const tabs=titles.slice(1).map((v,i)=>'<button data-book="'+(i+1)+'" aria-pressed="'+(book===i+1)+'">'+v+(slots[i+1]?.over==='win'?' ✓':'')+'</button>').join('')
  const tiles=d.grid.flat().map(t=>t?'<div class="piece37"><i style="position:absolute;inset:0;'+surface(C.tile[t])+(book===11&&t==='sewer'||book===7||book===6&&t==='entrance'?';transform:rotate(-90deg)':'')+'"></i><span>'+maps[C.tile[t]].name+'</span>'+(t===startTile?'<b>Início</b>':'')+'</div>':'<div></div>').join('')
- screen('campaign atlas37','<div class="folio"><button class="goBack" id="back">‹　Início</button><small>TRISTEZA E LEMBRANÇA</small><div class="tabs37">'+tabs+'</div><h2>'+d.title+'</h2><div class="layout37"><div class="tiles37'+(book>=9?' ninth':'')+'" style="--cols:'+d.grid[0].length+'">'+tiles+'</div><section><small>CAPÍTULO '+titles[book]+'　◆　'+d.count+' HERÓIS</small><p>'+C.goals[book]+'</p><p>'+C.rules[book]+'</p><strong>Fim do capítulo · página '+d.limit+'</strong></section></div><div class="chapterActions"><button id="review57">História</button>'+(saved?'<button id="continue" class="primary">Continuar · '+map(s).name+'</button>':'')+'<button id="new" class="'+(saved?'':'primary')+'">'+(saved?'Recomeçar':book===4?'Reunir os seis':'Escolher heróis')+icon('next')+'</button></div></div>',{back:home,review57:revisit,continue:resume,new:()=>select()},home)
+ screen('campaign atlas37','<div class="folio"><button class="goBack" id="back">‹　Início</button><small>'+(webTable?'COOPERATIVO · ANFITRIÃO':'TRISTEZA E LEMBRANÇA')+'</small><div class="tabs37">'+tabs+'</div><h2>'+d.title+'</h2><div class="layout37"><div class="tiles37'+(book>=9?' ninth':'')+'" style="--cols:'+d.grid[0].length+'">'+tiles+'</div><section><small>CAPÍTULO '+titles[book]+'　◆　'+d.count+' HERÓIS</small><p>'+C.goals[book]+'</p><p>'+C.rules[book]+'</p><strong>Fim do capítulo · página '+d.limit+'</strong></section></div><div class="chapterActions"><button id="review57">História</button>'+(saved?'<button id="continue" class="primary">Continuar · '+map(s).name+'</button>':'')+'<button id="new" class="'+(saved?'':'primary')+'">'+(saved?'Recomeçar':book===4?'Reunir os seis':'Escolher heróis')+icon('next')+'</button></div></div>',{back:home,review57:revisit,continue:resume,new:()=>select()},home)
  dialog.querySelectorAll('[data-book]').forEach(el=>el.onclick=()=>openBook(+el.dataset.book))
 }
 
@@ -382,6 +401,7 @@ dialog.oncancel=e=>{
  if(coverOpen||!s||s.over||s.intro||busy)e.preventDefault()
 }
 function select(ids=book===10?X.group(slots[9]):book===9?[0,1]:[4,11].includes(book)?[0,1,2,3,4,5]:book===2?[0,5,2,3]:[0,1,2,3]){
+ closeTable()
  const reserve=book===10?X.reserve(slots[9]):[]
  const fixed=i=>book===10&&reserve.length>0||book===4||book===11||chapters[book].require?.includes(i)
  const picks=roster.map(([n,c],i)=>{
@@ -390,7 +410,7 @@ function select(ids=book===10?X.group(slots[9]):book===9?[0,1]:[4,11].includes(b
   if(book===9&&i===2)return '<button disabled class="pick p2" style="opacity:.44;--pos:'+atlasPos(i)+'"><span class="painting"></span><b>Nez</b><em>Em missão</em></button>'
   return '<button class="pick p'+i+(chosen?' chosen':'')+'" aria-pressed="'+chosen+'" data-t="'+i+'" style="--pos:' +atlasPos(i)+'"><span class="painting"></span><span class="badge">'+(i===5&&book===1||fixed(i)?icon('book'):chosen?'✓':'+')+'</span><b>'+n+'</b><em>'+c.split(' •')[0]+'</em></button>'
  }).join('')
- modal(book===10?'A equipe de Nez':book===9?'Collin e um companheiro':[4,11].includes(book)?'Os seis heróis':'Escolha quatro heróis','<div class="ruling"><span>Companhia</span> <b>'+ids.length+' / '+chapters[book].count+'</b></div><div id="choose">'+picks+'</div><p class="fine">'+(book===10&&!reserve.length?'Sem vitória salva no IX, escolha quem ficou com Collin deixando esse rato de fora. Nez é obrigatório.':C.rules[book])+'</p>',[['Habilidades',()=>begin(ids)],['Voltar',()=>campaign()]],chapters[book].title,true)
+ modal(book===10?'A equipe de Nez':book===9?'Collin e um companheiro':[4,11].includes(book)?'Os seis heróis':'Escolha quatro heróis','<div class="ruling"><span>Companhia</span> <b>'+ids.length+' / '+chapters[book].count+'</b></div><div id="choose">'+picks+'</div><p class="fine">'+(book===10&&!reserve.length?'Sem vitória salva no IX, escolha quem ficou com Collin deixando esse rato de fora. Nez é obrigatório.':C.rules[book])+'</p>',[[webTable?'Preparar companhia':'Habilidades',()=>begin(ids)],['Voltar',()=>campaign()]],chapters[book].title,true)
  escapeTo=()=>campaign()
  dialog.querySelector('.cta').disabled=ids.length!==chapters[book].count
  dialog.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{
@@ -718,7 +738,7 @@ function draw(gait){
  scene?.sync(s,h,gait)
  field.querySelectorAll('.spot').forEach(b=>{
   let pressed=null,inspected=false
-  b.onclick=e=>{if(e.detail&&inspected)return;if(!slid&&go&&!document.body.classList.contains('showcase'))tap(+b.dataset.p,b)}
+  b.onclick=e=>{if(e.detail&&inspected)return;if((!slid||!e.isTrusted)&&go&&!document.body.classList.contains('showcase'))tap(+b.dataset.p,b)}
   if(go&&b.classList.contains('available'))b.onpointerenter=e=>{if(e.pointerType==='mouse')preview(+b.dataset.p)}
   if(go&&b.classList.contains('available')){
    b.onfocus=()=>{if(b.matches(':focus-visible'))preview(+b.dataset.p)}
@@ -985,7 +1005,7 @@ function prepareParty(state,back){
    return talent('O que levar?',v,'CAMPANHA · UMA CARTA','<p>Além do equipamento inicial, leve uma carta de busca do capítulo anterior. Habilidades mantidas · '+skillNames(v)+'</p>',[...v.carry.map(id=>[deck[id][0],()=>keep(id)]),['Não levar carta',()=>keep(null)],['Voltar',back]],back)
   }
   if(state.chapter===7&&!state.mission)return chooseMission(state,back,next)
-  s=state;coverOpen=false;dialog.close();cue('loot');run()
+  seatParty(state,()=>{s=state;coverOpen=false;escapeTo=null;dialog.close();cue('loot');run()})
  }
  next()
 }
@@ -1818,5 +1838,12 @@ async function run(){
 }
 $('loading').remove()
 document.body.classList.toggle('numbers',!!mix.numbers)
-home()
-showStudio(mix.muted?0:mix.fx,()=>{studioDone=true;score(null)})
+if(webTable){
+ studioDone=true
+ coverOpen=true
+ campaign()
+ score(null)
+}else{
+ home()
+ showStudio(mix.muted?0:mix.fx,()=>{studioDone=true;score(null)})
+}
