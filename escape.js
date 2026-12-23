@@ -1,5 +1,5 @@
 import {events as storyEvents,scenes as storyScenes} from './chronicle.js?v=60'
-import {playStory} from './storyview.js?v=60'
+import {playStory} from './storyview.js?v=61'
 import {rail,stats as enemyStats} from './vitality.js?v=56'
 import * as XI from './finale.js?v=55'
 import * as X from './beast.js?v=55'
