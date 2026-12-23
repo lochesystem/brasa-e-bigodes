@@ -73,6 +73,8 @@ export function playStory(n,keys,room='',record=null){
    else{right=speaker;left=other}
    for(const [j,v] of [left,right].entries()){
     const face=q('.pair').children[j]
+    // Tip já olha para a esquerda no retrato original.
+    face.style.scale=cast[v]==='Tip'?(j===1?'1':'-1 1'):''
     face.style.backgroundImage=art('p'+v);face.className=v===speaker?'lit':''
    }
    q('b').textContent=cast[speaker]
