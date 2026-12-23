@@ -34,6 +34,11 @@ export async function swoop(field,tile,cue){
  const arms=rook.querySelectorAll('.shoulder'),tips=rook.querySelectorAll('.primaries'),feet=rook.querySelectorAll('.talon')
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  const start=performance.now(),duration=still?410:1380
+ // Choose the approach once so a camera pan cannot reverse the dive.
+ const bounds=field.getBoundingClientRect(),target=tile.getBoundingClientRect()
+ const side=target.left+target.width/2<bounds.left+bounds.width/2?-1:1
+ // Talons at (0,60) in the 330 × 220 SVG stay on the target at impact.
+ rook.style.transformOrigin='50% '+(170/220*100)+'%'
  let hit=false
  cue('rook')
  await new Promise(done=>{
@@ -44,10 +49,12 @@ export async function swoop(field,tile,cue){
    const size=Math.min(zone.width*.79,box.width*5.6)
    const flap=Math.sin(17*u-.9),lift=Math.min(1,Math.abs(u)*2)
    // Approach from inside the board, especially for pieces near the rim.
-   const dx=zone.width*.58*u*(x<zone.width/2?-1:1)
+   const vx=zone.width*.58*side,dx=vx*u
    const dy=-(zone.height+size)*u*u
+   // The beak points along +Y. Follow the tangent of (dx,dy) in screen space.
+   const angle=still?0:Math.atan2(-vx,-2*(zone.height+size)*u)
    rook.style.width=shadow.style.width=size+'px'
-   rook.style.transform='translate('+ (x+dx-size/2)+'px,'+(y+dy-size*.516)+'px) rotate('+(u*38)+'deg)'
+   rook.style.transform='translate('+ (x+dx-size/2)+'px,'+(y+dy-size*170/330)+'px) rotate('+angle+'rad)'
    shadow.style.transform='translate('+(x+dx-size/2)+'px,'+(y-size*.25)+'px) scale('+(1-.48*lift)+')'
    shadow.style.opacity=1-lift
    for(const arm of arms)arm.setAttribute('transform','rotate('+(flap*16-3)+') scale('+(1-.2*flap*flap)+' 1)')

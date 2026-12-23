@@ -14,7 +14,7 @@ import * as Fields from './fields.js?v=49'
 const {titles,chapters}=C
 import {showStudio} from './studio.js?v=16'
 import {openCover} from './autumn.js?v=15'
-import {swoop} from './rook.js?v=14'
+import {swoop} from './rook.js?v=77'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js?v=40'
 import {toss} from './roll.js?v=75'
