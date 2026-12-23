@@ -40,3 +40,11 @@
  #chronicle57 .panelart{top:calc(var(--top) + 35px)}
 }
 @media(prefers-reduced-motion:reduce){#chronicle57 .pair i{transition:none}}
+/* Exibir a prancha inteira mesmo em tablets e celulares ultrawide. */
+#chronicle57.comic{--strip:min(var(--ratio,24vw),calc(100dvh - var(--top) - 60px - var(--foot) - var(--box)));--start:calc(var(--top) + 48px + (100dvh - var(--top) - 48px - var(--strip) - var(--box) - var(--foot))*.5)}
+#chronicle57.comic .panelart{top:var(--start);height:var(--strip);bottom:auto;transform:none;background:center/contain no-repeat #090913}
+#chronicle57.comic .nvsection{top:calc(var(--start) + var(--strip) - 5px);bottom:auto}
+@media(orientation:portrait){
+ #chronicle57.comic{--strip:min(var(--ratio,24vw),36dvh);--start:calc(38dvh - var(--strip)*.5)}
+ #chronicle57.comic .nvsection{max-height:36dvh}
+}

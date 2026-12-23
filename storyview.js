@@ -53,6 +53,7 @@ export function playStory(n,keys,room='',record=null){
   q('em').textContent=at===frames.length-1?'Concluir  ◆':'Avançar  ›'
   if(panel){
    const box=q('.panelart');box.style.backgroundImage=art(back)
+   el.style.setProperty('--ratio',back==='t'||back==='guard'?'56.25vw':back.startsWith('d')?'48.6vw':/^[ac]/.test(back)?'32vw':'23.6vw')
    if(!reduce)box.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:390,easing:'ease-out'})
   }else{
    const speaker=parseInt(id[0],16),other=parseInt(id[1],16)
