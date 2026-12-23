@@ -3,9 +3,9 @@ import {GLTFLoader,clone} from './model-loader.js'
 import {roster} from './chapter.js?v=30'
 
 const cache=new Map(), loader=new GLTFLoader()
-const offsets=[[.041,-.18],[.057,-.21],[0,-.166],[.05,-.17],[.006,-.09],[.018,-.147],[0,-.156],[0,0],[.11,0],[0,.08],[0,.045]]
+const offsets=[[.041,-.18],[.057,-.21],[0,-.166],[.05,-.17],[.006,-.09],[.018,-.147],[0,-.156],[0,0],[.11,0],[0,.08],[0,.045],[0,-.13]]
 export async function miniature(id){
- const label=['Ratazana','Tecela','Centopeia','Barata','Voraz'][id-6]??roster[id][0]
+ const label=['Ratazana','Tecela','Centopeia','Barata','Voraz','Vurst'][id-6]??roster[id][0]
  if(!cache.has(id)){
   const file=new URL(label+'.glb',import.meta.url)
   cache.set(id,loader.loadAsync(file.href).catch(error=>{cache.delete(id);throw error}))

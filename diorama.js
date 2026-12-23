@@ -434,7 +434,7 @@ function floor(k,m,refresh){
  const lamps=[]
  detail(frame,k,lamps);merge(frame)
  const captive=group(root)
- if(k===8&&!m.name.includes('Rainha'))import("./miniatures.js?v=32").then(mod=>mod.miniature(5)).then(lily=>{
+ if(k===8&&!m.name.includes('Rainha'))import("./miniatures.js?v=56").then(mod=>mod.miniature(5)).then(lily=>{
   lily.root.scale.setScalar(1.02);lily.root.position.set(2.98,.09,.15);lily.root.rotation.y=-.65
   captive.add(lily.root);refresh()
  }).catch(e=>console.warn("Lily",e))
@@ -845,7 +845,7 @@ export function diorama(field,board,settings={}){
   }
   if(loading.has(id))return
   loading.add(id)
-  import('./miniatures.js?v=32').then(m=>m.miniature(d.asset)).then(rig=>{
+  import('./miniatures.js?v=56').then(m=>m.miniature(d.asset)).then(rig=>{
    // Give identical enemies different points in their idle cycles.
    const copy=Number(id.split('-')[1])
    if(copy)rig.tick(0,'Idle',1,(copy*.618034)%1)
@@ -914,7 +914,7 @@ export function diorama(field,board,settings={}){
    spots.add(decal)
   }
   const copies=new Map()
-  const enemies={v:[6,1.59],k:[8,1.41],s:[7,1.35],r:[6,1.38],e:[6,1.38],w:[7,1.48],c:[8,1.31],b:[9,1.21],g:[10,1.27]}
+  const enemies={v:[11,1.59],k:[8,1.41],s:[7,1.35],r:[6,1.38],e:[6,1.38],w:[7,1.48],c:[8,1.31],b:[9,1.21],g:[10,1.27]}
   const units=s.team.concat(s.foes).filter(a=>a.hp)
   for(const u of units){
    const t=u.t===5?7:u.t??({v:5,k:9,f:11,w:8,s:8,c:9,g:10,b:6,r:5,e:5}[kind(s,u)]),i=u.p,[x,z]=seat(m,units,u)

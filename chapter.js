@@ -220,7 +220,7 @@ export function drawCard(s,h,chosen){
  else{h.items.push(i);if(isWeapon(i)&&canUse(i,h.t))h.weapon=i}
  return i
 }
-export function playCard(s,h,i){
+export function playCard(s,h,i,bossDamage){
  if(s.chapter===10&&i===cardId(61))return false
  if(!s.turn||s.order[0]!==h.t||!h.hp||!h.items.includes(i)||!canUse(i,h.t))return false
  if(i===3)s.float=h.t
@@ -229,7 +229,7 @@ export function playCard(s,h,i){
   const heal=(v,n)=>{const prev=v.hp;v.hp=Math.min(roster[v.t][6]-(v.poison||0),v.hp+n);return v.hp>prev}
   const hit=(count,range=Infinity)=>{
    const targets=foes(s).filter(v=>paths[v.p].length<=range).sort((a,b)=>paths[a.p].length-paths[b.p].length).slice(0,count)
-   targets.forEach(v=>v.hp=Math.max(0,v.hp-1))
+   targets.forEach(v=>{if(v.final&&bossDamage)bossDamage(s,v,1);else v.hp=Math.max(0,v.hp-1)})
    return !!targets.length
   }
   if(!cards[i].use||cards[i].use({s,h,party,heal,hit})===false)return false

@@ -129,3 +129,20 @@ body #party small{font-family:Title;color:#e9c188;letter-spacing:.7px}
 @media(orientation:portrait){header .heading #chapter{font-size:clamp(8px,2.3vw,11px);letter-spacing:.45px}body #party small{font-size:10px}}
 @media(orientation:portrait) and (max-width:355px){header .heading #chapter{letter-spacing:.05px;font-size:7.5px}}
 #tray.duel .duelInfo{line-height:1.4}
+
+/* Keep the original turn slot. The small portraits beside it share that turn. */
+#party .life56,#party .minions56{display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;border:1px solid #e7b480;border-radius:10px;background:#211113;color:#fff7de;font:bold clamp(10px,calc(var(--disc)*.26),14px)/1.15 system-ui;font-variant-numeric:tabular-nums;padding:1px 4px;box-shadow:0 1px 3px #100a0a}
+#party .life56{background:linear-gradient(90deg,#8e2029 var(--life),#211113 var(--life))}
+#party .life56 i{color:#ffb9ad;font-style:normal}
+#party .minions56{position:absolute;top:-4px;right:-8px}
+#party .more56{position:absolute;display:flex;gap:6px;left:calc(100% + 11px);top:50%;transform:translateY(-50%);max-width:46vw;overflow-x:auto;padding:2px 3px 8px;scrollbar-width:none}
+#party .extra56{position:relative;flex:none;width:max(31px,var(--disc)*.8);aspect-ratio:1}
+#party .extra56 .life56{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%)}
+body #party button.multi56 .flag10{display:none}
+body #party button.host10 .creature9{background-size:300% 420%}
+@media(max-height:480px) and (orientation:landscape){
+ body:not(.showcase) #party{--disc:clamp(22px,calc((88dvh / var(--slots)) - 10px),40px);--space:10px}
+ #party .life56{font-size:10px;padding:0 3px}
+ #party .life56 i{display:none}
+ #party .minions56{font-size:9px;top:-5px;padding:0 2px}
+}

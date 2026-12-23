@@ -1,3 +1,4 @@
+import {health as hp} from './vitality.js?v=56'
 import * as XI from './finale.js?v=55'
 import * as X from './beast.js?v=55'
 import * as IX from './redemption.js?v=53'
@@ -92,11 +93,11 @@ export function beginBook(ids,n,awards={}){
 }
 const specific={'11.15':'3r','10.0':'4r','9.12':'1v','9.8':'2r','8.0':'3r 3e','8.1':'3r 1k','8.11':'1s 2e 3r','7.5':'6g','6.3':'6r 8b','1.0':'3r','1.2':'8b','2.3':'3r','2.10':'1k 3r','3.2':'2e 2r','3.6':'3r 2e','3.7':'1v 4e','4.7':'5r','4.11':'1s','5.15':'3e'}
 const waves={'11.15':'2r','10.0':'2r','10.15':'','8.0':'2r','8.6':'1f','8.11':'1s','7.5':'1c','6.3':'1f','1.0':'2r','1.2':'1f','2.3':'1s','2.6':'1f','2.10':'1r','3.2':'1f','3.6':'1f','3.7':'1e','4.7':'2r','4.11':'','4.15':'1v','5.15':'2r','5.8':'1s','5.2':'3e','5.6':'3e','5.7':'3r'}
-const hp={v:3,k:3,f:6,s:2,c:2}
+
 export function spawn(s,row){
  const pre=s.foes.length
  spawnWave(s,map(s),row,shuffle)
- for(const f of s.foes.slice(pre)){f.hp=hp[f.kind]||1;f.fresh=true}
+ for(const f of s.foes.slice(pre)){f.hp=f.maxHp=hp[f.kind]||1;f.fresh=true}
  return s.foes.slice(pre)
 }
 function encounter(s){

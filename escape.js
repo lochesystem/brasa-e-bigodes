@@ -1,3 +1,4 @@
+import {rail,stats as enemyStats} from './vitality.js?v=56'
 import * as XI from './finale.js?v=55'
 import * as X from './beast.js?v=55'
 import * as IX from './redemption.js?v=53'
@@ -6,7 +7,7 @@ import {tutorial} from './tutorial.js?v=50'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as Tome from './tome.js?v=51'
-import * as C from './campaign.js?v=55'
+import * as C from './campaign.js?v=56'
 import * as Fields from './fields.js?v=49'
 const {titles,chapters}=C
 import {showStudio} from './studio.js?v=16'
@@ -19,7 +20,7 @@ import {mix,configure,cue,score,listen,tracks} from './sound.js?v=50'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
 import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=37'
 import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=39'
-import {cardId,downstream,linked,targets as priority,specialAt,exchange,exchangeOptions,discardForCheese,approach,drawCard,playCard,upgradeDeck,watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=55'
+import {cardId,downstream,linked,targets as priority,specialAt,exchange,exchangeOptions,discardForCheese,approach,drawCard,playCard,upgradeDeck,watch,stage,remaining,releaseClasp,fireArrow,itinerary,rescue,insects,walkPaths,exitFor,track,water,bank,map,maps,roster,deck,canUse,die,shuffle,live,foes,record,routes,equipment,rollCombat,start,enter,combatPool} from './chapter.js?v=56'
 const $=id=>document.getElementById(id)
 const icons={
  focus:'M2 6H7L9 3H15L17 6H22V20H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
@@ -242,7 +243,7 @@ function characters(t){
  const [n,c,a,d,l,v,hp,kit,skill,text]=roster[t]
  panel('collection people9','<button class="return9" data-back>‹ Compêndio</button><div class="lineup9">'+roster.map(([label],i)=>'<button data-person="'+i+'" aria-label="'+label+'" aria-pressed="'+(i===t)+'">'+pic(i)+'</button>').join('')+'</div><div class="reader9">'+heroArt(t)+'<div><h2 class="sr9">'+n+'</h2>'+stats(t)+'<div class="life9">'+icon('heart')+hp+' de vida</div><div class="trait9"><b>'+skill+'</b><p>'+text+'</p></div><p>'+kit+'</p><small>'+(t===5?'Apenas para consulta':'Disponível no capítulo I')+'</small></div></div>',codex)
  const portrait=dialog.querySelector('.heroArt')
- if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js?v=32').then(m=>m.preview(portrait,t)).catch(console.warn)
+ if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js?v=56').then(m=>m.preview(portrait,t)).catch(console.warn)
  dialog.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>characters(+b.dataset.person))
 }
 const villains=[
@@ -258,7 +259,7 @@ const villains=[
 ]
 function creature(i){return '<span class="creature9" style="background-position:'+i%3*50+'% '+Math.floor(i/3)*50+'%"></span>'}
 function beasts(i,variant=false){
- const model=({0:6,1:variant?10:9,5:8,6:variant?7:null})[i]
+ const model=({0:6,3:11,1:variant?10:9,5:8,6:variant?7:null})[i]
  const [title,details]=variant?(i===1?['Barata voraz','Ao causar dano, rouba um queijo do herói se ele tiver algum.']:['Tecelã','Ocupa uma casa inteira. Acenda os braseiros para enfraquecer sua defesa.']):villains[i]
  const toggle=i===1||i===6?'<button data-variant>'+(variant?villains[i][0]:i===1?'Barata voraz':'Tecelã')+'</button>':''
 
@@ -266,7 +267,7 @@ function beasts(i,variant=false){
  dialog.querySelector('[data-variant]')?.addEventListener('click',()=>beasts(i,!variant))
  if(model!=null&&document.querySelector('#field.depth:not(.baked)')){
   const target=dialog.querySelector('.reader9 .creature9')
-  import('./miniatures.js?v=32').then(async m=>{
+  import('./miniatures.js?v=56').then(async m=>{
    if(!target.isConnected)return
    const portrait=document.createElement('div')
    portrait.className='heroArt'
@@ -454,7 +455,7 @@ function showItem(i,h,found=false,page=null,back=found?leave:()=>inspect(h),prev
   if(!await resolve()){busy=false;update()}
  }])
  if(own&&!(book===9&&cards[i].ref===23)&&!catnip&&usable&&(i===3||cards[i].use))actions.push([i===3?'Ler pergaminho':'Usar carta',async()=>{
-  if(!playCard(s,h,i)){dialog.querySelector('.state9').textContent='Sem efeito agora · Carta preservada';return}
+  if(!playCard(s,h,i,XI.damage)){dialog.querySelector('.state9').textContent='Sem efeito agora · Carta preservada';return}
   const msg=deck[i][0]+' · '+treasures[i][2]
   record(s,msg);cue('magic');dialog.close();busy=true
   if(await resolve())return
@@ -511,7 +512,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(i==='vurst'?'Vurst':typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=55')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=56')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -560,7 +561,9 @@ function encounterView(first=false){
  const count=foes(s).reduce((a,v)=>{const k=kind(s,v);a[k]=(a[k]||0)+1;return a},{})
  const ranks=Object.entries(count).map(([k,n])=>{
   const [one,many,img,atk,base]=types[k],def=base
-  return '<div class="host28">'+creature(img)+'<div><b>'+n+' × '+(k==='w'&&book===11?'Vanestra':one)+(n===1&&foes(s).find(f=>f.kind===k)?.hp>1?' · '+foes(s).find(f=>f.kind===k).hp+' PV':'')+'</b><span>Ataque '+atk+'　 Defesa '+def+'</span></div></div>'
+  const group=foes(s).filter(f=>kind(s,f)===k).map(f=>enemyStats(s,f))
+  const life=group.filter(u=>u.max>1).map(u=>u.hp+'/'+u.max).join(' · ')
+  return '<div class="host28">'+creature(group[0].face)+'<div><b>'+n+' × '+group[0].name+(life?' · '+life+' PV':'')+'</b><span>Ataque '+atk+'　 Defesa '+def+'</span></div></div>'
  }).join('')
  const rows='<div class="story28">'+creature(types[foes(s)[0]?.kind||'r'][2])+'<strong>'+ ((book===11&&s.room===15?'Vanestra e ':'')+describeRow(c.row)||'Passagem livre')+'</strong></div>'
  const effect=C.note(s)
@@ -585,6 +588,15 @@ function encounterView(first=false){
  if(first)cue('reveal')
 }
 
+function enemySlot(id){
+ const {units,count,face}=rail(s,id)
+ const meter=u=>'<span class="life56" style="--life:'+100*u.hp/u.max+'%"><i>♥</i>'+u.hp+'/'+u.max+'</span>'
+ const extra=units.slice(1).map(u=>'<span class="extra56">'+creature(u.face)+meter(u)+'</span>').join('')
+ const badge=units.length&&count?'<span class="minions56">×'+count+'</span>':''
+ const label=units.map(u=>u.name+' '+u.hp+' de '+u.max+' PV').concat(count?[count+' lacaios']:[]).join(', ')
+ return {face:creature(units[0]?.face??face)+badge+(extra?'<span class="more56">'+extra+'</span>':''),
+  details:units.length?meter(units[0]):'<div class="count10">× '+count+'</div>',label,multi:!!extra}
+}
 function initiative(h,go){
  const line=s.sequence.filter(i=>C.hasTurn(s,i)),active=line.indexOf(s.order[0]),next=active<0?-1:line.indexOf(s.order.slice(1).find(id=>line.includes(id))??line[0])
  const title=i=>XI.lane(i)?(i==='fang'?'Presas':'Teia'):i==='vurst'?(IX.captain(s).ally?'Vurst aliado':'Vurst hostil'):typeof i==='string'?'Inimigos':roster[i][0]
@@ -596,15 +608,20 @@ function initiative(h,go){
  node.innerHTML='<small>Ordem</small>'+line.map((id,j)=>{
   const v=C.all(s).find(u=>u.t===id),now=j===active,soon=!now&&j===next,done=!s.order.includes(id)
   const label=now?'Agora':soon?next===0?'Reinicia':'A seguir':done?'Jogou':''
-  const details=XI.lane(id)?'<div class="count10">'+XI.boss(s).stacks[id].join(' / ')+' PV</div>':id==='vurst'?'<div class="count10">'+IX.captain(s).hp+' PV</div>':v?'<div class="hp">'+Array.from({length:roster[v.t][6]},(_,i)=>'<b class="'+(i<v.hp?'live':i<v.hp+(v.poison||0)?'venom40':'')+'">'+icon('heart')+'</b>').join('')+'</div>':'<div class="count10">× '+foes(s).length+'</div>'
-  const cls=(now?' now':soon?' upcoming':'')+(done&&!soon?' played':'')
-  return '<button class="hero '+(v?'p'+id:'host10')+cls+'" data-h="'+id+'" aria-label="'+(j+1)+'. '+title(id)+' · '+(soon?then:label)+'" '+(now?'aria-current="step"':'')+'><i class="rank10">'+(done&&!soon?'✓':j+1)+'</i>'+(v?pic(id):XI.lane(id)?creature(8):id==='vurst'?creature(3):creature(types[foes(s)[0]?.kind||"r"][2]))+'<div><strong>'+title(id)+'</strong>'+details+'</div><span class="flag10">'+label+'</span>'+(v?(v.cheese?'<span class="spark">'+icon('cheese')+' '+v.cheese+'</span>':'')+ailments(v)+(v.items.length?'<i class="bagDot">'+icon('bag')+'</i>':''):'')+'</button>'
+  const slot=v?null:enemySlot(id)
+  const details=v?'<div class="hp">'+Array.from({length:roster[v.t][6]},(_,i)=>'<b class="'+(i<v.hp?'live':i<v.hp+(v.poison||0)?'venom40':'')+'">'+icon('heart')+'</b>').join('')+'</div>':slot.details
+  const cls=(slot?.multi?' multi56':'')+(now?' now':soon?' upcoming':'')+(done&&!soon?' played':'')
+  return '<button class="hero '+(v?'p'+id:'host10')+cls+'" data-h="'+id+'" aria-label="'+(j+1)+'. '+title(id)+(slot?' · '+slot.label:'')+' · '+(soon?then:label)+'" '+(now?'aria-current="step"':'')+'><i class="rank10">'+(done&&!soon?'✓':j+1)+'</i>'+(v?pic(id):slot.face)+'<div><strong>'+title(id)+'</strong>'+details+'</div><span class="flag10">'+label+'</span>'+(v?(v.cheese?'<span class="spark">'+icon('cheese')+' '+v.cheese+'</span>':'')+ailments(v)+(v.items.length?'<i class="bagDot">'+icon('bag')+'</i>':''):'')+'</button>'
  }).join('')
  for(const b of node.querySelectorAll('button'))b.onclick=()=>{
   if(!go)return
   if(XI.lane(b.dataset.h))return modal('Vanestra','<p>'+XI.status(XI.boss(s))+'</p><p>Presas avança para o corpo a corpo. Teia recua para a fornalha e ataca à distância. Cada pilha tem um turno por rodada.</p>',[['Voltar',leave]])
   if(b.dataset.h==='vurst')return modal('Capitão Vurst','<p>'+IX.captain(s).hp+' PV · '+(IX.captain(s).ally?'Aliado dos ratos':'Aliado dos lacaios')+'</p><p>Ao atacar, um queijo concede outro ataque. Na defesa, o queijo vai para a roda.</p>',[['Voltar',leave]])
-  if(['foes','other'].includes(b.dataset.h))return encounterView()
+  if(['foes','other'].includes(b.dataset.h)){
+   const id=b.dataset.h
+   if(s.away&&((id==='other')===(s.side===s.mainSide)))return modal(map(s.away).name,'<p>'+enemySlot(id).label+'</p>',[['Voltar',leave]])
+   return encounterView()
+  }
   const u=s.team.find(h=>h.t===+b.dataset.h);if(u)inspect(u);else flash('Em '+map(s.away).name)
  }
 }
