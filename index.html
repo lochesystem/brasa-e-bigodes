@@ -130,7 +130,34 @@ body > #tray {
  .pulse36 i{animation:signal36 3.2s ease-in-out infinite}
  @keyframes signal36{0%,24%,100%{opacity:.52;transform:scale(.8)}12%{opacity:1;transform:scale(1.25)}}
 }
-</style><link rel="stylesheet" href="campaign.css?v=37"><link rel="stylesheet" href="abilities.css?v=40"><link rel="stylesheet" href="status-fx.css?v=41"><link rel="stylesheet" href="tutorial.css?v=48"><style>body:has(#popup.atlas37[open])> :is(header,main,footer){visibility:hidden!important}</style></head>
+</style><link rel="stylesheet" href="campaign.css?v=37"><link rel="stylesheet" href="abilities.css?v=40"><link rel="stylesheet" href="status-fx.css?v=41"><link rel="stylesheet" href="tutorial.css?v=48"><style>body:has(#popup.atlas37[open])> :is(header,main,footer){visibility:hidden!important}</style><style>
+#popup.craft.mission51{display:flex;flex-direction:column;gap:9px;text-align:center;height:min(90dvh,800px);padding:16px;color:#ffeac7}
+#popup.mission51:not([open]){display:none!important}
+#popup.mission51>*{margin:0;flex:none}
+#popup.mission51 small{color:#f6c777;letter-spacing:.16em}
+#popup.craft.mission51 p,#popup.craft.mission51 label,#popup.mission51 #preview51{font:14px/1.25 system-ui}
+#popup.mission51 label{text-align:left}
+#bonus51{accent-color:#ac412f}
+#popup #picks51,#popup #pool51{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#popup.mission51 #pool51{flex:1;min-height:92px;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(89px,1fr));align-content:start;overscroll-behavior:contain}
+#popup #picks51>*,#popup #picks51 button,#popup #pool51 button{min-width:0;background:#140f10a8;color:#fff1d3;border:1px solid #ad814e;padding:0;overflow:hidden;border-radius:6px;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:78px;gap:0}
+#popup #picks51>div{border-style:dashed;font-size:20px;color:#dfb16b}
+#popup #picks51 button:disabled{opacity:1;filter:none}
+#popup #pool51 button[aria-pressed=true]{background:#195248;border-color:#ffd77a;box-shadow:inset 0 0 0 1px #ffd77a}
+#popup #picks51 .gear,#popup #pool51 .gear{flex:none;width:100%;margin:0}
+#popup #picks51 span,#popup #pool51 span{display:grid;place-items:center;font:600 11px/1.1 system-ui;min-height:32px;padding:3px;overflow-wrap:normal}
+#preview51{min-height:3.75em;color:#f7d591;display:grid;align-items:center}
+#popup.mission51 footer{display:flex;gap:8px}
+#popup.mission51 footer button{flex:1;margin:0}
+.atlas51{display:grid;grid-template-columns:repeat(var(--w),1fr);width:min(100%,calc(32dvh * var(--w) / var(--h)),350px);gap:2px;margin:10px auto}
+.atlas51 div{position:relative;aspect-ratio:1;border:1px solid;overflow:hidden}
+.atlas51 .here{outline:2px solid #ffdd86;z-index:1}
+.atlas51 i{position:absolute;inset:0}
+.atlas51 span{position:absolute;inset:auto 0 0;background:#080b13dc;color:white;font:11px/1.15 system-ui;padding:2px}
+@media(max-height:565px){#popup.craft.mission51{display:block;overflow:auto}#popup.mission51 #pool51{height:180px}#popup.mission51>*{margin:6px 0}}
+#popup #picks51 button{height:86px}#popup #pool51 button{height:96px}#popup #picks51 span,#popup #pool51 span{line-height:1.12;font-size:11px}#popup #pool51 .gear{max-width:115px}#popup #picks51 .gear{max-width:98px}
+</style>
+</head>
 <body><div id="loading"><strong>Mice &amp; Mystics</strong><small>PREPARANDO O TABULEIRO</small></div><div id="stars"></div>
 <header><div class="brand"><span class="seal" data-icon="crown"></span><div><strong>Mice &amp; Mystics</strong><small>FUGA PARA BARKSBURG</small></div></div>
 <div class="heading"><small id="chapter"></small><h1 id="title"></h1></div>
@@ -180,5 +207,5 @@ new MutationObserver(()=>{
 }).observe(popup,{childList:true})
 </script>
 
-<script type="module" src="./escape.js?v=50"></script></body></html>
+<script type="module" src="./escape.js?v=51"></script></body></html>
 

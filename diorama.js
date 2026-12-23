@@ -565,7 +565,7 @@ export function diorama(field,board,settings={}){
  const rings=[0xffde74,0xff6554].map(color=>new T.MeshBasicMaterial({color,side:T.DoubleSide}))
  const light=new T.PointLight(0xff9a49,4.2,6);scene.add(light)
  const glows=group(scene)
- let home=true,room=-1,m,panX=0,panY=0,mag=1,yaw=-.116,pitch=.852,w=0,h=0,scale,prev=new Map(),frame=0,animating=false,drag,slid=false,lastTouch=0
+ let bookAngle=0,home=true,room=-1,m,panX=0,panY=0,mag=1,yaw=-.116,pitch=.852,w=0,h=0,scale,prev=new Map(),frame=0,animating=false,drag,slid=false,lastTouch=0
  const pointer=new T.Vector3()
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  // Respect the OS default until the player chooses an explicit preference.
@@ -591,7 +591,7 @@ export function diorama(field,board,settings={}){
   
   if(home){
    const wide=innerWidth>innerHeight
-   yaw=wide?-.695:-.15;pitch=wide?.625:.885
+   yaw=bookAngle+(wide?-.695:-.15);pitch=wide?.625:.885
    if(catActor){yaw=wide?-.28:-.1;pitch=wide?.66:.81}
   }
   const span=8.55*(Math.abs(Math.sin(yaw))+Math.abs(Math.cos(yaw)))
@@ -816,6 +816,7 @@ export function diorama(field,board,settings={}){
   }).catch(e=>console.warn('Miniatura indisponível',e)).finally(()=>loading.delete(id))
  }
  function sync(s,current,gait){
+  bookAngle=s.chapter===7&&[1,4,5].includes(s.room)?-pi/2:0
   if(room!==s.room){
    if(room>=0)scene.remove(rooms[room].root)
    room=s.room;m=maps[room];prev.clear()

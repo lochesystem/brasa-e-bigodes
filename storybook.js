@@ -19,7 +19,9 @@ export const chapters={
  5:{title:'Gato-e-rato',pdf:26,limit:6,start:'forge',count:4,
     grid:[['lab','kitchen','passage'],[null,null,'forge']],blocked:['crystal'],standardOnTop:2},
  6:{title:'Campos de Barksburg',pdf:29,limit:6,start:'dining',count:4,require:[2],
-    grid:[['guard','galley'],['entrance','dining']],standardOnTop:3}
+    grid:[['guard','galley'],['entrance','dining']],standardOnTop:3},
+ 7:{title:'O Tomo Perdido',pdf:34,limit:4,start:'entrance',count:4,
+    grid:[['entrance','kitchen']],standardOnTop:2,space:0}
 }
 export function setupBook(n,ids){
  const c=chapters[n]
