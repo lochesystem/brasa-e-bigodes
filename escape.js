@@ -5,7 +5,7 @@ import * as XI from './finale.js?v=55'
 import * as X from './beast.js?v=55'
 import * as IX from './redemption.js?v=53'
 import * as VIII from './sorrow.js?v=52'
-import {tutorial} from './tutorial.js?v=63'
+import {tutorial} from './tutorial.js?v=70'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as Tome from './tome.js?v=51'
@@ -130,7 +130,7 @@ function closeTable(){
 async function seatParty(state,play){
  closeTable()
  if(!webTable||training)return play()
- const {host}=await import('./coop.js?v=69')
+ const {host}=await import('./coop.js?v=70')
  const party=[...new Set([...C.all(state).map(h=>h.t),...(state.coopParty||[])])]
  state.coopParty=party
  session65=host({party,title:chapters[state.chapter].title,start:play,read:()=>({s,busy,mode,bug}),back:campaign})
@@ -1844,7 +1844,7 @@ $('loading').remove()
 document.body.classList.toggle('numbers',!!mix.numbers)
 if(remote69){
  studioDone=true;coverOpen=false;s=null
- const {guest}=await import('./guest.js?v=69')
+ const {guest}=await import('./guest.js?v=70')
  guest({paint(state,locked,selection,gait){
   s=state;book=s.chapter;busy=locked;mode=selection
   draw(gait)

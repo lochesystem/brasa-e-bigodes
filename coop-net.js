@@ -1,5 +1,5 @@
 // Salas do Pages e do Render usam o mesmo servidor.
-const base=new URL('./index.html?guest=1&v=69',location.href)
+const base=new URL('./index.html?guest=1&v=70',location.href)
 export const service=location.origin==='https://lochesystem.github.io'?'https://brasa-e-bigodes-coop.onrender.com':location.port==='8787'||location.hostname.endsWith('.onrender.com')||['localhost','127.0.0.1'].includes(location.hostname)?location.origin:''
 const encode=d=>btoa(JSON.stringify({type:d.type,sdp:d.sdp})).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
 async function accept(pc,value,type){

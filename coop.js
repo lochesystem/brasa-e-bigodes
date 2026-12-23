@@ -1,5 +1,5 @@
 import {Table,plan} from './coop-core.js'
-import {peer,link,copy,service,relay} from './coop-net.js?v=69'
+import {peer,link,copy,service,relay} from './coop-net.js?v=70'
 import {sharedView,packPanel} from './sync69.js'
 import {roster,routes,foes,live,map} from './chapter.js?v=56'
 import * as C from './campaign.js?v=59'

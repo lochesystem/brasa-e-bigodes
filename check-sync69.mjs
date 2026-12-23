@@ -24,3 +24,14 @@ for(let n=1;n<=11;n++){
  assert.equal(draws,2);assert.equal(cues,1)
 }
 console.log('Sincronia 3D · 11 capítulos, iniciativa, PV, posição, objetivos, identidade e eventos OK')
+import {readFileSync} from 'node:fs'
+const dependencies=new Map()
+for(const f of ['escape','tutorial','guest','roll','storyview','diorama']){
+ const source=readFileSync(new URL('./'+f+'.js',import.meta.url),'utf8')
+ for(const [,module,version] of source.matchAll(/(?:from |import\()'\.\/(roll|sound|storyview|coop-net)\.js\?v=(\d+)'/g)){
+  assert.equal(dependencies.get(module)??version,version,'Duas versões de '+module)
+  dependencies.set(module,version)
+ }
+}
+assert.equal(dependencies.size,4)
+console.log('Um módulo compartilhado por painel de dados, áudio, história e conexão')

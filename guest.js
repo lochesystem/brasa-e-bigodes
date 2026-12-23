@@ -1,5 +1,5 @@
 import {roster} from './chapter.js?v=56'
-import {peer,copy,relay,service} from './coop-net.js?v=69'
+import {peer,copy,relay,service} from './coop-net.js?v=70'
 import {replica} from './sync69.js'
 import {playStory} from './storyview.js?v=69'
 import {cube} from './roll.js?v=69'
@@ -125,7 +125,7 @@ export async function guest(engine){
   const el=e.target.closest('button')
   if(el===badge||['full','topview','rotate','plus','minus','focus','return','enableAudio'].includes(el?.id))return
   e.preventDefault();e.stopImmediatePropagation()
-  if(!el)return
+  if(!el||dragged&&e.detail&&el.classList.contains('spot'))return
   if(el.id==='sound')return engine.mute()
   const action=el.dataset.action||(el.classList.contains('spot')?'p'+el.dataset.p:el.id)
   if(actions.has(action)&&!pending){
@@ -133,6 +133,13 @@ export async function guest(engine){
    setTimeout(()=>pending=false,650)
   }
  }
+ // Arrastar a câmera não deve enviar um movimento de peça.
+ let start,dragged
+ $('field').addEventListener('pointerdown',e=>{start=[e.clientX,e.clientY];dragged=false},true)
+ $('field').addEventListener('pointermove',e=>{
+  if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>7)dragged=true
+ },true)
+ window.addEventListener('pointerup',()=>start=null,true)
  document.addEventListener('click',command,true)
  window.addEventListener('keydown',e=>{if(live&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation()}},true)
  dialog.addEventListener('cancel',e=>e.preventDefault())
