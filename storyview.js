@@ -1,0 +1,106 @@
+import {cast,scenes} from './chronicle.js?v=57'
+import {chapters} from './storybook.js'
+import {cue} from './sound.js?v=50'
+const art=id=>'url("./hq-'+id+'.webp")'
+const roman=' I II III IV V VI VII VIII IX X XI'.split(' ')
+export function playStory(n,keys,room='',record=null){
+ const frames=keys.flatMap(key=>(scenes[n][key]||[]).map(line=>({key,line})))
+ if(!frames.length)return Promise.resolve()
+ return new Promise(done=>{
+ const el=document.createElement('dialog')
+ el.id='chronicle57'
+ el.setAttribute('aria-label',chapters[n].title)
+ el.innerHTML='<div class="scenery"></div><div class="panelart"></div><div class="pair"><i></i><i></i></div><div class="nvheader"><strong></strong><button data-history>Histórico</button><button data-auto aria-pressed="false">Auto</button><button data-skip>Pular ›</button></div><div class="nvsection"><b></b><p></p><div class="nvfooter"><span></span><em></em></div></div><div class="nvarticle" hidden></div>'
+ document.body.append(el)
+ const q=v=>el.querySelector(v),text=q('p'),history=q('.nvarticle'),autoBtn=q('[data-auto]'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+ let at=0,auto=false,typing,delay,full='',left,right,back='t',closed=false
+ if(!record)q('[data-skip]').textContent='Fechar ×'
+ const stop=()=>{clearInterval(typing);clearTimeout(delay)}
+ const end=()=>{
+  if(closed)return
+  closed=true;stop();el.close();el.remove();done()
+ }
+ function skip(){
+  if(!record)return end()
+  const key=frames[at].key
+  record?.(key)
+  while(frames[at]?.key===key)at++
+  if(at===frames.length)return end()
+  history.hidden=true;render()
+ }
+ function schedule(){
+  clearTimeout(delay)
+  if(auto&&history.hidden&&text.textContent===full)delay=setTimeout(next,Math.max(2100,full.length*48))
+ }
+ function complete(){clearInterval(typing);text.textContent=full;schedule()}
+ function next(){
+  if(!history.hidden||closed)return
+  if(text.textContent!==full)return complete()
+  const key=frames[at].key
+  if(frames[++at]?.key!==key)record?.(key)
+  if(at===frames.length)return end()
+  render()
+ }
+ function render(){
+  stop()
+  const {line,key}=frames[at],[id,body,sound]=line.split('|'),panel=id.startsWith('#')
+  if(panel)back=id.slice(1)
+  else if(!at||frames[at-1].key!==key)back=room||'t'
+  el.className=panel?'comic':'talk'
+  q('strong').textContent=roman[n]+'  ·  '+chapters[n].title
+  q('.scenery').style.backgroundImage=art(back)
+  q('span').textContent=(at+1)+' / '+frames.length
+  q('em').textContent=at===frames.length-1?'Concluir  ◆':'Avançar  ›'
+  if(panel){
+   const box=q('.panelart');box.style.backgroundImage=art(back)
+   if(!reduce)box.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:390,easing:'ease-out'})
+  }else{
+   const speaker=parseInt(id[0],16),other=parseInt(id[1],16)
+   if(left===speaker||right===other||speaker!==right&&other!==left&&speaker<6){left=speaker;right=other}
+   else{right=speaker;left=other}
+   for(const [j,v] of [left,right].entries()){
+    const face=q('.pair').children[j]
+    face.style.backgroundImage=art('p'+v);face.className=v===speaker?'lit':''
+   }
+   q('b').textContent=cast[speaker]
+   q('b').className=right===speaker?'right':''
+  }
+  cue(sound||'tap',sound==='steps'?4:1)
+  full=body;text.textContent=''
+  if(panel||reduce)complete()
+  else{
+   let i=0
+   typing=setInterval(()=>{text.textContent=full.slice(0,++i);if(i>=full.length)complete()},26)
+  }
+  const nextID=frames[at+1]?.line.split('|')[0]
+  if(nextID?.startsWith('#'))new Image().src='./hq-'+nextID.slice(1)+'.webp'
+ }
+ function toggle(){
+  history.hidden=!history.hidden
+  if(history.hidden){schedule();return}
+  stop();text.textContent=full
+  history.replaceChildren()
+  for(const f of frames.slice(0,at+1)){
+   const [id,v]=f.line.split('|'),row=document.createElement('div')
+   row.textContent=(id[0]==='#'?'':cast[parseInt(id[0],16)]+'  •  ')+v
+   history.append(row)
+  }
+  history.scrollTop=history.scrollHeight
+ }
+ el.onclick=e=>{
+  const b=e.target.closest('button')
+  if(b===q('[data-skip]'))return skip()
+  if(b===autoBtn){el.focus();auto=!auto;autoBtn.setAttribute('aria-pressed',auto);schedule();return}
+  if(b===q('[data-history]')){el.focus();return toggle()}
+  if(!history.hidden)return toggle()
+  if(!e.target.closest('.nvheader'))next()
+ }
+ el.onkeydown=e=>{
+  e.stopPropagation()
+  if(e.key==='Escape'){e.preventDefault();if(!e.repeat)history.hidden?skip():toggle()}
+  else if(e.key==='ArrowRight'||(['Enter',' '].includes(e.key)&&e.target.tagName!=='BUTTON')){e.preventDefault();if(!e.repeat)next()}
+ }
+ el.oncancel=e=>{e.preventDefault();history.hidden?skip():toggle()}
+ el.showModal();el.focus();render()
+ })
+}

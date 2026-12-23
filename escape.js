@@ -1,3 +1,5 @@
+import {events as storyEvents,scenes as storyScenes} from './chronicle.js?v=57'
+import {playStory} from './storyview.js?v=57'
 import {rail,stats as enemyStats} from './vitality.js?v=56'
 import * as XI from './finale.js?v=55'
 import * as X from './beast.js?v=55'
@@ -176,7 +178,36 @@ function screen(view,body,actions,back=null){
  dialog.querySelector('.primary')?.focus({preventScroll:true})
  dialog.scrollTop=0
 }
+async function narrate(){
+ if(training||!s)return
+ const state=s,keys=storyEvents(state)
+ if(!keys.length)return
+ const prior=busy
+ busy=true
+ try{
+  await playStory(state.chapter,keys,storyBackdrop(state.room),key=>{
+   ;(state.chronicle??=[]).push(key)
+   if(key==='start')delete state.opening
+   if(s===state)save()
+  })
+ }finally{busy=prior}
+}
+function storyBackdrop(room){
+ return ({0:'guard',2:'e01',3:'e00',6:'q23',7:'q42',8:'e12',10:'e30',11:'e11',15:'q31'})[room]||'t'
+}
+function revisit(){
+ const keys=[...new Set(['start',...(s?.chronicle||[]),...(s?.over==='win'?['end']:[])])].filter(k=>Object.hasOwn(storyScenes[book],k))
+ const labels={start:'Abertura',end:book===11?'Epílogo':'Desfecho',free:'A ratoeira',dice:'Segredo à mesa',vision:'A visão de Nextor',meeps:'Meeps',shelf:'A estante',king:'O veneno',crow:'O velho corvo',tome:'A leitura',levitate:'Levitação',tray:'A bandeja',heal:'O elixir',save:'O rei',ally:'O capitão',maggie:'A partida',away:'No bolso de Maggie',midnight:'Meia-noite',blast:'A explosão',fallen:'O anel'}
+ const show=async k=>{
+  await playStory(book,[k],storyBackdrop(k.startsWith('r')?Number(k.slice(1)):C.tile[chapters[book].start]))
+  revisit()
+ }
+ modal('História','<p>'+chapters[book].title+'</p>',[...keys.map(k=>[labels[k]||maps[+k.slice(1)]?.name||'Cena',()=>show(k)]),['Voltar',campaign]],'CAPÍTULO '+titles[book])
+ escapeTo=campaign
+}
 function resume(){
+ if(!s.chronicle&&!s.opening)s.chronicle=storyEvents(s).filter(k=>!k.startsWith('r')&&k!=='tome')
+
  Status.migrate(s)
  dialog.close()
  if(C.all(s).some(h=>!h.skills?.length)){
@@ -223,7 +254,7 @@ function campaign(){
  const d=book===11?{...chapters[11],grid:XI.grid(s?.rescue??XI.needsRescue(slots[8],slots[9]))}:chapters[book],startTile=book===6&&Fields.startRoom(slots[5])===2?'galley':d.start,saved=s&&!s.over
  const tabs=titles.slice(1).map((v,i)=>'<button data-book="'+(i+1)+'" aria-pressed="'+(book===i+1)+'">'+v+(slots[i+1]?.over==='win'?' ✓':'')+'</button>').join('')
  const tiles=d.grid.flat().map(t=>t?'<div class="piece37"><i style="position:absolute;inset:0;'+surface(C.tile[t])+(book===11&&t==='sewer'||book===7||book===6&&t==='entrance'?';transform:rotate(-90deg)':'')+'"></i><span>'+maps[C.tile[t]].name+'</span>'+(t===startTile?'<b>Início</b>':'')+'</div>':'<div></div>').join('')
- screen('campaign atlas37','<div class="folio"><button class="goBack" id="back">‹　Início</button><small>TRISTEZA E LEMBRANÇA</small><div class="tabs37">'+tabs+'</div><h2>'+d.title+'</h2><div class="layout37"><div class="tiles37'+(book>=9?' ninth':'')+'" style="--cols:'+d.grid[0].length+'">'+tiles+'</div><section><small>CAPÍTULO '+titles[book]+'　◆　'+d.count+' HERÓIS</small><p>'+C.goals[book]+'</p><p>'+C.rules[book]+'</p><strong>Fim do capítulo · página '+d.limit+'</strong></section></div><div class="chapterActions">'+(saved?'<button id="continue" class="primary">Continuar · '+map(s).name+'</button>':'')+'<button id="new" class="'+(saved?'':'primary')+'">'+(saved?'Recomeçar':book===4?'Reunir os seis':'Escolher heróis')+icon('next')+'</button></div></div>',{back:home,continue:resume,new:()=>select()},home)
+ screen('campaign atlas37','<div class="folio"><button class="goBack" id="back">‹　Início</button><small>TRISTEZA E LEMBRANÇA</small><div class="tabs37">'+tabs+'</div><h2>'+d.title+'</h2><div class="layout37"><div class="tiles37'+(book>=9?' ninth':'')+'" style="--cols:'+d.grid[0].length+'">'+tiles+'</div><section><small>CAPÍTULO '+titles[book]+'　◆　'+d.count+' HERÓIS</small><p>'+C.goals[book]+'</p><p>'+C.rules[book]+'</p><strong>Fim do capítulo · página '+d.limit+'</strong></section></div><div class="chapterActions"><button id="review57">História</button>'+(saved?'<button id="continue" class="primary">Continuar · '+map(s).name+'</button>':'')+'<button id="new" class="'+(saved?'':'primary')+'">'+(saved?'Recomeçar':book===4?'Reunir os seis':'Escolher heróis')+icon('next')+'</button></div></div>',{back:home,review57:revisit,continue:resume,new:()=>select()},home)
  dialog.querySelectorAll('[data-book]').forEach(el=>el.onclick=()=>openBook(+el.dataset.book))
 }
 
@@ -310,13 +341,13 @@ function atlasVII(){
  const w=Math.max(...xs)-x0+1,h=Math.max(...ys)-y0+1
  return '<div class="atlas51" style="--w:'+w+';--h:'+h+'">'+s.castle.map(({n,x,y})=>'<div class="'+(n===s.room?'here':'')+'" style="grid-area:'+(y-y0+1)+' / '+(x-x0+1)+';border-color:'+(Tome.orange(n)?'#e79040':'#6596aa')+'"><i style="'+surface(n)+';transform:rotate('+Tome.angle(n)+'deg)"></i><span>'+maps[n].name+(s.claimed.includes(n)?' ✓':'')+'</span></div>').join('')+'</div><small>'+s.pile.length+' blocos na pilha · '+s.mission.length+' cartas de missão</small>'+(s.sideQuest?'<p>Enredo · '+s.named.map(id=>(s.info.includes(id)?'✓ ':'')+cards[id].name).join(' · ')+'</p>':'')
 }
-function readTome(){
- busy=true
+async function readTome(){
+ busy=true;await narrate()
  const done=async()=>{
   dialog.close();s.readTome=true;save()
   if(!await resolve()){busy=false;update()}
  }
- modal('O Tomo Místico','<div style="height:min(21dvh,125px);overflow:hidden;border-radius:6px">'+gear(29)+'</div>'+'<p>À luz da vela, Maginos encontra o relato de uma guerra antiga. Os metamorfos podiam assumir qualquer aparência, mas um feitiço os obrigou a revelar sua verdadeira forma por uma hora, à meia-noite.</p><p>Agora os ratos sabem quando procurar a rainha.'+(s.sideQuest?' O prazo avançou uma página.':'')+'</p><strong>'+(foes(s).length?'Eliminem os lacaios desta sala.':'A sala está livre.')+'</strong>',[['Continuar',done]],'VII　◆　HORA DA HISTÓRIA')
+ modal('O Tomo Místico','<div style="height:min(21dvh,125px);overflow:hidden;border-radius:6px">'+gear(29)+'</div>'+'<p>O Tomo Místico foi recuperado.'+(s.sideQuest?' O prazo avançou uma página.':'')+'</p><strong>'+(foes(s).length?'Eliminem os lacaios desta sala.':'A sala está livre.')+'</strong>',[['Continuar',done]],'VII　◆　HORA DA HISTÓRIA')
  escapeTo=done
 }
 
@@ -328,6 +359,7 @@ function begin(ids){
   if(book===11&&prev?.over==='win')for(const h of state.team)h.cheese+=prev.continuation?.find(v=>v.t===h.t)?.cheese||0
   if(book===8)state.maggie||=[1,3].some(n=>slots[n]?.over==='win'&&slots[n].maggie)
   if(book>3&&slots[3]?.over==='win'&&slots[3].meeps)state.meepsUnlocked=true
+  state.opening=true;state.chronicle=[]
   prepareParty(state,()=>select(ids))
  }
  if(!s||s.over)return startGame()
@@ -1184,7 +1216,7 @@ async function crowAttack(v){
  const cat=s.chapter===6&&Fields.cat(s)
  if(cat&&!s.crowGone&&scene?.pounce)await scene.pounce(cat,v,()=>{},true)
  if(Fields.intercept(s,v)){
-  cue('win');draw();save()
+  cue('win');draw();save();await narrate()
   await fieldNotice('O mergulho do corvo','Brodie saltou antes que o bico atingisse '+who+'. Ninguém se feriu. O velho corvo aceita levar a mensagem. Agora limpem o Pátio. A Erva de gato pode afastar Brodie.')
   return false
  }
@@ -1208,6 +1240,7 @@ function wound(h,n){
 }
 async function resolve(){
  let ended=settle()
+ if(!ended)await narrate()
  if(!ended&&s.chooseBlade){
   delete s.chooseBlade
   const source=live(s).find(h=>h.items.includes(XI.blade))
@@ -1611,7 +1644,7 @@ async function advance(dest){
  if(!C.choices(s,h).includes(dest))return
  if(book===11){
   if(dest==='rescueKing'){
-   XI.rescue(s,h);mode='walk';update()
+   XI.rescue(s,h);mode='walk';update();await narrate()
    await fieldNotice('Andon está salvo','A escova se desfaz. Maginos transforma o rei em um pequeno rato branco. Nez o acolhe nos braços. O limite avança duas páginas.')
    return
   }
@@ -1632,27 +1665,30 @@ async function advance(dest){
   if(!planted&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    $('field').animate([{filter:'brightness(1)'},{filter:'brightness(1.8) sepia(.68)',offset:.16},{filter:'brightness(1)'}],{duration:570})
   }
+  if(!planted)await narrate()
   await fieldNotice(planted?'A bomba está pronta':'A roda parou',planted?'A carga está presa à engrenagem. Qualquer rato pode usar uma ação para detoná-la.':'Um grito ecoa pelo castelo. Seis guerreiros invadem a Forja. Eliminem os lacaios antes que a ampulheta alcance a página 7.')
   if(!await resolve()){busy=false;update()}
   return
  }
  if(book===9){
   dialog.close()
-  if(dest==='rescue'){IX.rescue(s);update();return fieldNotice('Maggie leva o rei','Andon segue no bolso do avental. O limite avança para a página '+s.limit+'.')}
+  if(dest==='rescue'){IX.rescue(s);update();await narrate();return fieldNotice('Maggie leva o rei','Andon segue no bolso do avental. O limite avança para a página '+s.limit+'.')}
   if(dest==='wind'){
    busy=true
    const rolls=Array.from({length:roster[h.t][4]},die),midnight=IX.wind(s,rolls)
    save();draw()
    await toss({label:'Acertar o relógio',title:name(h),a:rolls,move:true,result:midnight?'Meia-noite!':'Ponteiros · '+(s.hands.join(' e ')||'nenhum')})
+   if(midnight)await narrate()
    if(midnight)await fieldNotice('Doze badaladas','Vanestra assume a forma de aranha. Vurst chama sua atenção enquanto os ratos fogem. Encerre cada turno de fuga no canto inferior esquerdo.')
    busy=false;return update()
   }
   C.visit(s,dest,IX.gates(s).find(([p,n])=>p===h.p&&n===dest)[2]);zoom=1;fit();cue('loot');return run()
  }
  if(book===8){
+  if(dest==='pipe')s.flew=true
   VIII.travel(s,h,dest,C.visit)
   if(dest==='heal'||dest==='saveKing'){
-   update()
+   update();await narrate()
    return modal(dest==='heal'?'Andon desperta':'O rei está a salvo','<p>'+(dest==='heal'?'O elixir fez efeito. Andon indica o baú ao pé da cama. A lâmina está lá.':'Maginos usa um fio da escova. Agora do tamanho de um rato, Andon pode fugir pelos túneis. Conquista Rei obtida.')+'</p>',[['Continuar',leave]])
   }
   zoom=1;fit();cue('loot');return run()
@@ -1678,7 +1714,7 @@ async function advance(dest){
   return run()
  }
  s.turn.acted=true;delete s.turn.back
- if(dest==='release')C.freeLily(s)
+ if(dest==='release'){C.freeLily(s);await narrate()}
  if(dest==='grape'){s.tableGrape=false;const id=cardId(47);if(s.deck.includes(id)){s.deck.splice(s.deck.indexOf(id),1);s.stash.push(id)}}
  if(dest==='bell'){
   h.cheese--;busy=true
@@ -1704,8 +1740,8 @@ function wagerMenu(h){
  modal('Aposta de '+name(h),'<p>'+foes(s).length+' ratazanas à mesa. Empates favorecem a casa. Se perder sem apostar, começa o combate.</p>',Array.from({length:1+Math.min(3,h.cheese)},(_,n)=>['Apostar '+n,()=>bet(n)]))
 }
 
-function finish(){
- busy=false;update();const win=s.over==='win';cue(win?'win':'loss')
+async function finish(){
+ busy=true;update();await narrate();busy=false;const win=s.over==='win';cue(win?'win':'loss')
  const ends=['','Os ratos chegaram à árvore de Barksburg.','Lily está livre e o caminho de volta está seguro.','Meeps voltou para Maginos. As informações revelam os planos de Vanestra.','Os lacaios foram derrotados na Forja.','Brodie foi derrotado. A Garra de Brodie entra na reserva.','O Pátio está livre. O velho corvo parte com a mensagem para Nextor. Do alto da árvore, os heróis avistam um exército diante do castelo.','O tomo está a salvo. Maginos descobriu quando a rainha será obrigada a mostrar sua verdadeira forma.',s?.kingRescued?'Andon escapou com o grupo. A Lâmina da Tristeza está segura.':'Andon está curado. Os aposentos estão livres e a lâmina está com o grupo.','Os dois ratos escaparam com o Anel da Lembrança. Vurst ficou para enfrentar Vanestra. Seus equipamentos e queijos foram preservados.','A engrenagem está em ruínas e a Forja está livre. Nez ouve um grito de fúria. Vanestra está a caminho.','Os seis atravessam o fosso e voltam a Barksburg. O castelo arde, mas o velho carvalho permanece de pé. Mais tarde, Collin sobe à muralha. Um a um, os amigos se juntam a ele. Sob a lua, olham para além da cidade. Ainda há muito a fazer.']
  modal(win&&book===11?'Epílogo · Tristeza e Lembrança':win?'Capítulo concluído':'Fim da aventura',place(s.room)+'<p>'+(win?ends[book]:book===2&&C.all(s).some(h=>h.t===5&&!h.hp)?'Lily foi capturada.':s.page>=s.limit?'A ampulheta atingiu o limite.':'O grupo foi capturado.')+'</p>',[...(win&&book<11?[['Próximo capítulo',()=>openBook(book+1)]]:[]),['Jogar novamente',()=>select()],['Início',home]],chapters[book].title)
 
@@ -1738,6 +1774,7 @@ async function soundHorn(){
 async function run(){
  busy=true;mode='walk';save();draw()
  if(s.over||(book===8||book>=10)&&C.fall(s))return finish()
+ await narrate()
  if(book===7&&s.failedExit){delete s.failedExit;return pass()}
  if(book===7&&s.tome&&!s.readTome)return readTome()
  if(s.wheel>=6&&await resolve())return
