@@ -1,6 +1,6 @@
-// O sinalizador só troca descrições de conexão. Os turnos usam o canal WebRTC.
-const base=new URL('./mesa.html',location.href)
-export const service=location.hostname.endsWith('.onrender.com')||['localhost','127.0.0.1'].includes(location.hostname)?location.origin:''
+// No GitHub Pages, os turnos usam WebRTC direto. No Render, a sala usa o servidor do próprio jogo.
+const base=new URL('./mesa.html?v=66',location.href)
+export const service=location.port==='8787'||location.hostname.endsWith('.onrender.com')||['localhost','127.0.0.1'].includes(location.hostname)?location.origin:''
 const encode=d=>btoa(JSON.stringify({type:d.type,sdp:d.sdp})).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
 async function accept(pc,value,type){
  const raw=value.trim().split('#').at(-1)
@@ -48,4 +48,39 @@ export function peer(open,receive,close){
 export async function copy(input){
  input.select()
  try{await navigator.clipboard.writeText(input.value);return 'Copiado!'}catch{return 'Selecione e copie o texto'}
+}
+
+// Canal privado pelo servidor para redes que não admitem conexões diretas.
+export function relay(open,receive,close){
+ let ticket,ended=false,queue=Promise.resolve()
+ function stop(){
+  if(ended)return
+  ended=true
+  if(ticket)signal('leave',ticket).catch(()=>{})
+  close()
+ }
+ function send(msg){
+  queue=queue.then(()=>ended?null:signal('send',{...ticket,msg})).catch(stop)
+ }
+ async function poll(master){
+  try{
+   while(!ended){
+    const {messages}=await signal('poll',ticket)
+    for(const msg of messages){
+     if(ended)return
+     if(master&&msg.type==='connected')open(send)
+     else receive(msg)
+    }
+   }
+  }catch{stop()}
+ }
+ return {stop,send,offer:async()=>{
+  ticket=await signal('create',{})
+  if(ended){signal('leave',ticket).catch(()=>{});return}
+  poll(true)
+  return ticket.id
+ },respond:async id=>{
+  ticket=await signal('take',{id})
+  open(send);poll(false)
+ }}
 }

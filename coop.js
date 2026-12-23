@@ -1,5 +1,5 @@
 import {Table,plan} from './coop-core.js'
-import {peer,link,copy,service,signal} from './coop-net.js'
+import {peer,link,copy,service,relay} from './coop-net.js?v=66'
 import {roster,routes,foes,live,map} from './chapter.js?v=56'
 import * as C from './campaign.js?v=59'
 const $=id=>document.getElementById(id),name=t=>roster[t]?.[0]||'Equipe'
@@ -14,7 +14,7 @@ export function host({party,title,start,read,back}){
  function lobby(){
   if(destroyed||table.live)return
   dialog.className='wide';dialog.setAttribute('aria-label','Sala cooperativa')
-  dialog.innerHTML='<div id="coop65"><small>'+html(title)+' · '+table.seats.size+' / 5</small><h2>Companhia</h2><p>Escolha seu camundongo. O computador joga com os que sobrarem.</p><div id="seats65"></div><p id="members65"></p><button id="invite65">Convidar amigo</button><div id="exchange65"></div><small>Um convite por amigo. Conexão direta WebRTC com descoberta de rede via Google STUN. Compartilhe só com pessoas de confiança. Mantenha esta aba aberta.</small><button class="seat65" id="go65">Iniciar</button><button id="back65">Voltar</button></div>'
+  dialog.innerHTML='<div id="coop65"><small>'+html(title)+' · '+table.seats.size+' / 5</small><h2>Companhia</h2><p>Escolha seu camundongo. O computador joga com os que sobrarem.</p><div id="seats65"></div><p id="members65"></p><button id="invite65">Convidar amigo</button><div id="exchange65"></div><small>Um convite por amigo. '+(service?'A sala é temporária. O servidor recebe somente os comandos e a visão compartilhada.':'Conexão direta WebRTC com descoberta de rede via Google STUN.')+' Compartilhe só com pessoas de confiança. Mantenha esta aba aberta.</small><button class="seat65" id="go65">Iniciar</button><button id="back65">Voltar</button></div>'
   if(!dialog.open)dialog.showModal()
   $('back65').onclick=()=>{stop();back()}
   $('invite65').onclick=invite
@@ -54,7 +54,7 @@ export function host({party,title,start,read,back}){
   const msg=$('msg65')
   let p
   try{
-   p=peer(()=>{
+   p=(service?relay:peer)(()=>{
     if(destroyed||pending!==p||!table.join(id))return p.stop()
     pending=null;peers.set(id,p);box.innerHTML='';refresh()
    },data=>{
@@ -73,25 +73,17 @@ export function host({party,title,start,read,back}){
    $('cancel65').onclick=p.stop
    const offer=await p.offer()
    if(pending!==p)return
-   let ticket
-   if(service)try{ticket=await signal('create',{offer})}catch{}
+   const ticket=service&&{id:offer}
    if(pending!==p)return
    msg.textContent=ticket?'Envie o link. Expira em 5 minutos.':'Envie o link e cole a resposta do amigo abaixo.'
    box.insertAdjacentHTML('beforeend','<textarea id="url65" readonly aria-label="Convite"></textarea><button id="copy65">Copiar convite</button>')
    const url=$('url65')
    url.value=link(ticket?'id-'+ticket.id:offer)
    $('copy65').onclick=async e=>{const b=e.currentTarget;b.textContent=await copy(url)}
-   if(ticket){
-    while(pending===p&&!destroyed){
-     await new Promise(r=>setTimeout(r,1800))
-     if(pending!==p||destroyed)return
-     const {answer}=await signal('poll',ticket)
-     if(answer){await p.confirm(answer);break}
-    }
-   }else{
+   if(!ticket){
     box.insertAdjacentHTML('beforeend','<textarea id="reply65" placeholder="Resposta do amigo"></textarea><button id="confirm65">Conectar</button>')
     $('confirm65').onclick=async()=>{
-     try{await p.confirm($('reply65').value);msg.textContent='Conectando…'}
+     try{await p.confirm($('reply65').value);msg.textContent='Conectando…';setTimeout(()=>{if(pending===p){p.stop();box.textContent='Não foi possível estabelecer a conexão direta. Use outra rede ou a versão do servidor.'}},20000)}
      catch{msg.textContent='Resposta inválida. Confira se pertence a este convite.'}
     }
    }

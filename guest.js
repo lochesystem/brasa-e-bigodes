@@ -1,5 +1,5 @@
 import {maps,roster} from './chapter.js?v=56'
-import {peer,copy,signal,service} from './coop-net.js'
+import {peer,copy,relay,service} from './coop-net.js?v=66'
 const $=id=>document.getElementById(id),view=$('view'),status=$('status')
 const name=i=>roster[i]?.[0]||'Equipe'
 const invite=location.hash.slice(1)
@@ -62,14 +62,13 @@ function show(d){
 }
 async function join(){
  status.textContent='Conectando…'
- const channel=peer(fn=>{send=fn;last=Date.now();$('reply').hidden=true},show,()=>{
+ const auto=invite.startsWith('id-')&&service
+ const channel=(auto?relay:peer)(fn=>{send=fn;last=Date.now();$('reply').hidden=true},show,()=>{
   closed=true;view.replaceChildren();$('reply').hidden=true;status.textContent='Conexão encerrada. Peça um novo convite ao anfitrião.'
  })
- const auto=invite.startsWith('id-')&&service
- const offer=auto?(await signal('take',{id:invite.slice(3)})).offer:invite
- const answer=await channel.respond(offer)
- if(auto)await signal('answer',{id:invite.slice(3),answer})
+ if(auto)await channel.respond(invite.slice(3))
  else{
+  const answer=await channel.respond(invite)
   $('reply').hidden=false
   const field=document.querySelector('textarea')
   field.value=answer

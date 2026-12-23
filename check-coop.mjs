@@ -37,15 +37,21 @@ server.listen(0,'127.0.0.1');await once(server,'listening')
 try{
  const origin='http://127.0.0.1:'+server.address().port
  const post=(path,data,from=origin)=>fetch(origin+'/signal/'+path,{method:'POST',body:JSON.stringify(data),headers:{origin:from,'content-type':'application/json'}})
- const offer='a'.repeat(300),answer='b'.repeat(600)
- assert.equal((await post('create',{offer},'https://wrong.invalid')).status,403)
- const ticket=await (await post('create',{offer})).json(),{id}=ticket
- assert.equal((await post('take',{id})).status,200)
+ assert.equal((await post('create',{},'https://wrong.invalid')).status,403)
+ const ticket=await (await post('create',{})).json(),{id}=ticket
+ const guest=await (await post('take',{id})).json()
  assert.equal((await post('take',{id})).status,403)
- assert.equal((await post('answer',{id,answer})).status,200)
  assert.equal((await post('poll',{id})).status,403)
- assert.deepEqual(await (await post('poll',ticket)).json(),{answer})
- assert.equal((await post('poll',ticket)).status,404)
+ assert.deepEqual((await (await post('poll',ticket)).json()).messages,[{type:'connected'}])
+ const msg={type:'view',text:'Turno do príncipe'}
+ const waiting=post('poll',guest)
+ assert.equal((await post('send',{...ticket,msg})).status,200)
+ assert.deepEqual((await (await waiting).json()).messages,[msg])
+ assert.equal((await post('send',{...guest,msg})).status,400)
+ assert.equal((await post('send',{...guest,msg:{action:'walk',stamp:5}})).status,200)
+ assert.deepEqual((await (await post('poll',ticket)).json()).messages,[{action:'walk',stamp:5}])
+ await post('leave',ticket)
+ assert.equal((await post('poll',guest)).status,404)
  for(const file of ['','mesa.html','guest.js','coop.js','health'])assert.equal((await fetch(origin+'/'+file)).status,200)
  assert.equal((await fetch(origin+'/server.mjs')).status,404)
 }finally{server.close()}

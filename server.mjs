@@ -1,9 +1,19 @@
-// Servidor opcional de convites de uso único. Nunca recebe a partida.
+// Uma caixa em memória por convidado. Sem login, banco ou arquivos de campanha.
 import {createServer} from 'node:http'
 import {randomBytes} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 const invites=new Map(),token=()=>randomBytes(24).toString('hex')
 const mime={js:'text/javascript',css:'text/css',html:'text/html',mp3:'audio/mpeg',woff2:'font/woff2',webp:'image/webp',png:'image/png',svg:'image/svg+xml',glb:'model/gltf-binary',jpg:'image/jpeg',json:'application/json',webm:'video/webm',mp4:'video/mp4',bin:'application/octet-stream'}
+function drop(id){
+ const item=invites.get(id)
+ invites.delete(id)
+ for(const side of [item?.host,item?.guest])side?.wake?.(410)
+}
+const clean=setInterval(()=>{
+ for(const [id,v] of invites)if(v.host.until<Date.now()||v.guest?.until<Date.now())drop(id)
+},5000)
+clean.unref()
+function member(ttl=45000){return {key:token(),queue:[],until:Date.now()+ttl}}
 export const server=createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  res.setHeader('Referrer-Policy','no-referrer')
@@ -20,25 +30,52 @@ export const server=createServer(async(req,res)=>{
   }
   if(req.method!=='POST'||req.headers['content-type']!=='application/json'||new URL(req.headers.origin).host!==req.headers.host)return end(403)
   let b=''
-  for await(const chunk of req){b+=chunk;if(b.length>26000)return end(413)}
-  const {offer,answer,id,secret}=JSON.parse(b)
-  const valid=s=>typeof s==='string'&&/^[\w-]{20,24000}$/.test(s)
-  for(const [key,v] of invites)if(v.until<Date.now())invites.delete(key)
-  if(path==='/signal/create'&&valid(offer)){
+  req.setEncoding('utf8')
+  for await(const chunk of req){b+=chunk;if(b.length>32000)return end(413)}
+  const {id,secret,msg}=JSON.parse(b)
+  if(path==='/signal/create'){
    if(invites.size>=300)return end(429)
-   const key=token(),pass=token()
-   invites.set(key,{offer,secret:pass,until:Date.now()+300000})
-   return end(200,{id:key,secret:pass})
+   const key=token(),host=member(300000)
+   invites.set(key,{host})
+   return end(200,{id:key,secret:host.key})
   }
-  const item=invites.get(id)
-  if(!item)return end(404)
-  if(path==='/signal/take'&&!item.taken){item.taken=true;return end(200,{offer:item.offer})}
-  if(path==='/signal/answer'&&item.taken&&!item.answer&&valid(answer)){item.answer=answer;return end(200)}
-  if(path==='/signal/poll'&&secret===item.secret){
-   if(item.answer)invites.delete(id)
-   return end(200,{answer:item.answer})
+  const room=invites.get(id)
+  if(!room||room.host.until<Date.now())return end(404)
+  if(path==='/signal/take'&&!room.guest){
+   room.guest=member()
+   room.host.queue.push({type:'connected'})
+   room.host.wake?.()
+   return end(200,{id,secret:room.guest.key})
   }
-  end(403)
+  const me=secret===room.host.key?room.host:room.guest&&secret===room.guest.key?room.guest:null
+  if(!me)return end(403)
+  if(path==='/signal/leave'){drop(id);return end(200)}
+  const other=me===room.host?room.guest:room.host
+  if(other)me.until=Date.now()+45000
+  if(path==='/signal/send'&&other){
+   if(me===room.host){
+    if(msg?.type!=='view')return end(400)
+    other.queue=[msg]
+   }else{
+    if(other.queue.length>=12)return end(429)
+    if(msg?.pick===null||Number.isInteger(msg?.pick))other.queue.push({pick:msg.pick})
+    else if(typeof msg?.action==='string'&&msg.action.length<32&&Number.isSafeInteger(msg.stamp))other.queue.push({action:msg.action,stamp:msg.stamp})
+    else return end(400)
+   }
+   other.wake?.()
+   return end(200)
+  }
+  if(path!=='/signal/poll')return end(403)
+  if(me.wake)return end(409)
+  if(me.queue.length)return end(200,{messages:me.queue.splice(0)})
+  const timer=setTimeout(()=>wake(),6500)
+  function wake(code=200){
+   clearTimeout(timer)
+   delete me.wake
+   end(code,{messages:me.queue.splice(0)})
+  }
+  me.wake=wake
+  res.on('close',()=>{if(me.wake===wake){clearTimeout(timer);delete me.wake}})
  }catch{end(400)}
 })
 if(process.argv[1]===new URL(import.meta.url).pathname)server.listen(Number(process.env.PORT)||8787,'0.0.0.0')
