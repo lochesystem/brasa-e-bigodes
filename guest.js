@@ -2,10 +2,10 @@ import {heroCard,showHall,seats} from './hall.js?v=73'
 import {roster} from './chapter.js?v=56'
 import {peer,copy,relay,service} from './coop-net.js?v=73'
 import {replica} from './sync69.js'
-import {playStory} from './storyview.js?v=69'
-import {cube} from './roll.js?v=69'
+import {playStory} from './storyview.js?v=75'
+import {cube} from './roll.js?v=75'
 import {scenes} from './chronicle.js?v=60'
-import {score} from './sound.js?v=69'
+import {score} from './sound.js?v=75'
 const $=id=>document.getElementById(id)
 const tags=new Set('button div span strong small h1 h2 h3 h4 i b p br img section article aside ul ol li header footer em output label table thead tbody tr th td hr figure figcaption progress'.split(' '))
 function unpack(node){

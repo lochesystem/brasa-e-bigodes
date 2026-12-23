@@ -1,5 +1,5 @@
 import {events as storyEvents,scenes as storyScenes} from './chronicle.js?v=60'
-import {playStory} from './storyview.js?v=69'
+import {playStory} from './storyview.js?v=75'
 import {rail,stats as enemyStats} from './vitality.js?v=56'
 import * as XI from './finale.js?v=55'
 import * as X from './beast.js?v=55'
@@ -17,8 +17,8 @@ import {openCover} from './autumn.js?v=15'
 import {swoop} from './rook.js?v=14'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js?v=40'
-import {toss} from './roll.js?v=69'
-import {mix,configure,cue,score,listen,tracks} from './sound.js?v=69'
+import {toss} from './roll.js?v=75'
+import {mix,configure,cue,score,listen,tracks} from './sound.js?v=75'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
 import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=37'
 import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=39'
@@ -566,7 +566,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(i==='vurst'?'Vurst':typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=69')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=75')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -1844,7 +1844,7 @@ $('loading').remove()
 document.body.classList.toggle('numbers',!!mix.numbers)
 if(remote69){
  studioDone=true;coverOpen=false;s=null
- const {guest}=await import('./guest.js?v=73')
+ const {guest}=await import('./guest.js?v=75')
  guest({paint(state,locked,selection,gait){
   s=state;book=s.chapter;busy=locked;mode=selection
   draw(gait)
