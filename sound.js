@@ -1,3 +1,4 @@
+import {themes} from './story-score.js?v=62'
 const key='brasa-mix-1'
 export const mix={music:36,fx:70,muted:false,fast:false}
 try{mix.muted=localStorage.getItem('brasa-guardians-v1audio')==='0';Object.assign(mix,JSON.parse(localStorage.getItem(key)))}catch{}
@@ -10,6 +11,13 @@ rooms.forEach((id,i)=>{
 })
 tracks.corvo='O voo do corvo'
 tracks.brodie='As garras de Brodie'
+for(const [id,title] of Object.entries(themes))tracks[id]='História · '+title
+let narrative='',resumePoint=null
+export function storyMusic(id){
+ if(narrative===id)return
+ narrative=id
+ if(ac)apply()
+}
 export function themeFor(s){
  if(!s||s.over)return 'vale'
  const foes=s.foes.filter(f=>f.hp>0)
@@ -38,7 +46,7 @@ async function load(id){
  return audio
 }
 async function transition(){
- const id=preview||scene
+ const id=narrative||preview||scene
  if(!ac||!id||pending===id)return
  if(pending){generation++;pending=''}
  if(playing?.id===id||mix.muted||!mix.music||document.hidden)return
@@ -49,23 +57,29 @@ async function transition(){
   if(token!==generation)return
   const source=ac.createBufferSource(),bus=ac.createGain()
   source.buffer=buffer;source.loop=true;source.connect(bus);bus.connect(music)
-  const t=ac.currentTime,d=preview?.48:1.45
+  const t=ac.currentTime,d=preview ? 0.48 : (themes[id]||themes[playing?.id]) ? 0.85 : 1.45
   bus.gain.setValueAtTime(0,t);bus.gain.linearRampToValueAtTime(1,t+d)
   source.onended=()=>{source.disconnect();bus.disconnect()}
-  source.start(t)
+  // Guardar a posição da faixa do tabuleiro apenas quando a troca realmente acontece.
+  if(narrative&&playing&&!themes[playing.id]){
+   resumePoint={id:playing.id,offset:(t-playing.start)%playing.source.buffer.duration}
+  }
+  const offset=!narrative&&resumePoint?.id===id?resumePoint.offset:0
+  if(!narrative)resumePoint=null
+  source.start(t,offset)
   if(playing){
    const old=playing.bus.gain,v=old.value
    old.cancelScheduledValues(t);old.setValueAtTime(v,t);old.linearRampToValueAtTime(0,t+d)
    playing.source.stop(t+d+.03)
   }
-  playing={id,source,bus};failed=false
+  playing={id,source,bus,start:t-offset};failed=false
   document.body.dataset.score=id
  }catch(e){if(token===generation){failed=true;console.warn('Trilha indisponível',id,e)}}
  finally{if(token===generation){pending='';syncPrompt()}}
 }
 let river, loadingRiver=false, sewer=false
 async function ambience(){
- const active=()=>sewer&&!mix.muted&&mix.fx>0&&!document.hidden
+ const active=()=>sewer&&!narrative&&!mix.muted&&mix.fx>0&&!document.hidden
  if(!active()){
   if(river){river.stop();river=null}
   return

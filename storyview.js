@@ -1,11 +1,12 @@
 import {enterStory} from './story-orientation.js?v=58'
 import {cast,scenes} from './chronicle.js?v=60'
 import {chapters} from './storybook.js'
-import {cue} from './sound.js?v=60'
+import {storyTheme} from './story-score.js?v=62'
+import {cue,storyMusic} from './sound.js?v=62'
 const art=id=>'url("./hq-'+id+'.webp'+(id==='p2'?'?v=61':'')+'")'
 const roman=' I II III IV V VI VII VIII IX X XI'.split(' ')
 export function playStory(n,keys,room='',record=null){
- const frames=keys.flatMap(key=>(scenes[n][key]||[]).map(line=>({key,line})))
+ const frames=keys.flatMap(key=>(scenes[n][key]||[]).map((line,i)=>({key,line,theme:storyTheme(n,key,i)})))
  if(!frames.length)return Promise.resolve()
  return new Promise(done=>{
  const el=document.createElement('dialog')
@@ -19,7 +20,7 @@ export function playStory(n,keys,room='',record=null){
  const stop=()=>{clearInterval(typing);clearTimeout(delay)}
  const end=()=>{
   if(closed)return
-  closed=true;stop();release();el.close();el.remove();done()
+  closed=true;stop();storyMusic('');release();el.close();el.remove();done()
  }
  function skip(){
   if(!record)return end()
@@ -45,6 +46,7 @@ export function playStory(n,keys,room='',record=null){
  function render(){
   stop()
   const {line,key}=frames[at],[id,body,sound]=line.split('|'),panel=id.startsWith('#')
+  storyMusic(frames[at].theme)
   if(panel)back=id.slice(1)
   else if(!at||frames[at-1].key!==key)back=room||'t'
   el.className=panel?'comic':'talk'
