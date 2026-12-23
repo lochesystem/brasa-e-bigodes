@@ -28,7 +28,16 @@ export const server=createServer(async(req,res)=>{
    const body=await readFile(new URL(file,import.meta.url))
    res.writeHead(200,{'Content-Type':type});return res.end(body)
   }
-  if(req.method!=='POST'||req.headers['content-type']!=='application/json'||new URL(req.headers.origin).host!==req.headers.host)return end(403)
+  const pages=req.headers.origin==='https://lochesystem.github.io'
+  if(pages && path.startsWith('/signal/')){
+   res.setHeader('Vary','Origin')
+   res.setHeader('Access-Control-Allow-Origin',req.headers.origin)
+   res.setHeader('Access-Control-Allow-Methods','POST')
+   res.setHeader('Access-Control-Allow-Headers','Content-Type')
+   res.setHeader('Access-Control-Max-Age','600')
+   if(req.method==='OPTIONS')return end(204)
+  }
+  if(req.method!=='POST'||req.headers['content-type']!=='application/json'||(!pages && (!req.headers.origin || new URL(req.headers.origin).host!==req.headers.host)))return end(403)
   let b=''
   req.setEncoding('utf8')
   for await(const chunk of req){b+=chunk;if(b.length>32000)return end(413)}

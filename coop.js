@@ -1,5 +1,5 @@
 import {Table,plan} from './coop-core.js'
-import {peer,link,copy,service,relay} from './coop-net.js?v=66'
+import {peer,link,copy,service,relay} from './coop-net.js?v=67'
 import {roster,routes,foes,live,map} from './chapter.js?v=56'
 import * as C from './campaign.js?v=59'
 const $=id=>document.getElementById(id),name=t=>roster[t]?.[0]||'Equipe'

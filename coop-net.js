@@ -1,6 +1,6 @@
-// No GitHub Pages, os turnos usam WebRTC direto. No Render, a sala usa o servidor do próprio jogo.
-const base=new URL('./mesa.html?v=66',location.href)
-export const service=location.port==='8787'||location.hostname.endsWith('.onrender.com')||['localhost','127.0.0.1'].includes(location.hostname)?location.origin:''
+// Salas do Pages e do Render usam o mesmo servidor.
+const base=new URL('./mesa.html?v=67',location.href)
+export const service=location.origin==='https://lochesystem.github.io'?'https://brasa-e-bigodes-coop.onrender.com':location.port==='8787'||location.hostname.endsWith('.onrender.com')||['localhost','127.0.0.1'].includes(location.hostname)?location.origin:''
 const encode=d=>btoa(JSON.stringify({type:d.type,sdp:d.sdp})).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
 async function accept(pc,value,type){
  const raw=value.trim().split('#').at(-1)
@@ -19,7 +19,7 @@ async function describe(pc,d){
  return encode(pc.localDescription)
 }
 export async function signal(path,data){
- const r=await fetch(service+'/signal/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10000)})
+ const r=await fetch(service+'/signal/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:path==='leave',signal:AbortSignal.timeout(path==='create'?90000:15000)})
  if(!r.ok)throw Error()
  return r.json()
 }
