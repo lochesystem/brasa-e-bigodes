@@ -21,7 +21,9 @@ export const chapters={
  6:{title:'Campos de Barksburg',pdf:29,limit:6,start:'dining',count:4,require:[2],
     grid:[['guard','galley'],['entrance','dining']],standardOnTop:3},
  7:{title:'O Tomo Perdido',pdf:34,limit:4,start:'entrance',count:4,
-    grid:[['entrance','kitchen']],standardOnTop:2,space:0}
+    grid:[['entrance','kitchen']],standardOnTop:2,space:0},
+ 8:{title:'Procurando pela Tristeza',pdf:37,limit:6,start:'lab',count:4,standardOnTop:2,space:11,
+    grid:[['galley','guard','king'],['dining','lab',null]]}
 }
 export function setupBook(n,ids){
  const c=chapters[n]

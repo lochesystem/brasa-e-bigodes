@@ -1,8 +1,9 @@
+import * as VIII from './sorrow.js?v=52'
 import {tutorial} from './tutorial.js?v=50'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as Tome from './tome.js?v=51'
-import * as C from './campaign.js?v=51'
+import * as C from './campaign.js?v=52'
 import * as Fields from './fields.js?v=49'
 const {titles,chapters}=C
 import {showStudio} from './studio.js?v=16'
@@ -115,8 +116,8 @@ const dialog=$('popup'),wait=ms=>new Promise(r=>setTimeout(r,ms))
 let s,busy=false,mode='walk',timer,zoom=1,tx=0,ty=0
 const slots={}
 let book=1
-try{const id=+localStorage.getItem('barksburg-livro-recente');if([2,3,4,5,6,7].includes(id))book=id}catch{}
-for(const id of [1,2,3,4,5,6,7]){
+try{const id=+localStorage.getItem('barksburg-livro-recente');if([2,3,4,5,6,7,8].includes(id))book=id}catch{}
+for(const id of [1,2,3,4,5,6,7,8]){
  try{slots[id]=JSON.parse(localStorage.getItem('barksburg-book37-'+id))}catch{}
 }
 s=slots[book]
@@ -206,7 +207,7 @@ function home(){
  const crest='<div class="crest15">'+sprig+'<svg class="crown15" viewBox="0 0 80 55" aria-hidden="true"><path fill="#a3291f" stroke="#f4c87f" stroke-width="2" d="M11 18L27 29L40 8L53 29L69 18L62 43Q39 37 18 43Z"/><path fill="#f7d091" d="M9 14L24 33L40 6L55 33L71 14L64 43Q40 37 16 43ZM18 46Q40 40 62 46V50Q40 45 18 50Z"/><path fill="#812116" stroke="#fff1bc" d="M40 20L46 29L40 38L34 29Z"/><circle fill="#ffdd92" cx="9" cy="14" r="3"/><circle fill="#ffdd92" cx="71" cy="14" r="3"/><circle fill="#ffdd92" cx="40" cy="6" r="3"/></svg>'+sprig+'</div>'
  screen('cover','<canvas id="autumn" aria-hidden="true"></canvas><div class="dusk15"></div><button id="motion15"><i></i></button><div class="coverBody">'+crest+'<h2>Mice <i>&amp;</i> Mystics</h2><p class="tagline">Crônicas de Barksburg</p><div class="homeLinks">'+
  (saved?btn('continue',icon('flag'),'Continuar',map(s).name+' · Rodada '+s.round,true):'')+
- btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I a VII',!saved)+
+ btn('campaign',icon('book'),'Campanha',saved?'':'Capítulos I a VIII',!saved)+
  '<div class="twins"><button id="tutorial">Tutorial</button><button id="codex">'+icon('bag')+' Compêndio</button><button id="options">'+icon('sound')+' Ajustes</button></div></div></div><div class="bottomNote">Adaptação de fã　·　<a href="./farois.html">Brasa &amp; Bigodes</a></div>',{tutorial:learn,continue:resume,campaign:()=>campaign(),codex:()=>codex(),options:()=>settings(home)})
  openCover(dialog)
 }
@@ -317,8 +318,9 @@ function readTome(){
 
 function begin(ids){
  const startGame=()=>{
-  const state=C.beginBook(ids,book,{previous:slots[5],maggie:book===3&&slots[1]?.over==='win'&&slots[1].maggie})
+  const state=C.beginBook(ids,book,{previous:slots[5],brush:book===8&&slots[5]?.over==='win'&&slots[5].brush,maggie:book===8?[1,3].some(n=>slots[n]?.over==='win'&&slots[n].maggie):book===3&&slots[1]?.over==='win'&&slots[1].maggie})
   A.inherit(state,slots[book-1])
+  if(book===8)state.maggie||=[1,3].some(n=>slots[n]?.over==='win'&&slots[n].maggie)
   if(book>3&&slots[3]?.over==='win'&&slots[3].meeps)state.meepsUnlocked=true
   prepareParty(state,()=>select(ids))
  }
@@ -678,6 +680,7 @@ function draw(gait){
   if(turn.moved){
    delete turn.back;turn.acted=true;busy=true;draw()
    const n=die();turn.steps=roster[h.t][5]+dice[n].steps
+   if(VIII.noise(s,dice[n].steps)&&s.wheel>=6&&await resolve())return
    const caught=checkWeb(h,dice[n].steps)
    await toss({label:'Correr',title:name(h),move:true,a:[n],result:caught?'Preso na teia':turn.steps+' passos'})
    if(Fields.dives(s,h,dice[n].steps)){
@@ -722,6 +725,7 @@ async function search(keen=false){
  await toss({label:'Busca',title:name(h),a:[n],result:ok?'Carta encontrada':'Nada encontrado',custom:{caption:keen?'EVITE O QUEIJO':'ENCONTRE UMA ESTRELA',jade:{good:n=>keen?!dice[n].cheese:dice[n].star}}})
  busy=false
  if(!ok){feedback(h,'Nada aqui');record(s,name(h)+' não encontrou nada.');update();return}
+ if(book===8&&C.specials(s,h).includes(17))return claim(h,17)
  if(s.deck.length>1&&usable(h,'find')){
   busy=true
   if(await reaction(h,'find','Escolher uma entre três cartas em vez de comprar normalmente?')){
@@ -1388,7 +1392,7 @@ function advanceOrder(){
  }
  C.alignTurn(s)
 }
-const specialName=ref=>({mission:'Monte de missão',scroll:'Pergaminho à escolha',brush:'Escova de Vanestra',elixir:'Elixir de Whiskerfroth'})[ref]||catalogue[ref]
+const specialName=ref=>book===8&&ref===50?'Barbante Azul':({mission:'Monte de missão',scroll:'Pergaminho à escolha',brush:'Escova de Vanestra',elixir:'Elixir de Whiskerfroth'})[ref]||catalogue[ref]
 function claim(h,ref){
  if(ref==='mission'&&Tome.eligible(s)){
   s.deck.unshift(s.mission.shift())
@@ -1400,18 +1404,30 @@ function claim(h,ref){
   return modal('Pergaminho','<p>Escolha um pergaminho de uso único.</p>',[...new Set(ids.map(i=>cards[i].ref))].map(k=>[catalogue[k],()=>{s.specials.scroll=true;claim(h,k)}]))
  }
  const id=C.prize(s,h,ref)
+ if(book===8&&ref===17){
+  drawCard(s,h,id);delete s.permit;record(s,'Lâmina da Tristeza · +3 queijos');cue('loot');update()
+  return modal('Lâmina da Tristeza',gear(17)+'<p>Três queijos entram na roda.'+(s.bladeWave?' Uma aranha e três guerreiros chegam à cama do rei.':'')+'</p>',[['Continuar',async()=>{dialog.close();busy=true;if(!await resolve()){busy=false;update()}}]])
+ }
  if(id!=null){foundCard(h,id);return}
  record(s,specialName(ref));update()
- modal(specialName(ref),'<p>'+(ref==='brush'?'A escova vai para a reserva. O prazo aumentou uma página.':'Um ferimento curado.')+'</p>',[['Continuar',leave]])
+ modal(specialName(ref),'<p>'+(book===8?'O elixir fica com '+name(h)+'. Reúnam o grupo na cama do rei.':ref==='brush'?'A escova vai para a reserva. O prazo aumentou uma página.':'Um ferimento curado.')+'</p>',[['Continuar',leave]])
 }
 function exitOptions(){
- const labels={release:'Libertar Lily',win:'Concluir capítulo',split:'Dividir os trios',bell:'Tocar campainha',grape:'Pegar a uva'}
+ const labels={...VIII.labels,release:'Libertar Lily',win:'Concluir capítulo',split:'Dividir os trios',bell:'Tocar campainha',grape:'Pegar a uva'}
  const options=C.choices(s,actor()).map(dest=>[book===7?Tome.label(s,dest):labels[dest]||'Ir para '+maps[dest].name,()=>advance(dest)])
  modal('O que fazer agora?','<p>'+C.note(s)+'</p>',[...options,['Continuar nesta sala',leave],['Encerrar turno aqui',pass]],map(s).name)
 }
 async function advance(dest){
  const h=actor()
  if(!C.choices(s,h).includes(dest))return
+ if(book===8){
+  VIII.travel(s,h,dest,C.visit)
+  if(dest==='heal'||dest==='saveKing'){
+   update()
+   return modal(dest==='heal'?'Andon desperta':'O rei está a salvo','<p>'+(dest==='heal'?'O elixir fez efeito. Andon indica o baú ao pé da cama. A lâmina está lá.':'Maginos usa um fio da escova. Agora do tamanho de um rato, Andon pode fugir pelos túneis. Conquista Rei obtida.')+'</p>',[['Continuar',leave]])
+  }
+  zoom=1;fit();cue('loot');return run()
+ }
  if(book===7){
   const step=Tome.explore(s,h.p,dest)
   if(step.blocked){
@@ -1461,8 +1477,8 @@ function wagerMenu(h){
 
 function finish(){
  busy=false;update();const win=s.over==='win';cue(win?'win':'loss')
- const ends=['','Os ratos chegaram à árvore de Barksburg.','Lily está livre e o caminho de volta está seguro.','Meeps voltou para Maginos. As informações revelam os planos de Vanestra.','Os lacaios foram derrotados na Forja.','Brodie foi derrotado. A Garra de Brodie entra na reserva.','O Pátio está livre. O velho corvo parte com a mensagem para Nextor. Do alto da árvore, os heróis avistam um exército diante do castelo.','O tomo está a salvo. Maginos descobriu quando a rainha será obrigada a mostrar sua verdadeira forma.']
- modal(win?'Capítulo concluído':'Fim da aventura',place(s.room)+'<p>'+(win?ends[book]:book===2&&C.all(s).some(h=>h.t===5&&!h.hp)?'Lily foi capturada.':s.page>=s.limit?'A ampulheta atingiu o limite.':'O grupo foi capturado.')+'</p>',[...(win&&book<7?[['Próximo capítulo',()=>openBook(book+1)]]:[]),['Jogar novamente',()=>select()],['Início',home]],chapters[book].title)
+ const ends=['','Os ratos chegaram à árvore de Barksburg.','Lily está livre e o caminho de volta está seguro.','Meeps voltou para Maginos. As informações revelam os planos de Vanestra.','Os lacaios foram derrotados na Forja.','Brodie foi derrotado. A Garra de Brodie entra na reserva.','O Pátio está livre. O velho corvo parte com a mensagem para Nextor. Do alto da árvore, os heróis avistam um exército diante do castelo.','O tomo está a salvo. Maginos descobriu quando a rainha será obrigada a mostrar sua verdadeira forma.',s?.kingRescued?'Andon escapou com o grupo. A Lâmina da Tristeza está segura.':'Andon está curado. Os aposentos estão livres e a lâmina está com o grupo.']
+ modal(win?'Capítulo concluído':'Fim da aventura',place(s.room)+'<p>'+(win?ends[book]:book===2&&C.all(s).some(h=>h.t===5&&!h.hp)?'Lily foi capturada.':s.page>=s.limit?'A ampulheta atingiu o limite.':'O grupo foi capturado.')+'</p>',[...(win&&book<8?[['Próximo capítulo',()=>openBook(book+1)]]:[]),['Jogar novamente',()=>select()],['Início',home]],chapters[book].title)
 
 }
 function checkWeb(h,steps){
@@ -1492,7 +1508,7 @@ async function soundHorn(){
 }
 async function run(){
  busy=true;mode='walk';save();draw()
- if(s.over)return finish()
+ if(s.over||book===8&&C.fall(s))return finish()
  if(book===7&&s.failedExit){delete s.failedExit;return pass()}
  if(book===7&&s.tome&&!s.readTome)return readTome()
  if(s.wheel>=6&&await resolve())return
@@ -1524,6 +1540,7 @@ async function run(){
   let crow=Fields.dives(s,h,roll)
   await toss({title:name(h),label:'Movimento',move:true,first:s.round===1&&s.room===0&&!s.team.some(v=>v.rolled),a:[face],result:crow?(book===6&&Fields.cat(s)?'Brodie intercepta!':'Corvo · −1 PV'):h.web?'Preso na teia':h.down?'Gaste o movimento para levantar':steps+' passos',custom:{caption:'AGILIDADE '+roster[h.t][5]+' + DADO'}})
   h.rolled=true;s.turn={steps,acted:false,moved:!steps}
+  if(VIII.noise(s,roll)&&s.wheel>=6&&await resolve())return
   if(crow){if(await crowAttack(h)){record(s,'O corvo atingiu '+name(h)+' · −1 PV');wound(h,1)}let captured=!h.hp;if(await resolve())return;if(captured)return pass()}
  }
  busy=false;update()
