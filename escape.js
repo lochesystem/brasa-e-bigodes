@@ -1,11 +1,11 @@
 import {events as storyEvents,scenes as storyScenes} from './chronicle.js?v=60'
-import {playStory} from './storyview.js?v=62'
+import {playStory} from './storyview.js?v=63'
 import {rail,stats as enemyStats} from './vitality.js?v=56'
 import * as XI from './finale.js?v=55'
 import * as X from './beast.js?v=55'
 import * as IX from './redemption.js?v=53'
 import * as VIII from './sorrow.js?v=52'
-import {tutorial} from './tutorial.js?v=62'
+import {tutorial} from './tutorial.js?v=63'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as Tome from './tome.js?v=51'
@@ -17,8 +17,8 @@ import {openCover} from './autumn.js?v=15'
 import {swoop} from './rook.js?v=14'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js?v=40'
-import {toss} from './roll.js?v=62'
-import {mix,configure,cue,score,listen,tracks} from './sound.js?v=62'
+import {toss} from './roll.js?v=63'
+import {mix,configure,cue,score,listen,tracks} from './sound.js?v=63'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
 import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=37'
 import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=39'
@@ -544,7 +544,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(i==='vurst'?'Vurst':typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=62')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=63')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only

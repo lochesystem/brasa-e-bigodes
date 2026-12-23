@@ -38,7 +38,7 @@ function syncPrompt(){
 }
 async function load(id){
  if(cache.has(id))return cache.get(id)
- const response=await fetch('./'+id+'.mp3')
+ const response=await fetch('./'+id+'.mp3'+(id==='conto-sombra'?'?v=63':''))
  if(!response.ok)throw Error(id)
  const audio=await ac.decodeAudioData(await response.arrayBuffer())
  if(cache.size>=3)cache.delete(cache.keys().next().value)
