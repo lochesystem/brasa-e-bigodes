@@ -138,7 +138,7 @@ export const deck=[
 ]
 for(const c of cards.slice(6))deck.push([c.name,c.text])
 export const canUse=(i,t)=>i>=6?!!cards[i]&&!cards[i].auto:[[0,1,2],[1,3],[],[0,1,2,3],[0,1,3,4,5],[0,2,3]][i].includes(t)
-export const live=s=>s.team.filter(u=>u.hp>0),foes=s=>s.foes.filter(u=>u.hp>0),map=s=>maps[s.room]
+export const live=s=>s.team.filter(u=>u.hp>0),foes=s=>s.foes.filter(u=>u.hp>0&&!u.ally),map=s=>maps[s.room]
 export const die=()=>Math.floor(Math.random()*6)+1
 export function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 export function routes(s,p,allowed=()=>true){
@@ -242,10 +242,11 @@ export function start(ids,chapter=1){
  s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===5?6:chapter===4?7:chapter===3?5:chapter===2?6:0);return s
 }
 export const itinerary=[0,1,4,2,5,3]
-export const water=(s,p)=>s.room===1&&p>=24
+export const water=(s,p)=>s.room===1&&p>=24||s.chapter===9&&s.room===12&&[3,4].includes(p)
 // Channel indices increase toward the bottom. Painted arrows point toward rows 24/25.
 export function downstream(s,p){
  if(!water(s,p)||s.float!=null)return p
+ if(s.room===12)return p===3&&occupancy(s,4)<4?4:p
  if(p<26)return -1
  return occupancy(s,p-2)<4?p-2:p
 }
@@ -348,7 +349,7 @@ export function enter(s,n){
 export function equipment(u){
  const [,,atk,def,lore]=roster[u.t],w=cards[u.weapon]
  const range=w?.range??(u.weapon===1||[1,5].includes(u.t)&&u.weapon<0?4:1)
- const protection={Peitoral:Number([0,3].includes(u.t))}
+ const protection={Peitoral:Number(!u.noBreastplate&&[0,3].includes(u.t))}
  for(const i of u.items){
   const c=cards[i]
   if(c.slot&&c.def&&canUse(i,u.t))protection[c.slot]=Math.max(protection[c.slot]||0,c.def)
@@ -388,7 +389,7 @@ export function rollCombat(s,u,enemy=false,incoming,f,opt={}){
  const cheese=l=>l.filter(n=>faces[n].cheese).length
  if(!opt.shared)u.cheese+=cheese(enemy?d:a)*(!enemy&&u.t===1?2:1)
  if(!enemy&&u.t===5&&u.weapon<0&&s.story)u.cheese+=cheese(d)
- else s.wheel+=cheese(enemy?a:d)
+ else if(!enemy||!f?.captain)s.wheel+=cheese(enemy?a:d)
  return {a,d,hits,blocks,bow,damage:Math.max(0,hits-blocks)}
 }
 

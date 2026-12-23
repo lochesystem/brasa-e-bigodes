@@ -157,7 +157,14 @@ body > #tray {
 @media(max-height:565px){#popup.craft.mission51{display:block;overflow:auto}#popup.mission51 #pool51{height:180px}#popup.mission51>*{margin:6px 0}}
 #popup #picks51 button{height:86px}#popup #pool51 button{height:96px}#popup #picks51 span,#popup #pool51 span{line-height:1.12;font-size:11px}#popup #pool51 .gear{max-width:115px}#popup #picks51 .gear{max-width:98px}
 </style>
-</head>
+<style>
+#popup.atlas37 .tiles37.ninth{max-width:min(31dvh,340px)}
+#popup.atlas37 .tabs37{gap:3px}
+#popup.atlas37 .tabs37 button{font-size:clamp(12px,3.45vw,17px);letter-spacing:0}
+#party [data-h="vurst"]{border-color:#daa756}
+@media (orientation:portrait){#popup.atlas37 .tiles37.ninth{max-width:min(23dvh,248px)}}
+@media (max-height:540px){#popup.atlas37 .tiles37.ninth{max-width:35dvh}#popup.atlas37 .ninth .piece37 span{font-size:10px;padding:3px 0}}
+</style></head>
 <body><div id="loading"><strong>Mice &amp; Mystics</strong><small>PREPARANDO O TABULEIRO</small></div><div id="stars"></div>
 <header><div class="brand"><span class="seal" data-icon="crown"></span><div><strong>Mice &amp; Mystics</strong><small>FUGA PARA BARKSBURG</small></div></div>
 <div class="heading"><small id="chapter"></small><h1 id="title"></h1></div>
@@ -207,5 +214,5 @@ new MutationObserver(()=>{
 }).observe(popup,{childList:true})
 </script>
 
-<script type="module" src="./escape.js?v=52"></script></body></html>
+<script type="module" src="./escape.js?v=53"></script></body></html>
 
