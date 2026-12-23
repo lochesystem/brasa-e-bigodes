@@ -56,3 +56,51 @@ try{
  assert.equal((await fetch(origin+'/server.mjs')).status,404)
 }finally{server.close()}
 console.log('Coop · 55 composições, exclusividade, IA, espectador, isolamento e sinalização OK')
+
+// Regressão: depois da última baixa a IA não depende do quadro enviado pela rede.
+globalThis.location=new URL('http://localhost/')
+const {cpuAction}=await import('./coop.js')
+const C=await import('./campaign.js')
+const {walkPaths,foes}=await import('./chapter.js')
+function buttons(cells,cls='available'){
+ const a={search:{},end:{label:'Encerrar'}}
+ for(const p of cells)a['p'+p]={el:{classList:{contains:k=>k===cls}}}
+ return a
+}
+const game=C.beginBook([0,1,2,3],1),hero=game.team[1]
+game.turn={steps:3,moved:false,acted:false}
+const target=foes(game)[0].p
+assert.equal(cpuAction(game,hero,buttons([target],'target')),'p'+target)
+game.foes.forEach(e=>e.hp=0)
+assert.equal(cpuAction(game,hero,buttons([25,19,13])),'p13')
+assert.equal(cpuAction(game,hero,buttons([25,19])),'p19')
+assert.equal(cpuAction(game,hero,buttons([])),'pass')
+hero.p=13
+assert.equal(cpuAction(game,hero,{...buttons([19]),end:{label:'Explorar'}}),'pass')
+hero.p=19
+assert.equal(cpuAction(game,hero,buttons([25])),'pass')
+game.turn.moved=true
+assert.equal(cpuAction(game,hero,buttons([13])),'pass')
+game.turn.moved=false;game.turn.acted=true
+assert.equal(cpuAction(game,hero,buttons([13])),'p13')
+game.turn.acted=false;game.room=4;game.visits[2]={};hero.p=5
+assert.equal(cpuAction(game,hero,buttons([0,8])),'p0')
+game.room=3;hero.p=0
+assert.equal(cpuAction(game,hero,buttons([1,2])),'pass')
+game.room=10;game.chapter=2;game.free=true
+assert.equal(cpuAction(game,hero,buttons([1,2])),'pass')
+for(let n=1;n<=11;n++){
+ const c=chapters[n],ids=[...(c.require||[])]
+ for(let i=0;ids.length<c.count;i++)if(!ids.includes(i)&&!c.exclude?.includes(i))ids.push(i)
+ const s=C.beginBook(ids,n)
+ s.foes.forEach(e=>e.hp=0)
+ for(const h of s.team){
+  s.turn={steps:2,moved:false,acted:false}
+  const paths=walkPaths(s,h.p),moves=Object.keys(paths).filter(i=>paths[i].length>0&&paths[i].length<=2)
+  const action=cpuAction(s,h,buttons(moves))
+  assert(action==='pass'||moves.includes(action.slice(1)))
+  s.turn.moved=true
+  assert.equal(cpuAction(s,h,buttons([])),'pass')
+ }
+}
+console.log('IA · última baixa, saída, caminho bloqueado, túneis, espera do grupo e passagem nos 11 capítulos OK')

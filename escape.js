@@ -130,10 +130,10 @@ function closeTable(){
 async function seatParty(state,play){
  closeTable()
  if(!webTable||training)return play()
- const {host}=await import('./coop.js?v=70')
+ const {host}=await import('./coop.js?v=71')
  const party=[...new Set([...C.all(state).map(h=>h.t),...(state.coopParty||[])])]
  state.coopParty=party
- session65=host({party,title:chapters[state.chapter].title,start:play,read:()=>({s,busy,mode,bug}),back:campaign})
+ session65=host({party,title:chapters[state.chapter].title,start:play,endTurn:pass,read:()=>({s,busy,mode,bug}),back:campaign})
  escapeTo=campaign
 }
 let s,busy=false,mode='walk',timer,zoom=1,tx=0,ty=0

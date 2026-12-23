@@ -5,7 +5,25 @@ import {roster,routes,foes,live,map} from './chapter.js?v=56'
 import * as C from './campaign.js?v=59'
 const $=id=>document.getElementById(id),name=t=>roster[t]?.[0]||'Equipe'
 const html=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-export function host({party,title,start,read,back}){
+// Use as casas liberadas pelo tabuleiro. A decisão de explorar fica com os jogadores.
+export function cpuAction(s,h,actions){
+ const points=cls=>Object.entries(actions).filter(([k,b])=>k.startsWith('p')&&b.el.classList.contains(cls)).map(([k])=>Number(k.slice(1)))
+ const enemies=foes(s)
+ const stand=h.down&&actions.walk
+ const dist=(i,j)=>routes(s,i)[j]?.length??Infinity
+ const moves=points('available')
+ if(!enemies.length){
+  if(stand)return 'walk'
+  if(!moves.length||s.turn?.moved||s.turn?.command||C.choices(s,h).length)return 'pass'
+  const goals=s.chapter===1&&s.room===4&&s.visits?.[2]?[0]:C.marks(s)
+  if(!goals?.length||goals.includes(h.p))return 'pass'
+  const cmd=plan({targets:[],moves,goals,dist,here:h.p,traps:s.traps})
+  return cmd==='end'?'pass':cmd
+ }
+ return plan({targets:points('target'),moves,goals:enemies.map(f=>f.p),dist,here:h.p,traps:s.traps,
+  exit:C.choices(s,h).length||actions.end.label!=='Encerrar',special:actions.search&&C.specials(s,h).length,stand,search:!!actions.search})
+}
+export function host({party,title,start,read,back,endTurn}){
  const table=new Table(party),peers=new Map(),dialog=$('popup')
  let no=0,current,stamp=0,actions={},previous='',last=0,sending=false,destroyed=false,pending=null,botAt=0,manual=false,locked=false
  const shared=sharedView()
@@ -146,10 +164,9 @@ export function host({party,title,start,read,back}){
    return
   }
   if(!frame.board||busy||!actions.end)return
-  const points=cls=>Object.entries(actions).filter(([k,b])=>k.startsWith('p')&&b.el.classList.contains(cls)).map(([k])=>Number(k.slice(1)))
-  const goals=foes(s).length?foes(s).map(f=>f.p):s.chapter===1&&s.room===4&&s.visits?.[2]?[0]:frame.goals
-  const cmd=plan({targets:points('target'),moves:points('available'),goals,dist:(i,j)=>routes(s,i)[j]?.length??100,here:h.p,traps:s.traps,
-   exit:C.choices(s,h).length||actions.end.label!=='Encerrar',special:actions.search&&C.specials(s,h).length,stand:h.down&&actions.walk,search:!!actions.search})
+  const cmd=cpuAction(s,h,actions)
+  // O botão Encerrar vira Explorar sobre a saída. Use a rotina normal de fim de turno.
+  if(cmd==='pass'){endTurn();return}
   execute(actions[cmd])
  }
  badge.onclick=()=>{
