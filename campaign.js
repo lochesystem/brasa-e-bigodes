@@ -1,18 +1,19 @@
+import * as X from './beast.js?v=54'
 import * as IX from './redemption.js?v=53'
 import * as VIII from './sorrow.js?v=52'
 import * as Tome from './tome.js?v=51'
 import * as Fields from './fields.js?v=49'
 import * as Status from './conditions.js?v=40'
-import {chapters,setupBook,splitAfterLab} from './storybook.js?v=53'
-import {maps,map,roster,shuffle,cardId,live,foes,record,die,routes,bank,water} from './chapter.js?v=53'
+import {chapters,setupBook,splitAfterLab} from './storybook.js?v=54'
+import {maps,map,roster,shuffle,cardId,live,foes,record,die,routes,bank,water} from './chapter.js?v=54'
 import {cards} from './search.js?v=39'
 import {sheets,hard,spawnWave,occupancy,types} from './encounters.js?v=37'
 import {faces} from './faces.js'
 export {chapters}
-export const titles=['','I','II','III','IV','V','VI','VII','VIII','IX']
+export const titles=['','I','II','III','IV','V','VI','VII','VIII','IX','X']
 export const tile={royal:12,queen:8,galley:2,guard:0,entrance:5,kitchen:4,yard:3,passage:9,dining:6,crystal:10,lab:7,king:11,drain:13,forge:15}
-export const goals=['','Escapem da prisão e reúnam todos na árvore do Pátio.','Libertem Lily da ratoeira e derrotem os lacaios nos Túneis de Cristal.','Reúnam duas informações e derrotem a guarda de Vurst no laboratório.','Dividam a companhia em dois trios e eliminem os lacaios da Forja.','Encontrem e derrotem Brodie. A campainha da cozinha pode atraí-lo.','Derrotem o corvo e todos os lacaios no Pátio antes que o tempo termine.','Encontrem o Tomo Místico e eliminem os lacaios dessa sala antes que a ampulheta chegue ao fim.','Curem Andon, encontrem a Lâmina da Tristeza e eliminem todos os lacaios dos Aposentos do Rei.','Encontrem o Anel da Lembrança, obtenham a escova se necessário e acertem o relógio. Cada rato deve terminar seu turno na saída.']
-export const rules=['','Escolha quatro heróis, exceto Lily. A visita à Cozinha é opcional.','Lily começa presa, mas pode atirar. Levem Nez ou procurem o Garfo de Jantar.','Maginos é obrigatório. Os disfarces permitem jogar dados com as ratazanas.','Todos participam. Collin e Nez devem partir em grupos diferentes.','Escolha quatro heróis. O monte começa com dois confrontos padrão sobre os difíceis.','Escolha quatro heróis, incluindo Nez. Busquem o Tesouro do Funileiro na Cozinha para transformar a garra em berrante.','Escolha quatro heróis. Explore blocos aleatórios e procure o Tomo na primeira busca bem-sucedida de cada face laranja.','Quatro heróis começam no Laboratório de Alquimia. Busquem o elixir e escolham entre a guarda, os túneis e a ajuda de Miz Maggie.','Escolha um companheiro para Collin. Nez fica na reserva. Controle também Vurst, que começa hostil e muda de lado quando derrotado.']
+export const goals=['','Escapem da prisão e reúnam todos na árvore do Pátio.','Libertem Lily da ratoeira e derrotem os lacaios nos Túneis de Cristal.','Reúnam duas informações e derrotem a guarda de Vurst no laboratório.','Dividam a companhia em dois trios e eliminem os lacaios da Forja.','Encontrem e derrotem Brodie. A campainha da cozinha pode atraí-lo.','Derrotem o corvo e todos os lacaios no Pátio antes que o tempo termine.','Encontrem o Tomo Místico e eliminem os lacaios dessa sala antes que a ampulheta chegue ao fim.','Curem Andon, encontrem a Lâmina da Tristeza e eliminem todos os lacaios dos Aposentos do Rei.','Encontrem o Anel da Lembrança, obtenham a escova se necessário e acertem o relógio. Cada rato deve terminar seu turno na saída.','Plantem a Bomba Relógio com Nez, detonem a carga e derrotem todos os lacaios na Forja.']
+export const rules=['','Escolha quatro heróis, exceto Lily. A visita à Cozinha é opcional.','Lily começa presa, mas pode atirar. Levem Nez ou procurem o Garfo de Jantar.','Maginos é obrigatório. Os disfarces permitem jogar dados com as ratazanas.','Todos participam. Collin e Nez devem partir em grupos diferentes.','Escolha quatro heróis. O monte começa com dois confrontos padrão sobre os difíceis.','Escolha quatro heróis, incluindo Nez. Busquem o Tesouro do Funileiro na Cozinha para transformar a garra em berrante.','Escolha quatro heróis. Explore blocos aleatórios e procure o Tomo na primeira busca bem-sucedida de cada face laranja.','Quatro heróis começam no Laboratório de Alquimia. Busquem o elixir e escolham entre a guarda, os túneis e a ajuda de Miz Maggie.','Escolha um companheiro para Collin. Nez fica na reserva. Controle também Vurst, que começa hostil e muda de lado quando derrotado.','Nez lidera os quatro ratos que ficaram no castelo. Collin e o companheiro do capítulo IX continuam em outra missão.']
 const story={
  '2.3':'Lily está presa longe da árvore. Nesta versão, ela começa com Cobertura intensa e um queijo. Três companheiros saem em busca dela. Cuidado com o corvo e procure gataria nos cogumelos.',
  '2.9':'Uma passagem leva a Lily. Pelo outro lado do piso fica a Sala de Jantar. Sem um faz-tudo, o grupo precisa do garfo.',
@@ -39,7 +40,7 @@ const story={
  '5.4':'As pedras soltas escondem uma reserva de queijo. A passagem leva ao laboratório.',
  '5.7':'Vanestra acaba de deixar a sala. Procurem um pergaminho. A primeira onda aqui revela um chefe.'
 }
-export function note(s){if(s.chapter===9)return IX.note(s);if(s.chapter===8)return VIII.note(s);if(s.chapter===7)return Tome.note(s);if(s.chapter===6)return Fields.note(s);return story[s.chapter+'.'+s.room]||map(s).intro}
+export function note(s){if(s.chapter===10)return X.note(s);if(s.chapter===9)return IX.note(s);if(s.chapter===8)return VIII.note(s);if(s.chapter===7)return Tome.note(s);if(s.chapter===6)return Fields.note(s);return story[s.chapter+'.'+s.room]||map(s).intro}
 export const all=s=>s.team.concat(s.away?.team||[])
 export const locked=(s,h)=>s.chapter===2&&h?.t===5&&!s.free
 const alive=s=>s.foes.some(v=>v.hp&&!v.ally)
@@ -78,6 +79,7 @@ export function beginBook(ids,n,awards={}){
   Object.assign(lily,{p:5,cheese:1,items:[cover]})
   s.away={side:5,team:[lily],foes:[{kind:'b',hp:1,p:0}],stash:[],traps:[5],room:10,encounter:{id:-1,row:'1b',surge:'1r',title:'Lily presa',page:1}}
  }
+ if(n===10)X.init(s,awards.ninth)
  if(n===9)IX.init(s,awards)
  if(n===8)s.brush=!!awards.brush
  if(n===7)Tome.init(s)
@@ -85,8 +87,8 @@ export function beginBook(ids,n,awards={}){
  else visit(s,tile[chapters[n].start])
  return s
 }
-const specific={'9.12':'1v','9.8':'2r','8.0':'3r 3e','8.1':'3r 1k','8.11':'1s 2e 3r','7.5':'6g','6.3':'6r 8b','1.0':'3r','1.2':'8b','2.3':'3r','2.10':'1k 3r','3.2':'2e 2r','3.6':'3r 2e','3.7':'1v 4e','4.7':'5r','4.11':'1s','5.15':'3e'}
-const waves={'8.0':'2r','8.6':'1f','8.11':'1s','7.5':'1c','6.3':'1f','1.0':'2r','1.2':'1f','2.3':'1s','2.6':'1f','2.10':'1r','3.2':'1f','3.6':'1f','3.7':'1e','4.7':'2r','4.11':'','4.15':'1v','5.15':'2r','5.8':'1s','5.2':'3e','5.6':'3e','5.7':'3r'}
+const specific={'10.0':'4r','9.12':'1v','9.8':'2r','8.0':'3r 3e','8.1':'3r 1k','8.11':'1s 2e 3r','7.5':'6g','6.3':'6r 8b','1.0':'3r','1.2':'8b','2.3':'3r','2.10':'1k 3r','3.2':'2e 2r','3.6':'3r 2e','3.7':'1v 4e','4.7':'5r','4.11':'1s','5.15':'3e'}
+const waves={'10.0':'2r','10.15':'','8.0':'2r','8.6':'1f','8.11':'1s','7.5':'1c','6.3':'1f','1.0':'2r','1.2':'1f','2.3':'1s','2.6':'1f','2.10':'1r','3.2':'1f','3.6':'1f','3.7':'1e','4.7':'2r','4.11':'','4.15':'1v','5.15':'2r','5.8':'1s','5.2':'3e','5.6':'3e','5.7':'3r'}
 const hp={v:3,k:3,f:6,s:2,c:2}
 export function spawn(s,row){
  const pre=s.foes.length
@@ -153,13 +155,13 @@ export function visit(s,n,arrival){
  const entry=({'2.4':8,'6.9':4,'9.6':8,'6.4':13,'4.6':2,'10.9':11,'9.10':0,'10.7':8,'7.10':5,'11.12':0,'12.15':1,'14.15':25,'13.14':7,'9.4':3,'4.9':0,'4.7':11,'7.4':16,'2.8':22,'8.2':18,'9.3':16,'6.10':0,'10.6':17,'15.9':4})[from+'.'+n]
  s.traps=old?.traps??(n===4?[11]:n===5?[2,22]:n===9?[8]:n===10?[3]:n===14?[9,7]:[])
  s.team.forEach((u,i)=>{
-  u.p=s.chapter===9?(arrival??0):s.chapter===8?(arrival??11):s.chapter===7?(arrival??(n===5?0:m.spawn[0])):s.chapter===6?(from==null?(n===2?18:10):Fields.gates(from).find(g=>g[1]===n)?.[2]??m.spawn[0]):entry??pos??m.spawn[i]??m.spawn[0];u.searched=!!u.roomsFound?.[n]
+  u.p=s.chapter===10?(arrival??chapters[10].space):s.chapter===9?(arrival??0):s.chapter===8?(arrival??11):s.chapter===7?(arrival??(n===5?0:m.spawn[0])):s.chapter===6?(from==null?(n===2?18:10):Fields.gates(from).find(g=>g[1]===n)?.[2]??m.spawn[0]):entry??pos??m.spawn[i]??m.spawn[0];u.searched=!!u.roomsFound?.[n]
   if(u.t===5&&from!=null&&!old)u.cheese+=2
  })
  if(s.chapter===8)VIII.enter(s)
  if(n===2&&s.chapter===1)s.counter??=6
  if(n===13&&s.chapter===4)record(s,'Nez procura o encaixe do cano.')
- if(n===14&&!old&&s.chapter!==7)s.limit++
+ if(n===14&&!old&&s.chapter!==7&&s.chapter!==10)s.limit++
  if(n===15&&s.away?.room===15)s.encounter=s.away.encounter;else if(old)s.encounter={...old.encounter,pending:false}
  else encounter(s)
  if(s.chapter===9)IX.enter(s,previousCaptain)
@@ -211,6 +213,7 @@ const paths={
  5:{15:[[2,9],[26,8]],8:[[22,15]],9:[[4,6],[0,4]],6:[[8,9],[12,2]],4:[[3,9],[8,2]],2:[[18,4],[14,6],[9,7]],7:[[11,2]]}
 }
 export function gates(s){
+ if(s.chapter===10)return X.gates(s)
  if(s.chapter===9)return IX.gates(s)
  if(s.chapter===8)return VIII.gates(s)
  if(s.chapter===7)return Tome.gates(s)
@@ -221,6 +224,12 @@ export function gates(s){
  return conditions
 }
 export function marks(s){
+ if(s.chapter===10){
+  const a=gates(s).map(([p])=>p)
+  if(s.room===15)return s.device==='packed'?X.wheel:[]
+  if(s.room===7&&!s.specials.scroll)return [...a,2,4,5,19]
+  return a
+ }
  if(s.chapter===9&&s.room===8)return [...(s.midnight?[]:[IX.clock]),...(!s.ring||!s.brush&&!s.kingRescued?IX.dresser:[]),IX.exit]
  if(s.chapter===8&&s.room===11)return [...gates(s).map(g=>g[0]),...(s.cured?VIII.chest:VIII.bed)]
  if(s.room===10&&s.chapter===2)return s.free?[]:[5]
@@ -230,6 +239,7 @@ export function marks(s){
 export function choices(s,h){
  if(!h||!h.hp||h.stun||s.turn?.command||s.turn?.acted||locked(s,h)||s.wager)return []
  const c=s.chapter,r=s.room,a=[]
+ if(c===10)return X.choices(s,h)
  if(c===9)return IX.choices(s,h)
  if(c===8)return VIII.choices(s,h)
  if(c===2&&r===10&&!s.free&&h.p===5&&(h.t===2||fork(s)))a.push('release')
@@ -247,6 +257,7 @@ export function choices(s,h){
  return a
 }
 export function objective(s){
+ if(s.chapter===10)return X.objective(s)
  if(s.chapter===9)return IX.objective(s)
  if(s.chapter===8)return (s.blade?'Lâmina obtida':s.cured?'Buscar no baú':s.elixir!=null?'Elixir · '+roster[s.elixir][0]:'Buscar elixir')+' · ⚔ '+foes(s).length
  const n=foes(s).length,r=s.room
@@ -272,7 +283,7 @@ export function specials(s,h){
   if(Tome.wet(s,p)&&!s.specials[50]&&(s.deck.includes(cardId(50))||s.discard.includes(cardId(50))))a.push(50)
   return a
  }
- const refs=s.chapter===9?IX.special(s,p):s.chapter===8?VIII.special(s,p):s.chapter===6?Fields.special(s,p):{
+ const refs=s.chapter===10?X.special(s,p):s.chapter===9?IX.special(s,p):s.chapter===8?VIII.special(s,p):s.chapter===6?Fields.special(s,p):{
  '1.0':p===27?[3]:[],'1.1':water(s,p)?[50]:[],
  '2.3':[4,10,28,34].includes(p)?[65]:[],'2.9':[47],'2.6':[12,13,14,18,19,20,24,25,26].includes(p)?[54]:p===10?['elixir']:[],
  '3.2':[54,53],'3.9':clear?[25]:[],'3.7':['elixir','scroll'],
@@ -298,7 +309,8 @@ export function prize(s,h,ref){
  }
  h.searched=true
 }
-export function surge(s){
+export function surge(s,wound){
+ if(s.chapter===10&&s.room===15)return X.debris(s,wound)
  if(s.chapter===9)return IX.surge(s)
  const c=s.chapter,n=s.room
  let row=s.encounter.surge
@@ -338,6 +350,7 @@ export function fall(s){
  if(s.chapter===2&&all(s).some(h=>h.t===5&&!h.hp))s.over='loss'
  if(!live(s).length||s.page>=s.limit||s.chapter===4&&s.groups?.some(g=>!all(s).some(h=>g.includes(h.t)&&h.hp)))s.over='loss'
  if(!s.over&&!alive(s)){
+  if(s.chapter===10)X.complete(s)
   if(s.chapter===8&&s.room===11&&s.cured&&s.blade&&s.wheel<6)s.over='win'
   if(s.chapter===7&&s.tome)s.over='win'
   if(s.chapter===6&&s.room===3&&s.crowGone)s.over='win'

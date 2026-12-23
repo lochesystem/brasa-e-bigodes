@@ -221,6 +221,7 @@ export function drawCard(s,h,chosen){
  return i
 }
 export function playCard(s,h,i){
+ if(s.chapter===10&&i===cardId(61))return false
  if(!s.turn||s.order[0]!==h.t||!h.hp||!h.items.includes(i)||!canUse(i,h.t))return false
  if(i===3)s.float=h.t
  else{
@@ -242,10 +243,11 @@ export function start(ids,chapter=1){
  s.chapter=chapter;if(chapter===3)s.opened=[];enter(s,chapter===5?6:chapter===4?7:chapter===3?5:chapter===2?6:0);return s
 }
 export const itinerary=[0,1,4,2,5,3]
-export const water=(s,p)=>s.room===1&&p>=24||s.chapter===9&&s.room===12&&[3,4].includes(p)
+export const water=(s,p)=>s.chapter===10&&s.room===13&&p>=12&&p<=15||s.room===1&&p>=24||s.chapter===9&&s.room===12&&[3,4].includes(p)
 // Channel indices increase toward the bottom. Painted arrows point toward rows 24/25.
 export function downstream(s,p){
  if(!water(s,p)||s.float!=null)return p
+ if(s.room===13)return p>12&&occupancy(s,p-1)<4?p-1:p
  if(s.room===12)return p===3&&occupancy(s,4)<4?4:p
  if(p<26)return -1
  return occupancy(s,p-2)<4?p-2:p

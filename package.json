@@ -1,2 +1,2 @@
-{"private":true,"type":"module","scripts":{"test":"node check-dice.mjs && node check-rules.mjs && node check-copper.mjs && node check-storybook.mjs && node check-campaign.mjs && node check-abilities.mjs && node check-conditions.mjs && node check-fields.mjs && node check-sorrow.mjs && node check-redemption.mjs"}}
+{"private":true,"type":"module","scripts":{"test":"node check-dice.mjs && node check-rules.mjs && node check-copper.mjs && node check-storybook.mjs && node check-campaign.mjs && node check-abilities.mjs && node check-conditions.mjs && node check-fields.mjs && node check-sorrow.mjs && node check-redemption.mjs && node check-beast.mjs"}}
 

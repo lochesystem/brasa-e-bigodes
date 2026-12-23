@@ -25,6 +25,44 @@ function seat(m,units,u){
  const [dx,dz]=same.length>4?[Math.cos(a)*.85,Math.sin(a)*.68]:formation[same.length][same.indexOf(u)]
  return [x+dx,z+dz]
 }
+// Chapter X. Keep one set of meshes for the whole room, even during camera moves.
+function forgeMechanism(m){
+ const root=new T.Group(),[x,z]=loc(m,5)
+ const pipe=group(root,x,.028,z)
+ // A low, inset pipe and two brass bands under the arriving party.
+ box(pipe,0x49261c,0,0,0,1.19,.04,.83,.02)
+ for(let j=-3;j<=3;j++)box(pipe,j===0?0xc88041:0x90512c,0,.013, j*.108,1.24,.04,.105)
+ for(const dx of [-.5,.48]){
+  box(pipe,brass,dx,.036,0,.12,.05,.88)
+  for(const dz of [-.34,.34])cone(pipe,gold,dx,.078,dz,.04,.04,.03,6)
+ }
+ for(let i=0;i<7;i++)box(pipe,iron,-.25+i*.08,.062,-.41+i*.13,.18,.054,.095,.02).rotation.y=i%2?.48:-.48
+ const wheel=group(root,-2.05,.092,3.04)
+ for(const [r,y,c] of [[1.09,0,ink],[1,.06,brass],[.87,.085,0x482a21],[.34,.12,iron],[.17,.17,gold]])cone(wheel,c,0,y,0,r,r,.085,28)
+ for(let j=0;j<16;j++){
+  const spoke=group(wheel);spoke.rotation.y=j*pi/8
+  box(spoke,0x8b5330,0,.04,1.06,.22,.19,.22,.022)
+  if(j%2===0)box(spoke,brass,0,.132,.58,.094,.07,.64)
+ }
+ const clock=group(root,-2.05,.32,3.04)
+ cone(clock,iron,0,.04,0,.41,.37,.23,16)
+ cone(clock,gold,0,.16,0,.34,.35,.07,24)
+ cone(clock,0xffe9ae,0,.205,0,.284,.284,.035,24)
+ bar(clock,ink,[0,.24,0],[0,.24,-.22],.021)
+ bar(clock,0x982812,[0,.24,0],[.145,.24,0],.028)
+ ball(clock,0xb81509,0,.255,0,.052)
+ const rubble=group(root,-2.05,.07,3.04)
+ wheel.scale.set(.72,.9,.72);rubble.scale.set(.66,1,.66)
+ for(let i=0;i<15;i++){
+  const a=i*2.4,r=.21+.32*(i%4)
+  const chip=box(rubble,i%3===0?0xfb692a:0x53362a,Math.cos(a)*r,.045,Math.sin(a)*r*.62,.2,.12,.32,.022)
+  chip.rotation.y=a;chip.rotation.z=.22*(i%3)
+ }
+ return {root,update(state){
+  wheel.visible=state!=='spent';clock.visible=state==='planted';rubble.visible=!wheel.visible
+ },tick(t){if(wheel.visible)wheel.rotation.y=t*.00032}}
+}
+
 function pawn(i){
  const root=new T.Group(),base=group(root),body=group(root)
  cone(base,ink,0,.05,0,.4,.42,.1,32)
@@ -739,6 +777,7 @@ export function diorama(field,board,settings={}){
   if(animating)animating(now)
   if(catActor)brodie.pose(now,catActor.position,yaw,pitch,8.55*(Math.abs(Math.sin(yaw))+Math.abs(Math.cos(yaw))),resting,room)
   if(moving||animating)renderer.shadowMap.needsUpdate=true
+  if(room===15&&!reduced.matches)rooms[room]?.device?.tick(now)
   rooms[room]?.waterFX?.(reduced.matches?0:now,actors.children)
   for(const a of actors.children){
    const el=a.userData.fx
@@ -835,6 +874,10 @@ export function diorama(field,board,settings={}){
   actors.clear()
   rooms[room].captive.visible=s.chapter!==4
   spots.clear()
+  if(room===15&&s.chapter===10){
+   const device=rooms[room].device??=forgeMechanism(m)
+   device.update(s.device);spots.add(device.root)
+  }
   if(s.chapter===4&&!s.story){
    for(const p of lightLeg(s).fires||[]){
     const [x,z]=loc(m,p)
@@ -994,6 +1037,14 @@ function illustrated(field,board){
   }
   state=s
   marks.replaceChildren()
+  if(k===15&&s.chapter===10){
+   for(const [i,label] of [[5,'Cano'],[26,s.device==='spent'?'Ruínas':s.device==='planted'?'Bomba':'Roda']]){
+    const [x,z]=loc(m,i),[px,py]=project(x,.04,z),tag=document.createElement('span')
+    tag.textContent=label
+    tag.style.cssText='position:absolute;pointer-events:none;left:'+px+'%;top:'+py+'%;transform:translate(-50%,35%);font:bold 11px system-ui;color:#ffe4a6;background:#26170eed;border-radius:5px;padding:2px 5px'
+    marks.append(tag)
+   }
+  }
   if(s.chapter===4&&!s.story)for(const p of lightLeg(s).fires||[]){
    const [a,b]=loc(m,p),[px,py]=project(a,high(k,p),b)
    const lamp=document.createElement('i')

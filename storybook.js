@@ -25,7 +25,9 @@ export const chapters={
  8:{title:'Procurando pela Tristeza',pdf:37,limit:6,start:'lab',count:4,standardOnTop:2,space:11,
     grid:[['galley','guard','king'],['dining','lab',null]]},
  9:{title:'A Redenção de Vurst',pdf:43,limit:5,start:'royal',count:2,require:[0],exclude:[2],space:0,
-    grid:[[null,'royal'],['passage','kitchen'],['queen',null]]}
+    grid:[[null,'royal'],['passage','kitchen'],['queen',null]]},
+ 10:{title:'De volta à barriga da besta',pdf:48,limit:7,start:'guard',count:4,require:[2],exclude:[0],space:27,
+    grid:[['guard',null],['crystal',null],['drain','forge']],standardOnTop:2,blocked:['queen']}
 }
 export function setupBook(n,ids){
  const c=chapters[n]

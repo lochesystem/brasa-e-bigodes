@@ -164,6 +164,9 @@ body > #tray {
 #party [data-h="vurst"]{border-color:#daa756}
 @media (orientation:portrait){#popup.atlas37 .tiles37.ninth{max-width:min(23dvh,248px)}}
 @media (max-height:540px){#popup.atlas37 .tiles37.ninth{max-width:35dvh}#popup.atlas37 .ninth .piece37 span{font-size:10px;padding:3px 0}}
+</style><style>
+#popup.atlas37 .tabs37:has([data-book="10"]){max-width:530px}
+@media(max-width:490px){#popup.atlas37 .tabs37:has([data-book="10"]){display:grid;grid-template-columns:repeat(5,1fr);gap:4px}#popup.atlas37 .tabs37 button{font-size:15px;min-height:32px;padding:3px}}
 </style></head>
 <body><div id="loading"><strong>Mice &amp; Mystics</strong><small>PREPARANDO O TABULEIRO</small></div><div id="stars"></div>
 <header><div class="brand"><span class="seal" data-icon="crown"></span><div><strong>Mice &amp; Mystics</strong><small>FUGA PARA BARKSBURG</small></div></div>
@@ -214,5 +217,5 @@ new MutationObserver(()=>{
 }).observe(popup,{childList:true})
 </script>
 
-<script type="module" src="./escape.js?v=53"></script></body></html>
+<script type="module" src="./escape.js?v=54"></script></body></html>
 
