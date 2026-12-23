@@ -1,3 +1,4 @@
+import {faceAttack,faceSpace} from './piece80.js'
 import {events as storyEvents,scenes as storyScenes} from './chronicle.js?v=60'
 import {playStory} from './storyview.js?v=79'
 import {rail,stats as enemyStats} from './vitality.js?v=56'
@@ -566,7 +567,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(i==='vurst'?'Vurst':typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=75')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=80')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -682,8 +683,7 @@ function initiative(h,go){
 function update(){save();draw()}
 // Board-space heading belongs to the moving piece, independent of camera and seat offsets.
 function stepPiece(unit,next){
- const pts=map(s).pts,[x,z]=pts[unit.p],[nx,nz]=pts[next]
- if(x!==nx||z!==nz)unit.facing=Math.atan2(nx-x,nz-z)
+ faceSpace(map(s),unit,next)
  unit.p=next
  if(book===11&&unit.t!=null&&s.pipe==null){XI.reveal(s);if(s.pipe!=null&&s.turn)delete s.turn.back}
 }
@@ -727,7 +727,7 @@ function draw(gait){
   const attack=go&&IX.exposed(s,h,{p:i})&&!h.stun&&!turn.acted&&guards.length&&paths[i]?.length<=range
   const walk=!C.locked(s,h)&&go&&!h.web&&!h.down&&!turn.moved&&i!==h.p&&walks[i]?.length<=turn.steps&&occ<4&&mode!=='attack'
   const hint=book===1&&s.room===0&&i===27&&s.deck.includes(cardId(3))&&!s.specials?.[3]
-  const goal=s.grape?.p===i||moveGoal(i)||hint||s.hook?.includes(i)||s.fork===i,trap=s.traps.includes(i)
+  const goal=s.grape?.p===i||moveGoal(i)||hint||(!scene&&s.hook?.includes(i))||s.fork===i,trap=s.traps.includes(i)
   const front=(!scene||scene.fixed)&&m.pts.some(([a,b],j)=>b>y&&b-y<148&&Math.abs(a-x)<53&&live(s).concat(foes(s)).some(t=>t.p===j))
   let label=(attack?'Atacar':walk?'Mover '+walks[i].length:s.grape?.p===i?'Uva':hint?'Busca especial':s.hook?.includes(i)?'Anzol':s.fork===i?'Garfo':goal?'Saída':'Casa '+i)+' '+party.map(name).concat(guards.map(bug)).join(', ')
   const north=C.northExit(s,i)&&goal&&!attack
@@ -870,7 +870,8 @@ function pickSpace(title,allowed,choose,origin=actor()?.p,back=groupMenu){
  panel('collection','<h2>'+title+'</h2>'+tile+'<button data-back>Voltar</button>',back)
  dialog.querySelectorAll('[data-cell]').forEach(b=>b.onclick=()=>{dialog.close();choose(+b.dataset.cell)})
 }
-function grapeHit(id,p){
+function grapeHit(id,p,thrower){
+ faceSpace(map(s),thrower,p)
  const splat=die()<=3
  const units=[...live(s),...foes(s)].filter(u=>u.p===p&&footprint(u.kind)===1)
  for(const u of units){
@@ -910,7 +911,7 @@ function groupMenu(){
   if(here===s.fork&&!s.turn.acted)for(const p of new Set(foes(s).map(f=>f.p))){
    actions.push(['Lançar uva · '+bug(foes(s).find(f=>f.p===p))+' ('+p+')',async()=>{
     busy=true;delete s.turn.back;s.turn.acted=true;stash.splice(stash.indexOf(grape),1)
-    grapeHit(grape,p)
+    grapeHit(grape,p,h)
     if(await resolve())return
     if(!h.hp)return pass()
     busy=false;update()
@@ -1338,6 +1339,7 @@ async function resolveBattle(h,f,against,opt){
   custom:{battle:true,prompt,caption:against?'ATAQUE INIMIGO':pool.bow?'ATAQUE · ARCO':'ATAQUE · ESPADA',def:against?'SUA DEFESA':'DEFESA INIMIGA',ember:{good:n=>dice[n].sword}},
   roll:()=>{
    if(!against&&!opt.reaction){delete s.turn.back;s.turn.acted=true}
+   faceAttack(map(s),s,against?f:h,against?h:f)
    r=rollCombat(s,h,against,opt.shared||incoming,f,opt)
    if(['thunder','chain','blast'].includes(opt.skill))opt.shared=r.a
    result=r.damage?(against?name(h):bug(f))+' −'+r.damage+' PV':'Sem dano'
@@ -1453,6 +1455,7 @@ async function tap(p,b){
  busy=false;update()
 }
 async function captainBattle(a,b){
+ faceAttack(map(s),s,a,b)
  const r=IX.strike(s,a,b)
  await toss({label:'Batalha',title:bug(a)+' × '+bug(b),a:r.a,d:r.d,result:r.damage?'−'+r.damage+' PV':'Bloqueio',custom:{battle:true,caption:'ATAQUE',def:'DEFESA',hits:r.hits,blocks:r.blocks,ember:{good:i=>dice[i].sword},azure:{good:i=>dice[i].shield}}})
  record(s,bug(a)+' atacou '+bug(b)+' · −'+r.damage+' PV')
@@ -1547,7 +1550,7 @@ async function enemies(){
    const mice=live(s).sort((a,b)=>s.sequence.indexOf(a.t)-s.sequence.indexOf(b.t))
    const size=h=>mice.filter(v=>v.p===h.p).length
    mice.sort((a,b)=>size(b)-size(a))
-   grapeHit(s.grape.id,mice[0].p);draw();if(await resolve())return
+   grapeHit(s.grape.id,mice[0].p,f);draw();if(await resolve())return
    continue
   }
   if(!s.grape&&s.room===2&&f.p<3&&s.counter>0&&['g','b'].includes(kind(s,f))&&!live(s).some(v=>v.p<3)){
@@ -1857,7 +1860,7 @@ $('loading').remove()
 document.body.classList.toggle('numbers',!!mix.numbers)
 if(remote69){
  studioDone=true;coverOpen=false;s=null
- const {guest}=await import('./guest.js?v=76')
+ const {guest}=await import('./guest.js?v=80')
  guest({paint(state,locked,selection,gait){
   s=state;book=s.chapter;busy=locked;mode=selection
   draw(gait)

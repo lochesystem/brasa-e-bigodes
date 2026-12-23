@@ -9,22 +9,11 @@ import {group,box,bar,cone,ball,tube,merge,mouse,bug} from './art.js?v=7'
 import {maps} from './chapter.js?v=37'
 const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x663726,brass=0xba7137,gold=0xf8b548,ivory=0xffe69b
 const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328,0x81c548,0x9b63c5,0xec773d,0xd9b126]
-const loc=(m,i)=>m.pts[i].map(n=>n/96-4)
+import {loc,seat} from './piece80.js'
+import {lineToken,illustrateLine} from './line80.js'
 // Shared by the WebGL and illustrated boards. Occupancy only changes position.
 const largeBase=1.12
 const pawnSize=t=>t===5?.70:t===6?.62:.85
-const formation=[
- [],[[0,0]],
- [[-.36,-.04],[.36,.04]],
- [[0,-.38],[-.36,.29],[.36,.29]],
- [[-.36,-.36],[.36,-.36],[-.36,.36],[.36,.36]]
-]
-function seat(m,units,u){
- const [x,z]=loc(m,u.p),same=units.filter(v=>v.p===u.p)
- const a=same.indexOf(u)*Math.PI*2/same.length
- const [dx,dz]=same.length>4?[Math.cos(a)*.85,Math.sin(a)*.68]:formation[same.length][same.indexOf(u)]
- return [x+dx,z+dz]
-}
 // Chapter X. Keep one set of meshes for the whole room, even during camera moves.
 function forgeMechanism(m){
  const root=new T.Group(),[x,z]=loc(m,5)
@@ -586,6 +575,7 @@ export function diorama(field,board,settings={}){
  for(let y of [.18,.098])cone(bell,ivory,0,y,0,.249,.256,.028,24)
  tube(bell,0xb22e21,[[0,.42,0],[.14,.55,.09],[.28,.4,.13],[.52,.47,.07]],.04)
  merge(bell);bell.position.set(-1.6,1.29,-3.59)
+ const crossing=lineToken()
  const templates=[],rooms=[],actors=group(scene),spots=group(scene)
  let trapModel
  const traps=new Map()
@@ -696,19 +686,24 @@ export function diorama(field,board,settings={}){
   })
  }
  function strike(source,victim,bow,damage){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve()
   let a=actors.children.find(x=>x.userData.unit===source),b=actors.children.find(x=>x.userData.unit===victim)
   if(!a||!b)return Promise.resolve()
+  const delta=b.userData.to.clone().sub(a.userData.to)
+  // Keep the final heading through paint(), align() and the tutorial.
+  if(delta.x||delta.z){
+   a.rotation.y=a.userData.facing=source.facing=Math.atan2(delta.x,delta.z)
+   renderer.shadowMap.needsUpdate=true;refresh()
+  }
+  if(reduced.matches)return Promise.resolve()
   const guard=a.userData.foe&&a.userData.rig
   let elapsed=0, previous=performance.now()
   a.userData.striking=!!guard
-  const delta=b.userData.to.clone().sub(a.userData.to)
   return new Promise(done=>{
    animating=now=>{
     elapsed+=Math.min(125,now-previous);previous=now
     let t=Math.min(1,elapsed/510),rush=Math.min(t/.44,1),hit=Math.max(0,(t-.44)/.56)
     let reach=Math.sin(pi*(rush*.5+hit*.5))
-    a.rotation.y=a.userData.rig&&delta.lengthSq()>.01?Math.atan2(delta.x,delta.z):a.userData.facing+reach*1.03
+    a.rotation.y=a.userData.facing+(a.userData.rig?0:reach*1.03)
     if(guard)guard.tick(0,t===1?'Idle':'Attack',1,t===1?0:t)
     a.children[0].rotation.x=reach*(guard?.055:.21)
     if(bow){
@@ -874,6 +869,7 @@ export function diorama(field,board,settings={}){
   actors.clear()
   rooms[room].captive.visible=s.chapter!==4
   spots.clear()
+  crossing(spots,s,m,high)
   if(s.chapter===11){
    if(room===15||room===0){
     const p=room===15?s.pipe:26
@@ -1052,6 +1048,7 @@ function illustrated(field,board){
   }
   state=s
   marks.replaceChildren()
+  illustrateLine(marks,s,m,high,project)
   if(s.chapter===11){
    const markers=({15:[[s.pipe??5,s.pipe==null?'Correntes':'Cano']],0:[[26,'Cano'],[27,'Tesouro']],11:s.kingRescued?[[12,'Túneis']]:[[18,'Andon']],12:[[4,'Corrente']],13:[[12,'Corrente']],1:[[24,'Fuga']]})[k]||[]
    for(const [p,title] of markers){
