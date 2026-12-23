@@ -1,5 +1,6 @@
+import {heroCard,showHall,seats} from './hall.js?v=73'
 import {roster} from './chapter.js?v=56'
-import {peer,copy,relay,service} from './coop-net.js?v=72'
+import {peer,copy,relay,service} from './coop-net.js?v=73'
 import {replica} from './sync69.js'
 import {playStory} from './storyview.js?v=69'
 import {cube} from './roll.js?v=69'
@@ -46,13 +47,10 @@ export async function guest(engine){
  badge.id='room65';badge.hidden=true;document.body.append(badge)
  const exit=()=>{channel?.stop();location.replace('./')}
  badge.onclick=()=>{if(confirm('Sair da companhia? Para voltar será preciso outro convite.'))exit()}
- function lobby(message){
-  dialog.className='wide'
-  dialog.innerHTML='<div id="coop65"><small>COMPANHIA · CONVIDADO</small><h2></h2><p></p><div id="seats65"></div><section></section><button id="leave69">Sair da sala</button></div>'
-  dialog.querySelector('h2').textContent='Brasa e Bigodes'
-  dialog.querySelector('p').textContent=message
+ function lobby(message,title='Brasa e Bigodes'){
+  showHall(dialog,title,false,'<section aria-live="polite"></section>')
+  dialog.querySelector('section').textContent=message
   $('leave69').onclick=exit
-  if(!dialog.open)dialog.showModal()
  }
  function stop(){
   if(closed)return
@@ -91,18 +89,16 @@ export async function guest(engine){
   const multiple=Array.isArray(d.mine)
   const myHeroes=multiple?d.mine:d.mine==null?[]:[d.mine]
   if(!d.live){
-   lobby(d.count+' / 5 na sala · '+(multiple?'Escolha um ou mais heróis. Toque de novo para liberar.':'Escolha um herói.'))
-   dialog.querySelector('h2').textContent=d.title
+   if(!$('seats65')?.dataset.count)lobby('',d.title)
+   const grid=seats(d.count,d.party.length)
+   if(!multiple)dialog.querySelector('section').textContent='Escolha um herói.'
    const reserved=multiple&&!d.owners.includes('host')&&d.owners.filter(x=>x==='cpu').length===1
    for(const [i,t] of d.party.entries()){
-    const b=document.createElement('button'),mine=myHeroes.includes(t)
+    const mine=myHeroes.includes(t)
     const owner=multiple?d.owners[i]:d.taken.includes(t)?'taken':'cpu'
-    b.disabled=!mine&&(owner!=='cpu'||reserved)
-    b.setAttribute('aria-pressed',mine)
-    b.className=mine?'seat65':''
-    b.textContent=roster[t][0]+' · '+(mine?'Você':owner==='host'||owner==='cpu'&&reserved?'Anfitrião':owner==='cpu'?'Livre':owner==='taken'?'Ocupado':'Amigo '+owner)
-    b.onclick=()=>send({pick:mine&&!multiple?null:t})
-    $('seats65').append(b)
+    const locked=!mine&&(owner!=='cpu'||reserved)
+    const label=mine?'Você':owner==='host'||owner==='cpu'&&reserved?'Anfitrião':owner==='cpu'?'Livre':owner==='taken'?'Ocupado':'Amigo '+owner
+    grid.append(heroCard(t,label,mine,locked,()=>send({pick:mine&&!multiple?null:t})))
    }
    if(multiple){
     const free=d.party.filter((t,i)=>d.owners[i]==='cpu')

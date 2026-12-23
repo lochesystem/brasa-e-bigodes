@@ -130,7 +130,7 @@ function closeTable(){
 async function seatParty(state,play){
  closeTable()
  if(!webTable||training)return play()
- const {host}=await import('./coop.js?v=72')
+ const {host}=await import('./coop.js?v=73')
  const party=[...new Set([...C.all(state).map(h=>h.t),...(state.coopParty||[])])]
  state.coopParty=party
  session65=host({party,title:chapters[state.chapter].title,start:play,endTurn:pass,read:()=>({s,busy,mode,bug}),back:campaign})
@@ -1844,7 +1844,7 @@ $('loading').remove()
 document.body.classList.toggle('numbers',!!mix.numbers)
 if(remote69){
  studioDone=true;coverOpen=false;s=null
- const {guest}=await import('./guest.js?v=72')
+ const {guest}=await import('./guest.js?v=73')
  guest({paint(state,locked,selection,gait){
   s=state;book=s.chapter;busy=locked;mode=selection
   draw(gait)

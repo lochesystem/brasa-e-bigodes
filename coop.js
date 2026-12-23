@@ -1,10 +1,10 @@
+import {heroCard,showHall,seats} from './hall.js?v=73'
 import {Table,plan} from './coop-core.js?v=72'
-import {peer,link,copy,service,relay} from './coop-net.js?v=72'
+import {peer,link,copy,service,relay} from './coop-net.js?v=73'
 import {sharedView,packPanel} from './sync69.js'
 import {roster,routes,foes,live,map} from './chapter.js?v=56'
 import * as C from './campaign.js?v=59'
 const $=id=>document.getElementById(id),name=t=>roster[t]?.[0]||'Equipe'
-const html=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 // Use as casas liberadas pelo tabuleiro. A decisão de explorar fica com os jogadores.
 export function cpuAction(s,h,actions){
  const points=cls=>Object.entries(actions).filter(([k,b])=>k.startsWith('p')&&b.el.classList.contains(cls)).map(([k])=>Number(k.slice(1)))
@@ -31,13 +31,16 @@ export function host({party,title,start,read,back,endTurn}){
  window.addEventListener("game-sound69",audio)
  const badge=document.createElement('button')
  badge.id='room65';badge.hidden=true;document.body.append(badge)
- const rosterText=()=>[...table.seats].map(([id,heroes])=>
-  (id==='host'?'Você':'Amigo '+id)+' · '+([...heroes].map(name).join(', ')||'Sem herói'))
  function lobby(){
   if(destroyed||table.live)return
-  dialog.className='wide';dialog.setAttribute('aria-label','Sala cooperativa')
-  dialog.innerHTML='<div id="coop65"><small>'+html(title)+' · '+table.seats.size+' / 5</small><h2>Companhia</h2><p>Escolha um ou mais heróis. Toque de novo para liberar.</p><div id="seats65"></div><p id="members65"></p><button id="extra72" aria-pressed="false">Assumir os restantes ao iniciar</button><small id="ready72" role="status"></small><button id="invite65">Convidar amigo</button><div id="exchange65"></div><small>Um convite por amigo. '+(service?'A sala é temporária. O servidor recebe somente os comandos e a visão compartilhada.':'Conexão direta WebRTC com descoberta de rede via Google STUN.')+' Compartilhe só com pessoas de confiança. Mantenha esta aba aberta.</small><button class="seat65" id="go65">Iniciar</button><button id="back65">Voltar</button></div>'
-  if(!dialog.open)dialog.showModal()
+  showHall(dialog,title,true,`
+   <div class="policy73">
+    <button id="extra72" role="switch" aria-checked="false" aria-label="Assumir os heróis livres ao iniciar"><i></i>Assumir os heróis livres</button>
+    <span id="members65"></span>
+   </div>
+   <div id="ready72" role="status"></div>
+   <div id="exchange65"></div>
+   <div class="actions73"><button id="invite65">Convidar amigo</button><button class="cta" id="go65">Iniciar</button></div>`)
   $('back65').onclick=()=>{stop();back()}
   $('extra72').onclick=()=>{table.hostExtras=!table.hostExtras;refresh()}
   $('invite65').onclick=invite
@@ -51,25 +54,20 @@ export function host({party,title,start,read,back,endTurn}){
  }
  function refresh(){
   if(table.live||destroyed||!$('seats65'))return
-  $('coop65').querySelector('small').textContent=title+' · '+table.seats.size+' / 5'
-  $('seats65').replaceChildren()
+  const grid=seats(table.seats.size,party.length)
   for(const t of party){
-   const b=document.createElement('button'),owner=table.owner(t)
-   b.disabled=owner!=='cpu'&&owner!=='host'
-   b.textContent=name(t)+(b.disabled?' · Amigo '+owner:'')
-   b.setAttribute('aria-pressed',owner==='host')
-   if(owner==='host')b.className='seat65'
-   b.onclick=()=>{table.choose('host',t);refresh()}
-   $('seats65').append(b)
+   const owner=table.owner(t),mine=owner==='host',locked=owner!=='cpu'&&!mine
+   grid.append(heroCard(t,mine?'Você':locked?'Amigo '+owner:'Livre',mine,locked,()=>{
+    table.choose('host',t);refresh()
+    grid.children[party.indexOf(t)]?.focus({preventScroll:true})
+   }))
   }
-  const free=table.free(),lines=rosterText()
-  if(free.length)lines.push((table.hostExtras?'Você ao iniciar':'Computador')+' · '+free.map(name).join(', '))
-  $('members65').textContent=lines.join('\n')
-  $('extra72').setAttribute('aria-pressed',table.hostExtras)
-  $('extra72').textContent=table.hostExtras?'Deixar os restantes com o computador':'Assumir os restantes ao iniciar'
+  const free=table.free()
+  $('members65').textContent=free.length?(table.hostExtras?'Você':'Computador')+' ao iniciar · '+free.map(name).join(', '):'Todos os heróis têm jogador'
+  $('extra72').setAttribute('aria-checked',table.hostExtras)
   $('extra72').hidden=!free.length&&!table.hostExtras
   $('go65').disabled=!table.ready()||!!pending
-  $('ready72').textContent=!table.seats.get('host').size?'Escolha seu primeiro herói.':!table.ready()?
+  $('ready72').textContent=!table.seats.get('host').size?'Toque em um retrato para escolher. Toque de novo para liberar.':!table.ready()?
    (free.length?'Aguardando a escolha dos amigos.':'Liberem um herói para quem ainda não escolheu.'):
    pending?'Aguardando o convite ser aceito ou cancelado.':table.seats.size>party.length?'Quem ficar sem herói acompanha como espectador.':''
   $('invite65').disabled=!!pending||table.seats.size>=5
@@ -104,16 +102,17 @@ export function host({party,title,start,read,back,endTurn}){
     if(pending===p){pending=null;box.textContent='Convite encerrado. Gere outro se necessário.'}
     table.seats.delete(id);peers.delete(id);previous='';refresh()
    })
-   pending=p;refresh()
+   pending=p;refresh();box.scrollIntoView({block:'nearest'})
    $('cancel65').onclick=p.stop
    const offer=await p.offer()
    if(pending!==p)return
    const ticket=service&&{id:offer}
    if(pending!==p)return
-   msg.textContent=ticket?'Envie o link. Expira em 5 minutos.':'Envie o link e cole a resposta do amigo abaixo.'
+   msg.textContent=ticket?'Um link por amigo. Expira em 5 minutos. Mantenha a sala aberta.':'Envie o link e cole a resposta do amigo abaixo.'
    box.insertAdjacentHTML('beforeend','<textarea id="url65" readonly aria-label="Convite"></textarea><button id="copy65">Copiar convite</button>')
    const url=$('url65')
    url.value=link(ticket?'id-'+ticket.id:offer)
+   box.scrollIntoView({block:'nearest'})
    $('copy65').onclick=async e=>{const b=e.currentTarget;b.textContent=await copy(url)}
    if(!ticket){
     box.insertAdjacentHTML('beforeend','<textarea id="reply65" placeholder="Resposta do amigo"></textarea><button id="confirm65">Conectar</button>')
