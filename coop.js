@@ -28,6 +28,7 @@ export function host({party,title,start,read,back}){
  }
  function refresh(){
   if(table.live||destroyed||!$('seats65'))return
+  $('coop65').querySelector('small').textContent=title+' · '+table.seats.size+' / 5'
   $('seats65').replaceChildren()
   for(const t of party){
    const b=document.createElement('button'),owner=table.owner(t)
@@ -99,7 +100,8 @@ export function host({party,title,start,read,back}){
   const {s,busy,mode}=read(),now=Date.now()
   const story=$('chronicle57'),tray=$('tray')
   const h=s?.team.find(u=>u.t===s.order[0]),t=h?.t
-  const active=!!(h&&s.turn&&!s.over&&!s.intro&&!story)
+  const rolling=!tray.hidden&&tray.querySelector('small')?.textContent.includes('MOVIMENTO')
+  const active=!!(h&&(s.turn||rolling)&&!s.over&&!s.intro&&!story)
   const owner=active?table.owner(t):'host'
   const box=dialog.open?dialog:!tray.hidden?tray:null
   const restricted=box===dialog&&(dialog.classList.contains('bookPage')||dialog.querySelector('#mix,[data-opt],#coop65'))
