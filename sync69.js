@@ -62,6 +62,8 @@ export function packPanel(box){
   const tag=n.localName
   if(tag==='svg'||tag==='canvas')return null
   const attrs={}
+  if(n.classList.contains('select34'))attrs.room=Number(n.dataset.room)
+  if(tag==='button'&&n.hasAttribute('data-cell'))attrs.cell=Number(n.dataset.cell)
   for(const k of ['src','title','alt','aria-label','aria-pressed','style'])if(n.hasAttribute(k))attrs[k]=n.getAttribute(k)
   if(tag==='button')attrs.action='b'+buttons.indexOf(n)
   const head=[tag,n.className,attrs]

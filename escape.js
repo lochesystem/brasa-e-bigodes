@@ -5,7 +5,7 @@ import * as XI from './finale.js?v=55'
 import * as X from './beast.js?v=55'
 import * as IX from './redemption.js?v=53'
 import * as VIII from './sorrow.js?v=52'
-import {tutorial} from './tutorial.js?v=70'
+import {tutorial} from './tutorial.js?v=76'
 import * as Status from './conditions.js?v=40'
 import * as A from './abilities.js?v=39'
 import * as Tome from './tome.js?v=51'
@@ -130,7 +130,7 @@ function closeTable(){
 async function seatParty(state,play){
  closeTable()
  if(!webTable||training)return play()
- const {host}=await import('./coop.js?v=73')
+ const {host}=await import('./coop.js?v=76')
  const party=[...new Set([...C.all(state).map(h=>h.t),...(state.coopParty||[])])]
  state.coopParty=party
  session65=host({party,title:chapters[state.chapter].title,start:play,endTurn:pass,read:()=>({s,busy,mode,bug}),back:campaign})
@@ -860,7 +860,7 @@ function foundCard(h,chosen){
 }
 function pickSpace(title,allowed,choose,origin=actor()?.p,back=groupMenu){
  const m=map(s),under=m.art.startsWith('under')
- const tile='<div class="select34" style="background-image:url('+m.art+'.webp);background-size:'+(under?'100%':'200%')+';background-position:'+m.q%2*100+'% '+(m.q>1?100:0)+'%">'+m.pts.map(([x,y],p)=>{
+ const tile='<div class="select34" data-room="'+s.room+'" style="background-image:url('+m.art+'.webp);background-size:'+(under?'100%':'200%')+';background-position:'+m.q%2*100+'% '+(m.q>1?100:0)+'%">'+m.pts.map(([x,y],p)=>{
   const here=p===origin
   const face=book===9&&s.order[0]==='vurst'&&!here?(live(s).find(h=>h.p===p)||foes(s).find(f=>f.p===p)):null
   if(face&&!allowed(p))return '<span style="position:absolute;left:'+x/7.68+'%;top:'+y/7.68+'%;transform:translate(-50%,-50%);color:white;background:#381712;border-radius:50%;padding:4px;font:bold 12px system-ui">'+(face.kind?'⚔':name(face)[0])+'</span>'
@@ -1071,7 +1071,7 @@ function pay(h,k,n){
 }
 async function reaction(h,k,msg){
  if(!usable(h,k))return false
- const ok=await ask(skills[k][0],name(h)+' · '+msg,[['Usar · '+fee(h,k),true]],'Passar')
+ const ok=await asHero(h,()=>ask(skills[k][0],name(h)+' · '+msg,[['Usar · '+fee(h,k),true]],'Passar'))
  return ok&&pay(h,k)
 }
 async function activate(h,k){
@@ -1117,6 +1117,7 @@ async function activate(h,k){
   if(k==='order'){
    t.moved=true
    s.order.unshift(v.t)
+   session65?.control.begin(v.t)
    s.turn={command:t,moved:true,steps:0,acted:false}
    update();return
   }
@@ -1163,7 +1164,7 @@ async function activate(h,k){
     const hits=attack.shared.filter(n=>dice[n].bow).length+attack.shared.filter(n=>n===3).length
     f.cheese+=defense.filter(n=>dice[n].cheese).length
     const loss=Math.max(0,hits-blocked)
-    await toss({title:name(f),label:'Explosão mística',a:attack.shared,d:defense,result:loss?'−'+loss+' PV':'Bloqueio'})
+    await asHero(f,()=>toss({title:name(f),label:'Explosão mística',a:attack.shared,d:defense,result:loss?'−'+loss+' PV':'Bloqueio'}))
     if(loss)wound(f,loss)
    }else await battle(h,f,false,attack)
   }
@@ -1188,6 +1189,9 @@ async function activate(h,k){
 async function dodge(){
  const h=live(s).find(v=>!v.web&&!v.down&&usable(v,'dodge'))
  if(!h)return
+ return asHero(h,()=>dodgeWith(h))
+}
+async function dodgeWith(h){
  const steps=walkPaths(s,h.p)
  const valid=Object.keys(steps).map(Number).filter(p=>steps[p].length&&steps[p].length<=2)
  if(!valid.length||!await ask('Esquiva',name(h)+' pode andar até duas casas.',[['Escolher destino · 1 queijo',true]],'Passar'))return
@@ -1207,7 +1211,7 @@ async function earlyShot(){
  added.forEach(f=>delete f.fresh)
  const h=live(s).find(v=>usable(v,'preempt')&&equipment(v).ranged)
  if(!added.length||!h)return
- const f=await ask('Tiro preventivo',name(h)+' · 1 queijo por um disparo contra um reforço.',targetList(added),'Passar')
+ const f=await asHero(h,()=>ask('Tiro preventivo',name(h)+' · 1 queijo por um disparo contra um reforço.',targetList(added),'Passar'))
  if(f&&pay(h,'preempt'))await battle(h,f,false,{reaction:true})
 }
 function advanceTime(reason){
@@ -1270,7 +1274,7 @@ async function resolve(){
   delete s.chooseBlade
   const source=live(s).find(h=>h.items.includes(XI.blade))
   if(source){
-   const target=await ask('Lâmina da Tristeza','Quem continuará a luta?',live(s).map(h=>[name(h),h]),'Manter com '+name(source))
+   const target=await asHero(source,()=>ask('Lâmina da Tristeza','Quem continuará a luta?',live(s).map(h=>[name(h),h]),'Manter com '+name(source)))
    if(target&&source!==target){source.weapon=-1;XI.transfer(s,source,target)}
   }
  }
@@ -1314,7 +1318,13 @@ function settle(){
  }
  return false
 }
-async function battle(h,f,against,opt={}){
+function asHero(h,fn){
+ return session65&&h?.t!=null?session65.control.decide(h.t,fn):fn()
+}
+function battle(h,f,against,opt={}){
+ return asHero(h,()=>resolveBattle(h,f,against,opt))
+}
+async function resolveBattle(h,f,against,opt){
  if(against&&await reaction(h,'resolve','Somar dois dados antes da defesa?'))opt.resolve=true
  follow(against?f:h,260,false,against?h:f)
  const pool=combatPool(s,h,against,f,opt)
@@ -1608,8 +1618,9 @@ async function enemies(){
  if(!await resolve())pass()
 }
 async function pass(horn=false){
+ session65?.control.end()
  if(s.turn?.command){
-  s.order.shift();s.turn=s.turn.command;busy=false;mode='walk';update();return
+  s.order.shift();s.turn=s.turn.command;session65?.control.begin(s.order[0]);busy=false;mode='walk';update();return
  }
  for(const v of C.all(s))delete v.usedSkill
  const u=actor()
@@ -1798,6 +1809,7 @@ async function soundHorn(){
  if(!await resolve())return pass(true)
 }
 async function run(){
+ session65?.control.end()
  busy=true;mode='walk';save();draw()
  if(s.over||(book===8||book>=10)&&C.fall(s))return finish()
  await narrate()
@@ -1820,6 +1832,7 @@ async function run(){
  if(s.order[0]==='vurst')return captainTurn()
  if(typeof s.order[0]==='string'){if(!foes(s).length)return pass();await wait(260);return enemies()}
  let h=actor()
+ session65?.control.begin(h.t)
  if(!s.turn)A.expire(s,h)
  if(!s.turn&&s.chapter===6&&s.room===3&&s.horn&&foes(s).length){
   const yes=await ask('Berrante de Garra de Gato',name(h)+' pode gastar este turno para atacar cada inimigo com três dados à distância. Uso único. A roda recebe três queijos mais os das defesas.',[['Tocar o berrante',true]],'Jogar turno normal')
@@ -1844,7 +1857,7 @@ $('loading').remove()
 document.body.classList.toggle('numbers',!!mix.numbers)
 if(remote69){
  studioDone=true;coverOpen=false;s=null
- const {guest}=await import('./guest.js?v=75')
+ const {guest}=await import('./guest.js?v=76')
  guest({paint(state,locked,selection,gait){
   s=state;book=s.chapter;busy=locked;mode=selection
   draw(gait)

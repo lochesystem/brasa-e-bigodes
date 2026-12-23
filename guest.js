@@ -1,7 +1,8 @@
 import {heroCard,showHall,seats} from './hall.js?v=73'
 import {roster} from './chapter.js?v=56'
-import {peer,copy,relay,service} from './coop-net.js?v=73'
-import {replica} from './sync69.js'
+import {peer,copy,relay,service} from './coop-net.js?v=76'
+import {turnBanner,restoreMap} from './control75.js'
+import {replica} from './sync69.js?v=76'
 import {playStory} from './storyview.js?v=75'
 import {cube} from './roll.js?v=75'
 import {scenes} from './chronicle.js?v=60'
@@ -20,6 +21,7 @@ function unpack(node){
  const el=document.createElement(tags.has(tag)?tag:'span')
  el.className=String(cls)
  for(const [key,v] of Object.entries(attrs)){
+  if(key==='cell'&&tag==='button'&&Number.isInteger(v))el.dataset.cell=v
   if(key==='action'&&tag==='button'&&/^b\d+$/.test(v))el.dataset.action=v
   if(['title','alt','aria-label','aria-pressed'].includes(key))el.setAttribute(key,v)
   if(key==='src'&&/^(\.\/)?[\w.-]+\.(webp|png|jpg)$/i.test(v))el.src=v
@@ -29,6 +31,7 @@ function unpack(node){
   }
  }
  el.append(...children.map(unpack))
+ if(el.classList.contains('select34'))restoreMap(el,attrs.room)
  return el
 }
 function cleanState(o){
@@ -43,6 +46,7 @@ export async function guest(engine){
  const invite=location.hash.slice(1),paint=replica(engine),dialog=$('popup'),tray=$('tray')
  history.replaceState(null,'',location.pathname+'?guest=1')
  let send,story,live=false,closed=false,last=Date.now(),stamp=-1,actions=new Set(),pending=false,oldPanel='',channel
+ const banner=turnBanner()
  const badge=document.createElement('button')
  badge.id='room65';badge.hidden=true;document.body.append(badge)
  const exit=()=>{channel?.stop();location.replace('./')}
@@ -54,7 +58,7 @@ export async function guest(engine){
  }
  function stop(){
   if(closed)return
-  closed=true;live=false;story?.close();score(null);badge.hidden=true;tray.hidden=true
+  closed=true;live=false;banner.clear();story?.close();score(null);badge.hidden=true;tray.hidden=true
   document.body.classList.remove('showcase')
   lobby('Conexão encerrada. Peça um novo convite ao anfitrião.')
  }
@@ -116,6 +120,7 @@ export async function guest(engine){
   if(!d.story&&story){story.close();story=null}
   paint(cleanState(d.view))
   panel(d)
+  if(actions.size&&myHeroes.includes(d.activeHero))banner.show(d.turnId,d.activeHero)
   if(d.story){
    const {n,keys,room,at}=d.story,key=JSON.stringify([n,keys,room])
    if(!Number.isInteger(n)||!keys.every(k=>Array.isArray(scenes[n]?.[k]))||!/^[a-z0-9]*$/i.test(room))return
@@ -134,7 +139,7 @@ export async function guest(engine){
   e.preventDefault();e.stopImmediatePropagation()
   if(!el||dragged&&e.detail&&el.classList.contains('spot'))return
   if(el.id==='sound')return engine.mute()
-  const action=el.dataset.action||(el.classList.contains('spot')?'p'+el.dataset.p:el.id)
+  const action=el.dataset.action||(el.classList.contains('spot')?'p'+el.dataset.p:el.dataset.h!=null?'hero'+el.dataset.h:el.id)
   if(actions.has(action)&&!pending){
    pending=true;send({action,stamp})
    setTimeout(()=>pending=false,650)

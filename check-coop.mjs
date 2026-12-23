@@ -153,3 +153,57 @@ const other=lobby72(2)
 assert(other.choose(1,2)&&other.choose(1,3)&&other.start())
 assert.equal(other.seats.get(1).size,3)
 console.log('Multicontrole · 1+1+IA, 3+1, 1+3, 2+2, 2+1+1, disputa, liberação e desconexão OK')
+
+import {controls,turnBanner,restoreMap} from './control75.js'
+import {packPanel} from './sync69.js?v=76'
+import {maps as boards75,roster as heroes75} from './chapter.js?v=56'
+{
+ const table=new Table([0,1,2,3]),control=controls()
+ table.join('A');table.choose('host',0);table.choose('A',1);table.choose('A',2)
+ assert(table.start())
+ const s={order:[0]}
+ control.begin(0)
+ assert.deepEqual(control.resolve(s,false),{t:0,turnId:1})
+ control.end();s.order=['enemy']
+ await control.decide(1,async()=>{
+  assert.equal(control.resolve(s,false).t,null)
+  const {t,turnId}=control.resolve(s,true)
+  assert.equal(turnId,null)
+  assert(table.allowed('A',t,8,8))
+  assert(!table.allowed('host',t,8,8))
+  assert(!table.allowed('A',t,7,8))
+  await control.decide(3,async()=>assert.equal(table.owner(control.resolve(s,true).t),'cpu'))
+  await assert.rejects(control.decide(0,async()=>{throw Error('cancel')}))
+  assert.equal(control.resolve(s,true).t,1)
+ })
+ assert.equal(control.resolve(s,true).t,null)
+ for(const [id,m] of Object.entries(boards75)){
+  const buttons=m.pts.map((_,cell)=>({localName:'button',nodeType:1,dataset:{cell:String(cell)},className:'',classList:{contains:()=>false},hasAttribute:k=>k==='data-cell',childNodes:[]}))
+  const tile={nodeType:1,localName:'div',className:'select34',classList:{contains:k=>k==='select34'},dataset:{room:id},hasAttribute:()=>false,childNodes:buttons}
+  const [[,,attrs,...places]]=packPanel({querySelectorAll:()=>buttons,getAttribute:()=>'',childNodes:[tile]}).nodes
+  const targets=places.map(([,,a],i)=>{assert.equal(a.action,'b'+i);return {dataset:a,style:{}}})
+  const style={}
+  restoreMap({querySelectorAll:()=>targets,style},attrs.room)
+  assert.equal(style.backgroundImage,'url("'+m.art+'.webp")')
+  assert.equal(targets.length,m.pts.length)
+  targets.forEach(({style},i)=>assert.deepEqual(style,{left:m.pts[i][0]/7.68+'%',top:m.pts[i][1]/7.68+'%'}))
+ }
+ const old=globalThis.document,nodes=new Set()
+ globalThis.document={body:{append:n=>nodes.add(n)},createElement:()=>({lastChild:{},setAttribute(){},remove(){nodes.delete(this)}})}
+ const banner=turnBanner()
+ for(const t of [1,2]){
+  s.order=[t];control.begin(t)
+  const {turnId}=control.resolve(s,true)
+  banner.show(turnId,t)
+  const [n]=nodes
+  assert.match(n.innerHTML,/SUA VEZ/)
+  assert.equal(n.lastChild.textContent,heroes75[t][0])
+  banner.show(turnId,t)
+  assert(nodes.size===1&&nodes.has(n))
+ }
+ await new Promise(r=>setTimeout(r,1050))
+ assert.equal(nodes.size,0)
+ banner.show(3,2);assert.equal(nodes.size,0)
+ globalThis.document=old
+ console.log('Decisões por herói, defesa, 16 mapas, aviso único por turno e remoção em 1 s OK')
+}

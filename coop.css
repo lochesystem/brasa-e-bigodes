@@ -105,3 +105,19 @@
  #coop65 .actions73,#coop65 #ready72:not(:empty){margin:5px 0 0}
  #coop65 :is(#members65,#ready72,section){font-size:12px}
 }
+
+/* Aviso local acima do tabuleiro e das janelas de dados. */
+.yourTurn75{
+ position:fixed;inset:22% auto auto 50%;transform:translate(-50%,-50%);
+ z-index:2147483647;pointer-events:none;margin:0;width:min(86vw,430px);
+ padding:clamp(7px,1.8vh,16px) 0;text-align:center;
+ background:linear-gradient(90deg,transparent,#08161afa 16%,#13403dfa 50%,#08161afa 84%,transparent);
+ color:#fff3cd;border:0;border-block:2px solid;
+ border-image:linear-gradient(90deg,transparent,#d7a950,#ffedb5,#d7a950,transparent) 1;
+ text-shadow:0 2px 4px #000;animation:turn75 1s ease both
+}
+.yourTurn75 b{display:block;font:bold clamp(23px,6vmin,38px)/1.15 Georgia,serif;letter-spacing:.11em}
+.yourTurn75 span{color:#ffd988;font:bold clamp(14px,3vmin,19px)/1.35 system-ui}
+.yourTurn75 span::before,.yourTurn75 span::after{content:"◆";font-size:.65em;margin:0 1em;vertical-align:middle}
+@keyframes turn75{0%,100%{opacity:0}9%,83%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.yourTurn75{animation:none}}

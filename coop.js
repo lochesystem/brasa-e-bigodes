@@ -1,7 +1,8 @@
 import {heroCard,showHall,seats} from './hall.js?v=73'
 import {Table,plan} from './coop-core.js?v=72'
-import {peer,link,copy,service,relay} from './coop-net.js?v=73'
-import {sharedView,packPanel} from './sync69.js'
+import {peer,link,copy,service,relay} from './coop-net.js?v=76'
+import {controls,turnBanner} from './control75.js'
+import {sharedView,packPanel} from './sync69.js?v=76'
 import {roster,routes,foes,live,map} from './chapter.js?v=56'
 import * as C from './campaign.js?v=59'
 const $=id=>document.getElementById(id),name=t=>roster[t]?.[0]||'Equipe'
@@ -26,6 +27,8 @@ export function cpuAction(s,h,actions){
 export function host({party,title,start,read,back,endTurn}){
  const table=new Table(party),peers=new Map(),dialog=$('popup')
  let no=0,current,stamp=0,actions={},previous='',last=0,sending=false,destroyed=false,pending=null,botAt=0,manual=false,locked=false
+ const control=controls(),banner=turnBanner()
+ let activeHero=null
  const shared=sharedView()
  const audio=e=>{if(table.live&&!$("chronicle57"))shared.effect("sound",null,null,...e.detail)}
  window.addEventListener("game-sound69",audio)
@@ -77,7 +80,7 @@ export function host({party,title,start,read,back,endTurn}){
   for(const [id,p] of peers){
    const mine=[...table.seats.get(id)]
    const owners=party.map(t=>table.owner(t))
-   p.send({type:'view',title,count:table.seats.size,live:table.live,party,owners,mine,hostExtras:table.hostExtras,activeHero:read().s?.order?.[0],...frame,
+   p.send({type:'view',title,count:table.seats.size,live:table.live,party,owners,mine,hostExtras:table.hostExtras,activeHero,...frame,
     actions:table.live&&id===current?Object.entries(actions).map(([k,b])=>({k,label:b.label})):[]})
   }
  }
@@ -93,10 +96,10 @@ export function host({party,title,start,read,back,endTurn}){
    },data=>{
     if(!peers.has(id)||!data)return
     if(!table.live){table.choose(id,data.pick);refresh();return}
-    if(typeof data.action!=='string'||!table.allowed(id,read().s?.order?.[0],data.stamp,stamp))return
+    if(typeof data.action!=='string')return
     update()
-    if(id!==current||stamp!==data.stamp||!Object.hasOwn(actions,data.action))return
-    const cmd=actions[data.action];stamp++;previous='';execute(cmd)
+    if(id!==current||!table.allowed(id,activeHero,data.stamp,stamp)||!Object.hasOwn(actions,data.action))return
+    const cmd=actions[data.action];stamp++;previous='';execute(cmd,true)
    },()=>{
     if(destroyed)return
     if(pending===p){pending=null;box.textContent='Convite encerrado. Gere outro se necessário.'}
@@ -123,8 +126,8 @@ export function host({party,title,start,read,back,endTurn}){
    }
   }catch{p?.stop();box.textContent='Não foi possível conectar. Verifique a rede e tente um novo convite.'}
  }
- function execute(cmd){
-  if(locked||!cmd?.el?.isConnected||cmd.el.disabled)return
+ function execute(cmd,remote=false){
+  if((locked&&!remote)||!cmd?.el?.isConnected||cmd.el.disabled)return
   locked=true
   try{sending=true;cmd.el.click()}finally{sending=false;setTimeout(()=>{locked=false;previous=''},300)}
  }
@@ -132,16 +135,18 @@ export function host({party,title,start,read,back,endTurn}){
   if(!table.live||destroyed)return
   const {s,busy,mode}=read(),now=Date.now()
   const story=$('chronicle57'),tray=$('tray')
-  const h=s?.team.find(u=>u.t===s.order[0]),t=h?.t
-  const rolling=!tray.hidden&&tray.querySelector('small')?.textContent.includes('MOVIMENTO')
-  const active=!!(h&&(s.turn||rolling)&&!s.over&&!s.intro&&!story)
-  const owner=active?table.owner(t):'host'
+  if(!s)return
   const box=dialog.open?dialog:!tray.hidden?tray:null
+  const {t,turnId}=control.resolve(s,box)
+  const h=s.team.find(u=>u.t===t)
+  const active=t!=null&&!s.over&&!story&&!!(box||h&&s.turn)
+  activeHero=active?t:null
+  const owner=active?table.owner(t):'host'
   const restricted=box===dialog&&(dialog.classList.contains('bookPage')||dialog.querySelector('#mix,[data-opt],#coop65'))
   current=restricted?'host':owner
   if(current!=='cpu')manual=false
   const auto=current==='cpu'&&!manual
-  const frame={notice:active?name(t)+' · '+(owner==='host'?'Anfitrião':owner==='cpu'?(manual?'IA pausada':'Computador'):'Amigo '+owner):'Anfitrião conduz a cena',board:false}
+  const frame={turnId,notice:active?name(t)+' · '+(owner==='host'?'Anfitrião':owner==='cpu'?(manual?'IA pausada':'Computador'):'Amigo '+owner):'Anfitrião conduz a cena',board:false}
   actions={}
   function add(k,el,label){
    if(el&&!el.disabled&&!el.hidden&&el.getClientRects().length)actions[k]={el,label:(label||el.innerText||el.getAttribute('aria-label')||el.title||'Confirmar').trim().slice(0,260)}
@@ -158,11 +163,13 @@ export function host({party,title,start,read,back,endTurn}){
    frame.text=map(s).name+' · '+C.objective(s)+' · '+$('tip').innerText
    if(active&&!busy){
     for(const b of $('board').querySelectorAll('.spot.available,.spot.target'))add('p'+b.dataset.p,b,b.getAttribute('aria-label'))
-    for(const id of ['actor','walk','attack','search','skill','undo','end'])add(id,$(id))
+    for(const b of $('party').querySelectorAll('button[data-h]'))add('hero'+b.dataset.h,b)
+    for(const id of ['actor','walk','attack','search','skill','undo','recover40','end'])add(id,$(id))
    }
   }else frame.text='Preparando a companhia…'
   if(box&&!story&&!restricted)frame.panel=packPanel(box)
   frame.view=shared.snapshot(s,busy,mode)
+  if(current==='host'&&!restricted&&Object.keys(actions).length)banner.show(turnId,t)
   const sig=JSON.stringify([frame,current,t,s?.round,s?.turn?.steps,mode,Object.entries(actions).map(([k,b])=>[k,b.label])])
   if(sig!==previous){previous=sig;stamp++;botAt=now+1100;last=0}
   if(now-last>6500){broadcast({...frame,stamp});last=now}
@@ -171,7 +178,8 @@ export function host({party,title,start,read,back,endTurn}){
   botAt=now+1400
   if(box){
    if(box===tray)execute(Object.values(actions).find(b=>b.el.classList.contains('rollButton')))
-   // Decisões de missão e de inventário são confirmadas pelo anfitrião.
+   else execute(Object.values(actions).find(b=>['Passar','Jogar turno normal'].includes(b.label)))
+   // As escolhas de missão e de inventário da IA continuam com o anfitrião.
    return
   }
   if(!frame.board||busy||!actions.end)return
@@ -190,17 +198,21 @@ export function host({party,title,start,read,back,endTurn}){
   if(!current||current==='host'||current==='cpu'&&(manual||dialog.open))return
   if(e.target.closest('#board,#dock,#tip,#popup,#tray,#party,#menu,#quest,#log,#book,#sound,#enc28,#focus')){e.preventDefault();e.stopImmediatePropagation()}
  }
- function key(e){if(table.live&&current!=='host'&&current!=='cpu'&&['Escape','Enter',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation()}}
+ function key(e){
+  if(!table.live||destroyed||!(e.type==='cancel'||['Escape','Enter',' '].includes(e.key)))return
+  update()
+  if(current!=='host'&&!(current==='cpu'&&(manual||dialog.open))){e.preventDefault();e.stopImmediatePropagation()}
+ }
  function stop(){
   if(destroyed)return
   window.removeEventListener("game-sound69",audio)
-  destroyed=true;clearInterval(timer);badge.remove()
+  destroyed=true;clearInterval(timer);badge.remove();banner.clear();dialog.removeEventListener('cancel',key,true)
   pending?.stop();for(const p of peers.values())p.stop()
   document.removeEventListener('click',guard,true);window.removeEventListener('keydown',key,true)
   window.removeEventListener('pagehide',stop)
  }
- document.addEventListener('click',guard,true);window.addEventListener('keydown',key,true);window.addEventListener('pagehide',stop)
+ dialog.addEventListener('cancel',key,true);document.addEventListener('click',guard,true);window.addEventListener('keydown',key,true);window.addEventListener('pagehide',stop)
  const timer=setInterval(update,100)
  lobby()
- return {stop,table,paint:shared.paint,effect:shared.effect}
+ return {stop,table,control,paint:shared.paint,effect:shared.effect}
 }
