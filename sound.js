@@ -158,6 +158,7 @@ function note(f,to,d,v,w='sine',delay=0,attack=.003){
  g.connect(fx);a.start(t);a.stop(t+d+.01)
 }
 export function cue(type,p=1){
+ if(typeof window!=="undefined"&&window.dispatchEvent)window.dispatchEvent(new CustomEvent("game-sound69",{detail:[type,p]}))
  if(!scene||!ac||mix.muted||!mix.fx||document.hidden)return
  const bells=(ns,gap=.082)=>ns.forEach((n,i)=>{note(n,n,.78,.15,'sine',gap*i,.009);note(n*2.005,n*2,.41,.042,'sine',gap*i)})
  switch(type){

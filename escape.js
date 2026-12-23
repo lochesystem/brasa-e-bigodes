@@ -1,5 +1,5 @@
 import {events as storyEvents,scenes as storyScenes} from './chronicle.js?v=60'
-import {playStory} from './storyview.js?v=64'
+import {playStory} from './storyview.js?v=69'
 import {rail,stats as enemyStats} from './vitality.js?v=56'
 import * as XI from './finale.js?v=55'
 import * as X from './beast.js?v=55'
@@ -17,8 +17,8 @@ import {openCover} from './autumn.js?v=15'
 import {swoop} from './rook.js?v=14'
 import {faces as dice,printFace,describe} from './faces.js'
 import {badge,atlas} from './emblems.js?v=40'
-import {toss} from './roll.js?v=63'
-import {mix,configure,cue,score,listen,tracks} from './sound.js?v=63'
+import {toss} from './roll.js?v=69'
+import {mix,configure,cue,score,listen,tracks} from './sound.js?v=69'
 import {lights,leg as lightLeg,boss,shell,kindle,choose,task as lampTask} from './lantern.js?v=29'
 import {occupancy,footprint,types,kind,describeRow,decode,hard,sheets,spawnWave,prepareEncounter} from './encounters.js?v=37'
 import {cards,catalogue,refs,kits,isWorn,isWeapon} from './search.js?v=39'
@@ -68,6 +68,7 @@ function soundIcon(){
 }
 mix.followCam??=true
 function follow(unit,ms,turn=false,other){
+ session65?.effect('follow',unit,other,ms,turn)
  if(mix.followCam&&!s.over)return scene?.follow(unit,other,ms,turn)
 }
 function settings(back){
@@ -119,6 +120,7 @@ if(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints){
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);if(el.title)el.setAttribute('aria-label',el.title)})
 for(let i=0;i<85;i++)$('stars').insertAdjacentHTML('beforeend','<i style="top:'+Math.random()*100+'%;left:'+Math.random()*100+'%;animation-delay:-'+Math.random()*9+'s"></i>')
 const dialog=$('popup'),wait=ms=>new Promise(r=>setTimeout(r,ms))
+const remote69=new URLSearchParams(location.search).has('guest')
 const webTable=!window.BrasaScene&&new URLSearchParams(location.search).has('coop')
 let session65=null
 function closeTable(){
@@ -128,7 +130,7 @@ function closeTable(){
 async function seatParty(state,play){
  closeTable()
  if(!webTable||training)return play()
- const {host}=await import('./coop.js?v=68')
+ const {host}=await import('./coop.js?v=69')
  const party=[...new Set([...C.all(state).map(h=>h.t),...(state.coopParty||[])])]
  state.coopParty=party
  session65=host({party,title:chapters[state.chapter].title,start:play,read:()=>({s,busy,mode,bug}),back:campaign})
@@ -144,7 +146,7 @@ for(const id of [1,2,3,4,5,6,7,8,9,10,11]){
 s=slots[book]
 let training=null
 const save=()=>{
- if(training)return
+ if(remote69||training)return
  slots[book]=s
  try{
   localStorage.setItem((webTable?'barksburg-coop65-':'barksburg-book37-')+book,JSON.stringify(s))
@@ -564,7 +566,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(i==='vurst'?'Vurst':typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=63')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=69')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
@@ -736,6 +738,7 @@ function draw(gait){
   return '<button aria-label="'+label+'" data-p="'+i+'" style="left:'+x/7.68+'%;top:'+y/7.68+'%" class="spot '+(front?'front ':'')+(occ?'hasPiece ':'')+(party.includes(h)?'activePiece ':'')+(guards.length?'hostile ':'')+(trap?'bait ':'')+(goal?'goal ':'')+(attack?'target ':walk?'available ':'')+(occ>1?'stack ':'')+(occ>2?'crowd ':'')+'">'+(north?'<span aria-hidden="true" class="northExit">✦</span>':'')+'<span class="mark">'+(attack?icon('sword'):goal?'✦':walk?walks[i].length:'')+'</span><span class="fallback">'+inner+'</span>'+'</button>'
  }).join('')
  scene?.sync(s,h,gait)
+ session65?.paint(s,gait)
  field.querySelectorAll('.spot').forEach(b=>{
   let pressed=null,inspected=false
   b.onclick=e=>{if(e.detail&&inspected)return;if((!slid||!e.isTrusted)&&go&&!document.body.classList.contains('showcase'))tap(+b.dataset.p,b)}
@@ -1338,6 +1341,7 @@ async function battle(h,f,against,opt={}){
   feedback(dst,r.damage?'−'+r.damage+' PV':'Bloqueio',r.damage?'hurt':'safe')
   cue(r.damage?'hit':'block');record(s,title+' · '+result)
  }
+ session65?.effect('strike',src,dst,r.bow,r.damage)
  if(src.kind==='f'&&scene?.pounce){
   await scene.pounce(src,dst,impact)
  }else{
@@ -1838,7 +1842,22 @@ async function run(){
 }
 $('loading').remove()
 document.body.classList.toggle('numbers',!!mix.numbers)
-if(webTable){
+if(remote69){
+ studioDone=true;coverOpen=false;s=null
+ const {guest}=await import('./guest.js?v=69')
+ guest({paint(state,locked,selection,gait){
+  s=state;book=s.chapter;busy=locked;mode=selection
+  draw(gait)
+ },effect(type,a,b,x,y){
+  if(type==="sound"&&typeof x==="string")cue(x,Number.isFinite(y)?Math.min(5,y):1)
+  if(type==='follow')follow(a,x,y,b)
+  if(type==='strike'&&a&&b){
+   const hit=()=>feedback(b,y?'−'+y+' PV':'Bloqueio',y?'hurt':'safe')
+   if(a.kind==='f'&&scene?.pounce)scene.pounce(a,b,hit)
+   else{scene?.strike?.(a,b,x,y);setTimeout(hit,210)}
+  }
+ },mute(){configure('muted',!mix.muted);soundIcon()}})
+}else if(webTable){
  studioDone=true
  coverOpen=true
  campaign()

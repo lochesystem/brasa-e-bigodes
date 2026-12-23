@@ -1,5 +1,6 @@
 import {Table,plan} from './coop-core.js'
-import {peer,link,copy,service,relay} from './coop-net.js?v=67'
+import {peer,link,copy,service,relay} from './coop-net.js?v=69'
+import {sharedView,packPanel} from './sync69.js'
 import {roster,routes,foes,live,map} from './chapter.js?v=56'
 import * as C from './campaign.js?v=59'
 const $=id=>document.getElementById(id),name=t=>roster[t]?.[0]||'Equipe'
@@ -7,6 +8,9 @@ const html=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAl
 export function host({party,title,start,read,back}){
  const table=new Table(party),peers=new Map(),dialog=$('popup')
  let no=0,current,stamp=0,actions={},previous='',last=0,sending=false,destroyed=false,pending=null,botAt=0,manual=false,locked=false
+ const shared=sharedView()
+ const audio=e=>{if(table.live&&!$("chronicle57"))shared.effect("sound",null,null,...e.detail)}
+ window.addEventListener("game-sound69",audio)
  const badge=document.createElement('button')
  badge.id='room65';badge.hidden=true;document.body.append(badge)
  const taken=()=>[...table.seats.values()].filter(x=>x!=null)
@@ -114,26 +118,25 @@ export function host({party,title,start,read,back}){
    if(el&&!el.disabled&&!el.hidden&&el.getClientRects().length)actions[k]={el,label:(label||el.innerText||el.getAttribute('aria-label')||el.title||'Confirmar').trim().slice(0,260)}
   }
   if(story){
-   frame.text=[story.querySelector('b')?.offsetWidth?story.querySelector('b').textContent:'',story.querySelector('p').textContent].join(' ')
-   frame.art=story.querySelector(story.classList.contains('comic')?'.panelart':'.lit')?.style.backgroundImage.match(/hq-([a-z0-9]+)\.webp/)?.[1]
+   frame.story=story.playback
   }else if(box){
    frame.text=restricted?'Aguardando o anfitrião…':box.innerText.slice(0,2400)
    if(active&&!restricted)box.querySelectorAll('button').forEach((b,i)=>{
     if(!b.matches('#menu,#options,[data-opt]')&&!/^(Início|Recomeçar|Próximo capítulo|Sair|Menu|Jogar novamente)$/i.test(b.innerText.trim()))add('b'+i,b)
    })
   }else if(s){
-   frame.board=true;frame.room=s.room;frame.goals=C.marks(s);frame.traps=s.traps
-   frame.units=[...live(s).map(u=>({name:name(u.t),t:u.t,hp:u.hp,p:u.p})),...foes(s).map(u=>({name:read().bug(u),enemy:true,hp:u.hp,p:u.p}))]
+   frame.board=true
    frame.text=map(s).name+' · '+C.objective(s)+' · '+$('tip').innerText
-   frame.log=s.log.slice(0,2).join(' · ')
    if(active&&!busy){
     for(const b of $('board').querySelectorAll('.spot.available,.spot.target'))add('p'+b.dataset.p,b,b.getAttribute('aria-label'))
     for(const id of ['actor','walk','attack','search','skill','undo','end'])add(id,$(id))
    }
   }else frame.text='Preparando a companhia…'
+  if(box&&!story&&!restricted)frame.panel=packPanel(box)
+  frame.view=shared.snapshot(s,busy,mode)
   const sig=JSON.stringify([frame,current,t,s?.round,s?.turn?.steps,mode,Object.entries(actions).map(([k,b])=>[k,b.label])])
   if(sig!==previous){previous=sig;stamp++;botAt=now+1100;last=0}
-  if(now-last>3000){broadcast({...frame,stamp});last=now}
+  if(now-last>6500){broadcast({...frame,stamp});last=now}
   badge.textContent=frame.notice+' · '+table.seats.size+'/5'+(owner==='cpu'?(manual?' · Retomar IA':' · Pausar IA'):'')
   if(!auto||locked||now<botAt)return
   botAt=now+1400
@@ -162,13 +165,14 @@ export function host({party,title,start,read,back}){
  function key(e){if(table.live&&current!=='host'&&current!=='cpu'&&['Escape','Enter',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation()}}
  function stop(){
   if(destroyed)return
+  window.removeEventListener("game-sound69",audio)
   destroyed=true;clearInterval(timer);badge.remove()
   pending?.stop();for(const p of peers.values())p.stop()
   document.removeEventListener('click',guard,true);window.removeEventListener('keydown',key,true)
   window.removeEventListener('pagehide',stop)
  }
  document.addEventListener('click',guard,true);window.addEventListener('keydown',key,true);window.addEventListener('pagehide',stop)
- const timer=setInterval(update,180)
+ const timer=setInterval(update,100)
  lobby()
- return {stop,table}
+ return {stop,table,paint:shared.paint,effect:shared.effect}
 }

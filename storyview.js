@@ -2,10 +2,10 @@ import {enterStory} from './story-orientation.js?v=58'
 import {cast,scenes} from './chronicle.js?v=60'
 import {chapters} from './storybook.js'
 import {storyTheme} from './story-score.js?v=62'
-import {cue,storyMusic} from './sound.js?v=63'
+import {cue,storyMusic} from './sound.js?v=69'
 const art=id=>'url("./hq-'+id+'.webp'+(id==='p2'?'?v=61':'')+'")'
 const roman=' I II III IV V VI VII VIII IX X XI'.split(' ')
-export function playStory(n,keys,room='',record=null){
+export function playStory(n,keys,room='',record=null,remote=null){
  const frames=keys.flatMap(key=>(scenes[n][key]||[]).map((line,i)=>({key,line,theme:storyTheme(n,key,i)})))
  if(!frames.length)return Promise.resolve()
  return new Promise(done=>{
@@ -46,6 +46,7 @@ export function playStory(n,keys,room='',record=null){
  function render(){
   stop()
   const {line,key}=frames[at],[id,body,sound]=line.split('|'),panel=id.startsWith('#')
+  el.playback={n,keys,room,at}
   storyMusic(frames[at].theme)
   if(panel)back=id.slice(1)
   else if(!at||frames[at-1].key!==key)back=room||'t'
@@ -119,6 +120,15 @@ export function playStory(n,keys,room='',record=null){
  el.showModal()
  const release=enterStory(el)
  el.onclose=end
+ if(remote){
+  el.onclick=null;el.onkeydown=null;el.oncancel=e=>e.preventDefault()
+  el.querySelectorAll('button').forEach(b=>b.disabled=true)
+  remote.close=end
+  remote.seek=i=>{
+   if(closed||!frames[i]||i===at)return
+   at=i;render()
+  }
+ }
  el.focus();render()
  })
 }

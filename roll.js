@@ -1,5 +1,5 @@
 import {printFace,describe} from './faces.js'
-import {cue,hush,mix} from './sound.js?v=63'
+import {cue,hush,mix} from './sound.js?v=69'
 const tray=document.createElement('div')
 tray.id='tray';tray.hidden=true;tray.setAttribute('role','dialog');tray.setAttribute('aria-label','Rolagem de dados')
 document.body.append(tray)
@@ -7,13 +7,13 @@ const faces=['','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90
 // Front, right, bottom, top, left, back. Rotate the same set for each result.
 const orientations=[null,[1,2,3,4,5,6],[2,6,3,4,1,5],[3,2,6,1,5,4],
  [4,2,1,6,5,3],[5,1,3,4,6,2],[6,5,3,4,2,1]]
-function cube(n,kind,symbols){
+export function cube(n,kind,symbols){
  const success=!symbols||symbols.good(n)
  const sides=orientations[n].map((v,i)=>{
   const rotation=faces[i]+' translateZ(calc(var(--size)*.499))'
   return '<div class="facet" aria-hidden="'+(i!==0)+'" style="transform:'+rotation+'"><span>'+printFace(v)+'</span><div class="previewDice" aria-hidden="true">'+printFace(orientations[4][i])+'</div></div>'
  })
- return '<div class="rollSlot '+kind+(success?' success':'')+'"><div class="tumble">'+sides.join('')+'</div></div>'
+ return '<div data-face="'+n+'" class="rollSlot '+kind+(success?' success':'')+'"><div class="tumble">'+sides.join('')+'</div></div>'
 }
 const pose=(dx,dy,rx,ry,rz,scale=1)=>'translate3d('+dx+'%,'+dy+'%,0) rotateZ('+rz+'deg) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+scale+')'
 export function toss({title,label,a,d=[],result,first=false,move=false,enemy=false,custom,roll,cancellable=false}){
