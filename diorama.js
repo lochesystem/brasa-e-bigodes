@@ -1,5 +1,5 @@
 import {makeBrodie} from './brodie.js?v=50'
-import {cue} from './sound.js?v=75'
+import {cue} from './sound.js?v=81'
 import {effectFor} from './status-fx.js?v=41'
 import {correnteza} from "./rio.js?v=38"
 import {leg as lightLeg} from './lantern.js?v=29'

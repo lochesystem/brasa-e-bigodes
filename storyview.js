@@ -2,7 +2,7 @@ import {enterStory} from './story-orientation.js?v=58'
 import {cast,scenes} from './chronicle.js?v=60'
 import {chapters} from './storybook.js'
 import {storyTheme} from './story-score.js?v=62'
-import {cue,storyMusic} from './sound.js?v=75'
+import {cue,storyMusic} from './sound.js?v=81'
 const artPath=id=>'./hq-'+id+'.webp'+(id==='c1'?'?v=79':id==='p2'?'?v=61':'')
 const art=id=>'url("'+artPath(id)+'")'
 const roman=' I II III IV V VI VII VIII IX X XI'.split(' ')

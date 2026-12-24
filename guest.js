@@ -3,10 +3,10 @@ import {roster} from './chapter.js?v=56'
 import {peer,copy,relay,service} from './coop-net.js?v=76'
 import {turnBanner,restoreMap} from './control75.js'
 import {replica} from './sync69.js?v=76'
-import {playStory} from './storyview.js?v=79'
-import {cube} from './roll.js?v=75'
+import {playStory} from './storyview.js?v=81'
+import {cube} from './roll.js?v=81'
 import {scenes} from './chronicle.js?v=60'
-import {score} from './sound.js?v=75'
+import {score} from './sound.js?v=81'
 const $=id=>document.getElementById(id)
 const tags=new Set('button div span strong small h1 h2 h3 h4 i b p br img section article aside ul ol li header footer em output label table thead tbody tr th td hr figure figcaption progress'.split(' '))
 function unpack(node){
