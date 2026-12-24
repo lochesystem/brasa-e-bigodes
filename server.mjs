@@ -28,7 +28,7 @@ export const server=createServer(async(req,res)=>{
    const body=await readFile(new URL(file,import.meta.url))
    res.writeHead(200,{'Content-Type':type});return res.end(body)
   }
-  const pages=req.headers.origin==='https://lochesystem.github.io'
+  const pages=['https://lochesystem.github.io','https://brasa-e-bigodes.vercel.app'].includes(req.headers.origin)
   if(pages && path.startsWith('/signal/')){
    res.setHeader('Vary','Origin')
    res.setHeader('Access-Control-Allow-Origin',req.headers.origin)
