@@ -1,7 +1,7 @@
 import {makeBrodie} from './brodie.js?v=50'
 import {cue} from './sound.js?v=82'
 import {effectFor} from './status-fx.js?v=41'
-import {correnteza} from "./rio.js?v=38"
+import {correnteza} from "./rio.js?v=83"
 import {leg as lightLeg} from './lantern.js?v=29'
 import {kind,types} from './encounters.js?v=37'
 import * as T from './vendor.js'
@@ -430,7 +430,7 @@ function floor(k,m,refresh){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=768
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  const mat=new T.MeshStandardMaterial({roughness:.88})
- const waterFX=k===1?correnteza(mat):null
+ const waterFX=(k===1||k===13)?correnteza(mat,k):null
  const geom=new T.PlaneGeometry(8,8,144,144);geom.rotateX(-pi/2)
  const slab=new T.Mesh(geom,mat);slab.receiveShadow=true;root.add(slab)
  const img=new Image()
@@ -599,7 +599,7 @@ export function diorama(field,board,settings={}){
  // Respect the OS default until the player chooses an explicit preference.
  let brodie,catActor
  const animatePieces=()=>settings.idleMotion??!reduced.matches
- const animateBoard=()=>animatePieces()||(!reduced.matches&&(room===1||slow<3))
+ const animateBoard=()=>animatePieces()||(!reduced.matches&&(!!rooms[room]?.waterFX||slow<3))
  let last=0,slow=0,idle=0
  const idleTick=()=>{
   idle=0

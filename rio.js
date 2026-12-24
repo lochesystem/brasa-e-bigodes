@@ -1,5 +1,8 @@
 // Animated water in board UVs. Keeps the game's existing lights, depth and shadows.
-export function correnteza(material){
+export function correnteza(material,room=1){
+ const drain=room===13
+ // Both maps share the current shader. Its local +Y points upstream.
+ if(drain)material.defines={...material.defines,DRAIN_CHANNEL:1}
  const time={value:0},centers={value:new Float32Array(16)},count={value:0}
  material.onBeforeCompile=shader=>{
   if(!material.map)return
@@ -20,10 +23,17 @@ export function correnteza(material){
  }
  vec3 river(vec2 uv,vec3 base){
    float t=riverTime;
+   #ifdef DRAIN_CHANNEL
+   vec2 tile=vec2(uv.x,1.-uv.y)*768.;
+   vec2 p=(tile.yx-vec2(394.,316.))*(3.82/768.);
+   float bank=.427-abs(p.x)+.026*sin(13.*p.y)+.017*sin(31.*p.y+3.*p.x);
+   float end=min(p.y+1.34-.62*p.x*p.x,1.317-p.y);
+   #else
    vec2 p=vec2((uv.x-.505)*3.82,(1.-uv.y-.5)*3.82);
    float side=abs(p.x);
    float bank=.49-side+.012*sin(15.*p.y);
    float end=1.51-.39*p.x*p.x-abs(p.y);
+   #endif
    float wet=smoothstep(-.012,.027,min(bank,end));
    if(wet<=0.)return base;
    vec2 q=p+vec2(.02*sin(p.y*5.+t*1.8),.328*t);
@@ -59,7 +69,16 @@ export function correnteza(material){
    }
    col*=.6+.4*smoothstep(.0,.07,min(bank,end));
    // Thin seams remain still so water spaces stay legible.
+   #ifdef DRAIN_CHANNEL
+   float seam=min(abs(p.x),min(abs(p.y+.706),min(abs(p.y+.05),abs(p.y-.566))));
+   // Let the painted whitewater and the two direction arrows show through.
+   float spray=smoothstep(.08,.55,min(base.g,base.b));
+   col+=base*spray*.38;
+   vec2 arrow=abs(vec2(tile.x-547.,abs(tile.y-398.)-34.));
+   wet*=1.-smoothstep(0.,4.,min(34.-arrow.x,16.-arrow.y))*smoothstep(.09,.33,base.g);
+   #else
    float seam=min(abs(p.x),min(abs(p.y+.795),min(abs(p.y+.148),abs(p.y-.587))));
+   #endif
    col=mix(col,vec3(.62,.77,.72),.32*(1.-smoothstep(.002,.009,seam)));
    return mix(base,col,wet*.965);
  }
@@ -70,9 +89,15 @@ export function correnteza(material){
   let n=0
   for(const actor of actors){
    const {x,z}=actor.position
-   if(Math.abs(x)>.99||Math.abs(z)>3.15)continue
-   centers.value[2*n]=(x/8-.005)*3.82
-   centers.value[2*n+1]=z/8*3.82
+   if(drain){
+    if(Math.abs(z-10/96)>1.12||x< -3.06||x>2.23)continue
+    centers.value[2*n]=(z/8-10/768)*3.82
+    centers.value[2*n+1]=(x/8+68/768)*3.82
+   }else{
+    if(Math.abs(x)>.99||Math.abs(z)>3.15)continue
+    centers.value[2*n]=(x/8-.005)*3.82
+    centers.value[2*n+1]=z/8*3.82
+   }
    if(++n===8)break
   }
   count.value=n
