@@ -1,3 +1,4 @@
+import {equip} from './arms.js'
 import * as T from './vendor.js'
 import {GLTFLoader,clone} from './model-loader.js'
 import {roster} from './chapter.js?v=30'
@@ -22,9 +23,12 @@ export async function miniature(id){
  root.add(skin)
  const mixer=new T.AnimationMixer(skin)
  const actions=Object.fromEntries(asset.animations.map(c=>[c.name,mixer.clipAction(c)]))
+ const gear=id<6?equip(root,id):null
  let current
  function tick(dt,clip='Idle',speed=1,phase){
-  const next=actions[clip]
+  gear?.restore()
+  const attacking=gear&&clip==='Attack'
+  const next=actions[attacking?'Idle':clip]
   if(current!==next){
    if(current)current.fadeOut(.075)
    next.reset().play()
@@ -35,15 +39,16 @@ export async function miniature(id){
   if(phase!=null){
    current.stopFading().setEffectiveWeight(1)
    for(const action of Object.values(actions))if(action!==current)action.stop()
-   current.time=phase*current.getClip().duration
+   if(!attacking)current.time=phase*current.getClip().duration
    mixer.update(0)
   }else mixer.update(Math.min(dt,.1))
+  gear?.pose(attacking?phase:0)
   root.userData.pose=clip
  }
  tick(.01)
  actions.Idle.time=id*.57
  root.name=label
- return {root,tick}
+ return {root,tick,tip:gear?.tip}
 }
 
 // Reuse a single viewer across entries. Keep the painted card until a model is ready.

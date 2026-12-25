@@ -1,3 +1,4 @@
+import {arrow} from './arms.js'
 import {makeBrodie} from './brodie.js?v=50'
 import {cue} from './sound.js?v=82'
 import {effectFor} from './status-fx.js?v=41'
@@ -423,7 +424,7 @@ function floor(k,m,refresh){
  const lamps=[]
  detail(frame,k,lamps);merge(frame)
  const captive=group(root)
- if(k===8&&!m.name.includes('Rainha'))import("./miniatures.js?v=56").then(mod=>mod.miniature(5)).then(lily=>{
+ if(k===8&&!m.name.includes('Rainha'))import("./miniatures.js?v=84").then(mod=>mod.miniature(5)).then(lily=>{
   lily.root.scale.setScalar(1.02);lily.root.position.set(2.98,.09,.15);lily.root.rotation.y=-.65
   captive.add(lily.root);refresh()
  }).catch(e=>console.warn("Lily",e))
@@ -651,6 +652,7 @@ export function diorama(field,board,settings={}){
   }
  }
  const bolt=new T.Sprite(new T.SpriteMaterial({map:tex,color:0x70f9ff,blending:T.AdditiveBlending,depthWrite:false}))
+ const dart=arrow();scene.add(dart);dart.visible=false
  scene.add(bolt);bolt.visible=false
  const flare=new T.Sprite(new T.SpriteMaterial({map:tex,blending:T.AdditiveBlending,depthWrite:false}))
  scene.add(flare);flare.visible=false
@@ -685,7 +687,7 @@ export function diorama(field,board,settings={}){
    refresh()
   })
  }
- function strike(source,victim,bow,damage){
+ function strike(source,victim,bow,damage,impact){
   let a=actors.children.find(x=>x.userData.unit===source),b=actors.children.find(x=>x.userData.unit===victim)
   if(!a||!b)return Promise.resolve()
   const delta=b.userData.to.clone().sub(a.userData.to)
@@ -695,25 +697,44 @@ export function diorama(field,board,settings={}){
    renderer.shadowMap.needsUpdate=true;refresh()
   }
   if(reduced.matches)return Promise.resolve()
-  const guard=a.userData.foe&&a.userData.rig
-  let elapsed=0, previous=performance.now()
-  a.userData.striking=!!guard
+  const rig=a.userData.rig,hero=rig&&!a.userData.foe
+  const archer=hero&&source.t===5,magic=hero&&source.t===1
+  const ranged=bow&&(archer||magic)
+  const duration=hero?[455,560,575,470,355,505][source.t]*(settings.fast?.72:1):510
+  const contact=ranged?.65:hero?.51:.44
+  const launch=archer?.35:.47
+  let elapsed=0,previous=performance.now(),origin,landed=false
+  a.userData.striking=!!rig
   return new Promise(done=>{
    animating=now=>{
-    elapsed+=Math.min(125,now-previous);previous=now
-    let t=Math.min(1,elapsed/510),rush=Math.min(t/.44,1),hit=Math.max(0,(t-.44)/.56)
-    let reach=Math.sin(pi*(rush*.5+hit*.5))
-    a.rotation.y=a.userData.facing+(a.userData.rig?0:reach*1.03)
-    if(guard)guard.tick(0,t===1?'Idle':'Attack',1,t===1?0:t)
-    a.children[0].rotation.x=reach*(guard?.055:.21)
+    elapsed+=Math.max(0,Math.min(125,now-previous));previous=now
+    const t=Math.min(1,elapsed/duration),rush=Math.min(t/contact,1),hit=Math.max(0,(t-contact)/(1-contact))
+    const reach=Math.sin(pi*(rush*.5+hit*.5))
+    a.rotation.y=a.userData.facing+(rig?0:reach*1.03)
+    if(rig)rig.tick(0,t===1?'Idle':'Attack',1,t===1?(hero?undefined:0):t)
+    a.children[0].rotation.x=reach*(rig?.055:.21)
     if(bow){
-     bolt.visible=rush<1;bolt.scale.setScalar(.76)
-     bolt.position.copy(a.userData.to).addScaledVector(delta,rush)
-     bolt.position.y+=.71+Math.sin(pi*rush)*.47
+     const projectile=archer?dart:bolt
+     const flight=ranged?(t-launch)/(contact-launch):rush
+     projectile.visible=flight>=0&&flight<1
+     if(projectile.visible){
+      if(!origin){
+       origin=ranged?scene.worldToLocal(rig.tip.getWorldPosition(new T.Vector3())):a.userData.to.clone()
+       if(!ranged)origin.y+=.71
+      }
+      const end=b.userData.to.clone();end.y+=.71
+      projectile.position.lerpVectors(origin,end,flight)
+      projectile.position.y+=Math.sin(pi*flight)*(ranged?.08:.47)
+      if(archer){
+       const dir=end.sub(origin);dir.y+=.08*pi*Math.cos(pi*flight)
+       dart.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize())
+      }else bolt.scale.setScalar(.76)
+     }
     }else{
-     a.position.addScaledVector(delta,.45*reach)
-     a.position.y+=(guard?.025:.16)*reach
+     a.position.addScaledVector(delta,(hero?.33:.45)*reach)
+     a.position.y+=(rig?.025:.16)*reach
     }
+    if(!landed&&t>=contact){landed=true;impact?.()}
     if(hit>0){
      const recoil=Math.sin(pi*hit)
      b.children[0].rotation.z=recoil*(damage?-.41:.14)
@@ -729,7 +750,7 @@ export function diorama(field,board,settings={}){
     }
     if(t>=1){
      a.userData.striking=false
-     animating=false;bolt.visible=flare.visible=motes.visible=false;align();done()
+     animating=false;dart.visible=bolt.visible=flare.visible=motes.visible=false;align();done()
     }
    }
    refresh()
@@ -840,7 +861,7 @@ export function diorama(field,board,settings={}){
   }
   if(loading.has(id))return
   loading.add(id)
-  import('./miniatures.js?v=56').then(m=>m.miniature(d.asset)).then(rig=>{
+  import('./miniatures.js?v=84').then(m=>m.miniature(d.asset)).then(rig=>{
    // Give identical enemies different points in their idle cycles.
    const copy=Number(id.split('-')[1])
    if(copy)rig.tick(0,'Idle',1,(copy*.618034)%1)
