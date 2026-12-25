@@ -1,4 +1,4 @@
-import {equip} from './arms.js'
+import {equip} from './arms.js?v=85'
 import * as T from './vendor.js'
 import {GLTFLoader,clone} from './model-loader.js'
 import {roster} from './chapter.js?v=30'
@@ -24,24 +24,32 @@ export async function miniature(id){
  const mixer=new T.AnimationMixer(skin)
  const actions=Object.fromEntries(asset.animations.map(c=>[c.name,mixer.clipAction(c)]))
  const gear=id<6?equip(root,id):null
- let current
+ let current,blend=0
+ const fade=gear?.12:.075
  function tick(dt,clip='Idle',speed=1,phase){
   gear?.restore()
   const attacking=gear&&clip==='Attack'
   const next=actions[attacking?'Idle':clip]
   if(current!==next){
-   if(current)current.fadeOut(.075)
+   if(current){current.fadeOut(fade);blend=fade}
    next.reset().play()
-   if(current)next.fadeIn(.075)
+   if(current)next.fadeIn(fade)
    current=next
   }
   current.timeScale=speed
-  if(phase!=null){
+  const step=Math.max(0,Math.min(dt,.1))
+  // Attack is an upper-body overlay. Keep advancing the base clip during the wind-up.
+  if(!attacking&&phase!=null){
+   blend=0
    current.stopFading().setEffectiveWeight(1)
    for(const action of Object.values(actions))if(action!==current)action.stop()
-   if(!attacking)current.time=phase*current.getClip().duration
+   current.time=phase*current.getClip().duration
    mixer.update(0)
-  }else mixer.update(Math.min(dt,.1))
+  }else{
+   mixer.update(step)
+   blend=Math.max(0,blend-step)
+  }
+  root.userData.blending=blend>0
   gear?.pose(attacking?phase:0)
   root.userData.pose=clip
  }

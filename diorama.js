@@ -1,4 +1,4 @@
-import {arrow} from './arms.js'
+import {arrow,spell} from './arms.js?v=85'
 import {makeBrodie} from './brodie.js?v=50'
 import {cue} from './sound.js?v=82'
 import {effectFor} from './status-fx.js?v=41'
@@ -424,7 +424,7 @@ function floor(k,m,refresh){
  const lamps=[]
  detail(frame,k,lamps);merge(frame)
  const captive=group(root)
- if(k===8&&!m.name.includes('Rainha'))import("./miniatures.js?v=84").then(mod=>mod.miniature(5)).then(lily=>{
+ if(k===8&&!m.name.includes('Rainha'))import("./miniatures.js?v=85").then(mod=>mod.miniature(5)).then(lily=>{
   lily.root.scale.setScalar(1.02);lily.root.position.set(2.98,.09,.15);lily.root.rotation.y=-.65
   captive.add(lily.root);refresh()
  }).catch(e=>console.warn("Lily",e))
@@ -652,6 +652,7 @@ export function diorama(field,board,settings={}){
   }
  }
  const bolt=new T.Sprite(new T.SpriteMaterial({map:tex,color:0x70f9ff,blending:T.AdditiveBlending,depthWrite:false}))
+ const arcane=spell();scene.add(arcane);arcane.visible=false
  const dart=arrow();scene.add(dart);dart.visible=false
  scene.add(bolt);bolt.visible=false
  const flare=new T.Sprite(new T.SpriteMaterial({map:tex,blending:T.AdditiveBlending,depthWrite:false}))
@@ -707,14 +708,15 @@ export function diorama(field,board,settings={}){
   a.userData.striking=!!rig
   return new Promise(done=>{
    animating=now=>{
-    elapsed+=Math.max(0,Math.min(125,now-previous));previous=now
+    const step=Math.max(0,Math.min(125,now-previous))
+    elapsed+=step;previous=now
     const t=Math.min(1,elapsed/duration),rush=Math.min(t/contact,1),hit=Math.max(0,(t-contact)/(1-contact))
     const reach=Math.sin(pi*(rush*.5+hit*.5))
     a.rotation.y=a.userData.facing+(rig?0:reach*1.03)
-    if(rig)rig.tick(0,t===1?'Idle':'Attack',1,t===1?(hero?undefined:0):t)
+    if(rig)rig.tick(hero?step/1000:0,t===1?'Idle':'Attack',1,t===1?(hero?undefined:0):t)
     a.children[0].rotation.x=reach*(rig?.055:.21)
     if(bow){
-     const projectile=archer?dart:bolt
+     const projectile=archer?dart:magic?arcane:bolt
      const flight=ranged?(t-launch)/(contact-launch):rush
      projectile.visible=flight>=0&&flight<1
      if(projectile.visible){
@@ -728,6 +730,10 @@ export function diorama(field,board,settings={}){
       if(archer){
        const dir=end.sub(origin);dir.y+=.08*pi*Math.cos(pi*flight)
        dart.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize())
+      }else if(magic){
+       const dir=end.sub(origin)
+       arcane.userData.fly(flight,dir.length())
+       if(dir.lengthSq()>0)arcane.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dir.normalize())
       }else bolt.scale.setScalar(.76)
      }
     }else{
@@ -750,7 +756,7 @@ export function diorama(field,board,settings={}){
     }
     if(t>=1){
      a.userData.striking=false
-     animating=false;dart.visible=bolt.visible=flare.visible=motes.visible=false;align();done()
+     animating=false;arcane.visible=dart.visible=bolt.visible=flare.visible=motes.visible=false;align();done()
     }
    }
    refresh()
@@ -781,8 +787,10 @@ export function diorama(field,board,settings={}){
    if(d.rig){
     const walking=f<1&&d.gait
     // Finish the transition out of Walk/Run even when idle motion is disabled.
-    const settle=!walking&&d.rig.root.userData.pose!=='Idle'
-    if(!d.striking&&(walking||resting||settle))d.rig.tick(settle?.08:(now-d.last)/1000,walking||'Idle',walking?1.13:1)
+    const state=d.rig.root.userData
+    const settle=!walking&&(state.pose!=='Idle'||state.blending)
+    if(!d.striking&&(walking||resting||settle))d.rig.tick((now-d.last)/1000,walking||'Idle',walking?1.13:1)
+    if(state.blending)moving=true
     d.last=now
    }
    a.rotation.y=d.facing
@@ -861,7 +869,7 @@ export function diorama(field,board,settings={}){
   }
   if(loading.has(id))return
   loading.add(id)
-  import('./miniatures.js?v=84').then(m=>m.miniature(d.asset)).then(rig=>{
+  import('./miniatures.js?v=85').then(m=>m.miniature(d.asset)).then(rig=>{
    // Give identical enemies different points in their idle cycles.
    const copy=Number(id.split('-')[1])
    if(copy)rig.tick(0,'Idle',1,(copy*.618034)%1)
