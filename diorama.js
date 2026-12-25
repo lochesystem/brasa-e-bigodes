@@ -1,4 +1,4 @@
-import {arrow,spell} from './arms.js?v=85'
+import {arrow,spell,attackMs,release} from './arms.js?v=89'
 import {makeBrodie} from './brodie.js?v=50'
 import {cue} from './sound.js?v=82'
 import {effectFor} from './status-fx.js?v=41'
@@ -7,7 +7,8 @@ import {leg as lightLeg} from './lantern.js?v=29'
 import {kind,types} from './encounters.js?v=37'
 import * as T from './vendor.js'
 import {group,box,bar,cone,ball,tube,merge,mouse,bug} from './art.js?v=7'
-import {maps} from './chapter.js?v=37'
+import {cards} from './search.js?v=39'
+import {maps,canUse} from './chapter.js?v=37'
 const pi=Math.PI, tau=2*pi, ink=0x221828,iron=0x475269,steel=0xa8b2be,oak=0x663726,brass=0xba7137,gold=0xf8b548,ivory=0xffe69b
 const hue=[0xff493b,0xf9cd68,0xff952b,0xc594ff,0x62d3af,0xdc4436,0xe33328,0x81c548,0x9b63c5,0xec773d,0xd9b126]
 import {loc,seat} from './piece80.js'
@@ -424,7 +425,7 @@ function floor(k,m,refresh){
  const lamps=[]
  detail(frame,k,lamps);merge(frame)
  const captive=group(root)
- if(k===8&&!m.name.includes('Rainha'))import("./miniatures.js?v=85").then(mod=>mod.miniature(5)).then(lily=>{
+ if(k===8&&!m.name.includes('Rainha'))import("./miniatures.js?v=89").then(mod=>mod.miniature(5)).then(lily=>{
   lily.root.scale.setScalar(1.02);lily.root.position.set(2.98,.09,.15);lily.root.rotation.y=-.65
   captive.add(lily.root);refresh()
  }).catch(e=>console.warn("Lily",e))
@@ -701,9 +702,9 @@ export function diorama(field,board,settings={}){
   const rig=a.userData.rig,hero=rig&&!a.userData.foe
   const archer=hero&&source.t===5,magic=hero&&source.t===1
   const ranged=bow&&(archer||magic)
-  const duration=hero?[455,560,575,470,355,505][source.t]*(settings.fast?.72:1):510
-  const contact=ranged?.65:hero?.51:.44
-  const launch=archer?.35:.47
+  const duration=hero?attackMs[source.t]*(settings.fast?.72:1):510
+  const contact=ranged?.72:hero?.51:.44
+  const launch=release[source.t]
   let elapsed=0,previous=performance.now(),origin,landed=false
   a.userData.striking=!!rig
   return new Promise(done=>{
@@ -714,7 +715,7 @@ export function diorama(field,board,settings={}){
     const reach=Math.sin(pi*(rush*.5+hit*.5))
     a.rotation.y=a.userData.facing+(rig?0:reach*1.03)
     if(rig)rig.tick(hero?step/1000:0,t===1?'Idle':'Attack',1,t===1?(hero?undefined:0):t)
-    a.children[0].rotation.x=reach*(rig?.055:.21)
+    a.children[0].rotation.x=reach*(hero?0:rig?.055:.21)
     if(bow){
      const projectile=archer?dart:magic?arcane:bolt
      const flight=ranged?(t-launch)/(contact-launch):rush
@@ -737,8 +738,8 @@ export function diorama(field,board,settings={}){
       }else bolt.scale.setScalar(.76)
      }
     }else{
-     a.position.addScaledVector(delta,(hero?.33:.45)*reach)
-     a.position.y+=(rig?.025:.16)*reach
+     a.position.addScaledVector(delta,hero?.26*Math.sin(Math.PI*.5*Math.max(0,(rush-.43)/.57))**2*Math.cos(Math.PI*.5*hit)**2:.45*reach)
+     a.position.y+=(hero?0:rig?.025:.16)*reach
     }
     if(!landed&&t>=contact){landed=true;impact?.()}
     if(hit>0){
@@ -861,6 +862,10 @@ export function diorama(field,board,settings={}){
    const model=actor.children[0]
    model.children[1].visible=false
    d.rig=rigs.get(id)
+   if(d.asset===0){
+    const item=d.unit.items.find(i=>cards[i]?.slot==='Escudo'&&cards[i].def&&canUse(i,0))
+    d.rig.setShield(item!=null,cards[item]?.ref===60)
+   }
    if(d.crown)d.crown.visible=!!d.unit.final
    model.add(d.rig.root)
    d.rig.root.position.y=.174
@@ -869,7 +874,7 @@ export function diorama(field,board,settings={}){
   }
   if(loading.has(id))return
   loading.add(id)
-  import('./miniatures.js?v=85').then(m=>m.miniature(d.asset)).then(rig=>{
+  import('./miniatures.js?v=89').then(m=>m.miniature(d.asset)).then(rig=>{
    // Give identical enemies different points in their idle cycles.
    const copy=Number(id.split('-')[1])
    if(copy)rig.tick(0,'Idle',1,(copy*.618034)%1)

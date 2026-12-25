@@ -176,20 +176,67 @@ function sweep(root,w,id){
   trail.material.opacity=.78*smooth(t,.28,.4)*(1-smooth(t,.49,.67))
  }
 }
+export const attackMs=[850,1420,1100,900,660,1360]
+export const release=[0,.49,0,0,0,.48]
+function buttonShield(){
+ const shield=new T.Group()
+ shield.name='Escudo de botão'
+ const button=new T.Group(),coin=new T.Group()
+ shield.add(button,coin)
+ coin.visible=false
+ shield.userData.variant=isCoin=>{
+  coin.visible=isCoin;button.visible=!isCoin
+  shield.name=isCoin?'Escudo de moeda':'Escudo de botão'
+ }
+ part(coin,new T.CircleGeometry(.204,48),0xb57928,0,0,.031)
+ part(coin,new T.CircleGeometry(.153,48),0x885026,0,0,.034)
+ for(let i=0;i<8;i++){
+  const a=i*Math.PI/4,r=i%2?.08:.115
+  const ray=part(coin,new T.OctahedronGeometry(.031),0xfbd678,r*.54*Math.cos(a),r*.54*Math.sin(a),.051)
+  ray.scale.y=r*16;ray.rotation.z=-a
+ }
+ part(coin,new T.SphereGeometry(.046,16,10),0xffd885,0,0,.055)
+ const disc=(r,h,z,color)=>{
+  const m=rod(shield,r,h,0,color)
+  m.rotation.x=Math.PI/2;m.position.z=z
+  return m
+ }
+ disc(.214,.038,0,0x63321e)
+ disc(.209,.015,.022,0x233c55)
+ for(const r of [.205,.163,.09])part(shield,new T.TorusGeometry(r,r>.19?.012:.005,8,48),brass,0,0,.032)
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6
+  part(shield,new T.SphereGeometry(.009,8,6),brass,.183*Math.sin(a),.183*Math.cos(a),.033)
+ }
+ for(const x of [-.039,.039])for(const y of [-.039,.039]){
+  part(button,new T.TorusGeometry(.019,.004,6,20),brass,y,x,.034)
+  part(button,new T.CircleGeometry(.018,20),0x171219,y,x,.032)
+ }
+ for(const sign of [-1,1])curve(button,[vec(-.039,.039*sign,.036),vec(0,0,sign>0?.071:.052),vec(.039,-.039*sign,.036)],.009,0xc45332)
+ box(shield,.025,.13,.04,0,0,-.043,oak)
+ return shield
+}
 export function equip(root,id){
  const bone=name=>root.getObjectByName('mixamorig'+name)
  const bow=id===5,staff=id===1,heavy=id===2,knife=id===4
+ const shield=id===0?buttonShield():null
+ if(shield){shield.scale.setScalar(.94);shield.visible=false;root.add(shield)}
  const w=weapon(id),tip=new T.Group()
  root.add(w);w.add(tip);tip.position.y=staff?.681:0
  const trail=bow||staff?null:sweep(root,w,id)
  const joints=['Spine1','RightArm','RightForeArm','LeftArm','LeftForeArm'].map(bone)
  const grip=bow?'LeftHand':'RightHand'
  const fingers=['Index','Middle','Ring','Pinky'].map(f=>[1,2,3].map(n=>bone(grip+f+n)))
+ const drawFingers=bow||shield?['Index','Middle','Ring','Pinky'].map(f=>[1,2,3].map(n=>bone((bow?'RightHand':'LeftHand')+f+n))):[]
+ joints.push(...drawFingers.flat().filter(Boolean))
  const knuckles=fingers.flat().filter(Boolean)
  joints.push(...knuckles)
  const thumb=bone(grip+'Thumb2')
  if(thumb)joints.push(thumb)
  joints.push(bone(grip))
+ const hips=bone('Hips'),base=hips.position.clone()
+ const legs=['Left','Right'].map(side=>['UpLeg','Leg','Foot'].map(k=>bone(side+k)))
+ joints.push(hips,bone('Neck'),bone('Spine'),...legs.flat())
  const saved=joints.map(b=>b.quaternion.clone())
  const strings=bow?[-1,1].map(()=>rod(root,.0025,1,0,0xffefca)):[]
  const shaft=bow?arrow():null
@@ -204,8 +251,8 @@ export function equip(root,id){
   const r=new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'))
   b.quaternion.premultiply(q.clone().multiply(r).multiply(q.invert()))
  }
- function closeGrip(){
-  if(knuckles.length!==12)return
+ function closeGrip(fingers,grip,thumb,weight=1){
+  if(!weight||fingers.flat().filter(Boolean).length!==12)return
   const hand=bone(grip)
   const point=b=>hand.worldToLocal(b.getWorldPosition(vec()))
   const across=point(fingers[0][0]).sub(point(fingers[3][0])).normalize()
@@ -223,37 +270,89 @@ export function equip(root,id){
   for(const chain of fingers){
    const axis=across.clone()
    chain.forEach((joint,i)=>{
-    const bend=new T.Quaternion().setFromAxisAngle(axis,[1.1,1.05,.84][i])
+    const bend=new T.Quaternion().setFromAxisAngle(axis,weight*[1.1,1.05,.84][i])
     joint.quaternion.premultiply(bend)
     axis.applyQuaternion(joint.quaternion.clone().invert())
    })
   }
  }
- function pose(t){
+ // Solve both legs from the sampled pose, preserving ankle orientation on contact.
+ function stepInto(t,prep,hit,stance){
+  const plant=smooth(t,0,.29)-smooth(t,.69,1)
+  const lift=Math.sin(Math.PI*plant)
+  const depth=heavy?.056:knife?.049:.034
+  const length=legs[0][1].position.length()+legs[0][2].position.length()
+  const stride=length*(bow||staff?.29:.36)
+  const targets=legs.map(([,,foot])=>[local(foot),foot.getWorldQuaternion(new T.Quaternion())])
+  hips.position.y-=plant*depth+.038*stance
+  hips.position.z+=stride*(.24*plant+.36*hit-.14*prep)
+  function aim(b,end,target){
+   const p=local(b),from=local(end).sub(p).normalize()
+   const r=new T.Quaternion().setFromUnitVectors(from,target.clone().sub(p).normalize())
+   const q=b.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(root.getWorldQuaternion(new T.Quaternion()))
+   b.quaternion.premultiply(q.clone().multiply(r).multiply(q.invert()))
+  }
+  legs.forEach(([thigh,knee,foot],i)=>{
+   const [goal,orientation]=targets[i],start=local(thigh)
+   goal.x+=(i?-1:1)*(.024*plant+.051*stance)
+   goal.z+=(i?1:-1)*(shield?.visible?-.054:.068)*stance+stride*plant*(i?-.17:1)
+   goal.y+=i?.025*hit:.045*lift
+   const dir=goal.clone().sub(start),a=knee.position.length(),b=foot.position.length()
+   const d=Math.min(dir.length(),a+b-.00001),along=(a*a-b*b+d*d)/(2*d)
+   dir.normalize()
+   const pole=vec(i?-.28:.28,0,1)
+   pole.addScaledVector(dir,-pole.dot(dir)).normalize()
+   const pivot=start.addScaledVector(dir,along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)))
+   const weight=smooth(plant+stance,0,.48)
+   const before=thigh.quaternion.clone(),shin=knee.quaternion.clone()
+   aim(thigh,knee,pivot);aim(knee,foot,goal)
+   thigh.quaternion.slerp(before,1-weight);knee.quaternion.slerp(shin,1-weight)
+   foot.quaternion.copy(knee.getWorldQuaternion(new T.Quaternion()).invert().multiply(orientation))
+   turn(joints.indexOf(foot),i?.33*hit:-.12*lift)
+  })
+  turn(joints.indexOf(bone('Spine')),.08*hit-.045*prep,.09*(hit-prep))
+  turn(joints.indexOf(bone('Neck')),-.19*hit+.07*prep,bow?.37*plant:.21*prep-.36*hit)
+ }
+ function pose(t,idle,walk){
+  base.copy(hips.position)
   joints.forEach((b,i)=>saved[i].copy(b.quaternion))
   const wind=smooth(t,0,.29),strike=smooth(t,.29,staff?.45:.51),reset=smooth(t,.55,1)
   const prep=wind-strike,hit=strike-reset,active=wind-reset
-  const draw=smooth(t,0,.32)-smooth(t,.35,.41)
+  const draw=smooth(t,.04,.39)-smooth(t,release[id],.535)
+  const carry=(id===0||knife||id===3)?smooth(walk,0,1)*(1-active):0
+  const stance=id===0?idle*(1-smooth(t,0,.25)+smooth(t,.72,1)):0
+  if(stance||t>0&&t<1)stepInto(t,prep,hit,stance)
   if(bow){
-   turn(0,.09*hit,-.42*active)
+   turn(0,.055*hit,-.42*active)
    turn(3,-.31-.91*active,-.36*active)
    turn(4,-.52+.32*active,-.27*active)
-   turn(1,-.15-.42*draw,.58*draw)
-   turn(2,-.49-1.03*draw,1.12*draw)
+   turn(1,-.15-.53*active+.41*draw,.76*draw)
+   turn(2,-.49-.7*active-.74*draw,1.19*draw)
   }else if(id===0){
-   turn(0,.25*hit-.09*prep,-.22*prep+.43*hit)
-   turn(1,-.52-.76*prep-.49*hit,.3-.59*prep+.23*hit,-.09*prep)
-   turn(2,-1.02-.2*prep+.84*hit,.38-.22*prep-.24*hit)
-   turn(3,-.32+.62*hit,-.22)
-   turn(4,-1.35+.96*hit,-.54)
+   const guard=shield.visible,twist=(guard?-.17:.34)*stance
+   turn(0,.25*hit-.09*prep+.08*stance,-.22*prep+.43*hit+twist)
+   turn(joints.indexOf(bone('Neck')),-.06*stance,-twist*.87)
+   turn(1,-.52+.49*carry-.76*prep-.49*hit+.1*stance,.3-.3*carry-.59*prep+.23*hit-.38*stance,-.09*prep-.14*stance-.16*carry)
+   turn(2,-1.02+.9*carry-.2*prep+.84*hit+.41*stance,.38-.38*carry-.22*prep-.24*hit-.29*stance)
+   if(guard){
+    turn(3,-.34+.64*hit,-.12,.21+.19*hit)
+    turn(4,-.77+.31*hit,-.38)
+    shield.rotation.set(-.07,.67+.42*hit-.13*prep,0,'YXZ')
+    closeGrip(drawFingers,'LeftHand',null,.92)
+    shield.position.copy(palm('Left')).add(vec(0,0,.065).applyQuaternion(shield.quaternion))
+   }else{
+    turn(3,.23*hit+.22*stance,-.08,.77*stance+.12*active)
+    turn(4,-.16-.14*active,-.06)
+   }
   }else{
    turn(0,.19*hit-.08*prep,(knife?-.19:-.39)*prep+.44*hit)
-   turn(1,-.22-(heavy?1.6:knife?.14:1.04)*prep-(heavy?.64:.94)*hit,.49*hit-.14*prep,-.12*prep)
-   turn(2,-.71-.42*prep+.55*hit,.14+.19*hit)
+   turn(1,-.22+.2*carry-(heavy?1.6:knife?.14:1.04)*prep-(heavy?.64:.94)*hit,.49*hit-.14*prep,-.12*prep-.18*carry)
+   turn(2,-.71+.59*carry-.42*prep+.55*hit,.14+.19*hit-.14*carry)
    turn(3,.32*hit-.42*prep,-.21*prep)
    turn(4,-.24-.54*prep)
   }
-  closeGrip()
+  closeGrip(fingers,grip,thumb)
+  if(bow)closeGrip(drawFingers,"RightHand",null,.82*draw)
   w.position.copy(palm(bow?'Left':'Right'))
   if(bow){
    const nock=w.position.clone().add(vec(0,0,-.15)).lerp(palm('Right'),draw)
@@ -262,7 +361,8 @@ export function equip(root,id){
     s.position.lerpVectors(nock,end,.5);s.scale.y=end.distanceTo(nock)
     s.quaternion.setFromUnitVectors(vec(0,1,0),end.sub(nock).normalize())
    })
-   shaft.visible=t<.35
+   shaft.visible=t<release[id]||t>.8
+   shaft.scale.setScalar(t<release[id]?1:smooth(t,.8,1))
    const axis=w.position.clone().sub(nock).normalize()
    shaft.position.copy(nock).addScaledVector(axis,.225)
    shaft.quaternion.setFromUnitVectors(vec(0,1,0),axis)
@@ -277,24 +377,34 @@ export function equip(root,id){
    }
    if(id===0){
     // The cutting edge follows the descending diagonal, with the point ahead.
-    const axis=vec(-.53,.68,.53).lerp(vec(-.61,.78,.1),prep)
+    const axis=vec(-.53,.68,.53).lerp(vec(-.49,.54,.69),stance).lerp(vec(-.61,.78,.1),prep)
     axis.lerp(vec(.24,-.42,.88),hit).normalize()
     const normal=vec(.76,.52,.39)
     const edge=axis.clone().cross(normal).normalize()
     w.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(edge,axis,edge.clone().cross(axis)))
     w.rotateY(.72*(1-hit))
    }
-   if(id===0){
+   // Lower the grip alongside the thigh, keeping the long blade clear of the floor.
+   if(carry){
+    const swing=w.position.z-.04
+    const down=id===0?Math.min(.73,(w.position.y-.069)/.584):knife?.84:.82
+    const yaw=(knife?-.56:-.48)+.36*swing
+    const low=new T.Quaternion().setFromEuler(new T.Euler(Math.acos(-down),yaw,.025,'YXZ'))
+    const axis=vec(0,1,0).applyQuaternion(w.quaternion)
+    const target=vec(0,1,0).applyQuaternion(low)
+    w.quaternion.premultiply(new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(axis,target),carry))
+   }
+   if(id===0||carry){
     const hand=bone(grip),across=local(fingers[0][0]).sub(local(fingers[3][0])).normalize()
     const axis=vec(0,1,0).applyQuaternion(w.quaternion)
     const correction=new T.Quaternion().setFromUnitVectors(across,axis)
     const q=hand.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(root.getWorldQuaternion(new T.Quaternion()))
-    const bend=new T.Quaternion().slerp(correction,Math.min(.9,1.08/Math.max(.001,across.angleTo(axis))))
+    const bend=new T.Quaternion().slerp(correction,(id===0?1:carry)*Math.min(.9,1.08/Math.max(.001,across.angleTo(axis))))
     hand.quaternion.premultiply(q.clone().multiply(bend).multiply(q.invert()))
     w.position.copy(palm('Right'))
    }
    trail?.(t)
   }
  }
- return {pose,tip,restore(){joints.forEach((b,i)=>b.quaternion.copy(saved[i]))}}
+ return {pose,tip,shield,restore(){hips.position.copy(base);joints.forEach((b,i)=>b.quaternion.copy(saved[i]))}}
 }

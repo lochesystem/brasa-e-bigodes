@@ -1,4 +1,5 @@
-import {equip} from './arms.js?v=85'
+import {locomotion} from './gait.js?v=87'
+import {equip} from './arms.js?v=89'
 import * as T from './vendor.js'
 import {GLTFLoader,clone} from './model-loader.js'
 import {roster} from './chapter.js?v=30'
@@ -22,15 +23,18 @@ export async function miniature(id){
  })
  root.add(skin)
  const mixer=new T.AnimationMixer(skin)
- const actions=Object.fromEntries(asset.animations.map(c=>[c.name,mixer.clipAction(c)]))
+ const clips=id<6?[...asset.animations.filter(c=>c.name==="Idle"),...locomotion(skin,id,asset.animations.find(c=>c.name==="Idle"))]:asset.animations
+ const actions=Object.fromEntries(clips.map(c=>[c.name,mixer.clipAction(c)]))
  const gear=id<6?equip(root,id):null
  let current,blend=0
- const fade=gear?.12:.075
+ const lowCarry=[0,3,4].includes(id)
  function tick(dt,clip='Idle',speed=1,phase){
   gear?.restore()
   const attacking=gear&&clip==='Attack'
   const next=actions[attacking?'Idle':clip]
   if(current!==next){
+   const walking=next===actions.Walk||current===actions.Walk
+   const fade=lowCarry&&walking&&!attacking?.2:gear?.12:.075
    if(current){current.fadeOut(fade);blend=fade}
    next.reset().play()
    if(current)next.fadeIn(fade)
@@ -38,7 +42,7 @@ export async function miniature(id){
   }
   current.timeScale=speed
   const step=Math.max(0,Math.min(dt,.1))
-  // Attack is an upper-body overlay. Keep advancing the base clip during the wind-up.
+  // Keep breathing underneath the attack and blend out any remaining stride.
   if(!attacking&&phase!=null){
    blend=0
    current.stopFading().setEffectiveWeight(1)
@@ -50,13 +54,22 @@ export async function miniature(id){
    blend=Math.max(0,blend-step)
   }
   root.userData.blending=blend>0
-  gear?.pose(attacking?phase:0)
+  if(gear){
+   const weight=a=>a?.isRunning()?a.getEffectiveWeight():0
+   gear.pose(attacking?phase:0,weight(actions.Idle),weight(actions.Walk))
+  }
   root.userData.pose=clip
  }
  tick(.01)
  actions.Idle.time=id*.57
  root.name=label
- return {root,tick,tip:gear?.tip}
+ function setShield(on,coin=false){
+  gear?.shield?.userData.variant(coin)
+  if(!gear?.shield||gear.shield.visible===on)return
+  gear.shield.visible=on
+  tick(0)
+ }
+ return {root,tick,tip:gear?.tip,setShield}
 }
 
 // Reuse a single viewer across entries. Keep the painted card until a model is ready.

@@ -296,7 +296,7 @@ function characters(t){
  const [n,c,a,d,l,v,hp,kit,skill,text]=roster[t]
  panel('collection people9','<button class="return9" data-back>‹ Compêndio</button><div class="lineup9">'+roster.map(([label],i)=>'<button data-person="'+i+'" aria-label="'+label+'" aria-pressed="'+(i===t)+'">'+pic(i)+'</button>').join('')+'</div><div class="reader9">'+heroArt(t)+'<div><h2 class="sr9">'+n+'</h2>'+stats(t)+'<div class="life9">'+icon('heart')+hp+' de vida</div><div class="trait9"><b>'+skill+'</b><p>'+text+'</p></div><p>'+kit+'</p><small>'+(t===5?'Apenas para consulta':'Disponível no capítulo I')+'</small></div></div>',codex)
  const portrait=dialog.querySelector('.heroArt')
- if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js?v=85').then(m=>m.preview(portrait,t)).catch(console.warn)
+ if(document.querySelector('#field.depth:not(.baked)'))import('./miniatures.js?v=89').then(m=>m.preview(portrait,t)).catch(console.warn)
  dialog.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>characters(+b.dataset.person))
 }
 const villains=[
@@ -320,7 +320,7 @@ function beasts(i,variant=false){
  dialog.querySelector('[data-variant]')?.addEventListener('click',()=>beasts(i,!variant))
  if(model!=null&&document.querySelector('#field.depth:not(.baked)')){
   const target=dialog.querySelector('.reader9 .creature9')
-  import('./miniatures.js?v=85').then(async m=>{
+  import('./miniatures.js?v=89').then(async m=>{
    if(!target.isConnected)return
    const portrait=document.createElement('div')
    portrait.className='heroArt'
@@ -567,7 +567,7 @@ function pause(){
 $('menu').onclick=pause
 $('log').onclick=()=>modal('Diário','<div class="initiative9">'+s.sequence.filter(i=>C.hasTurn(s,i)).map(i=>'<div class="'+(i===s.order[0]?'current10':'')+'">'+(typeof i==='string'?enemy():pic(i))+'<span>'+(i==='vurst'?'Vurst':typeof i==='string'?'Inimigos':roster[i][0])+'</span></div>').join('')+'</div><div class="list">'+s.log.map(m=>'<div class="line">'+m+'</div>').join('')+'</div>')
 let scene
-try{scene=(await import('./diorama.js?v=85')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
+try{scene=(await import('./diorama.js?v=89')).diorama($('field'),$('board'),mix)}catch(e){console.error(e)}
 function showBoard(only){
  document.body.classList.toggle('showcase',only)
  $('return').hidden=!only
