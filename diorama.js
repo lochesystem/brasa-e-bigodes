@@ -407,6 +407,36 @@ function seal(){
  return c
 }
 const high=(k,i)=>k===2&&i<3?.516:k===6&&[12,13,14,18,19,20,24,25,26].includes(i)?.345:k===0&&i===13?.125:.044
+const classic=new URLSearchParams(location.search).get('visual')==='classico'
+
+// Bake light spill once in board coordinates. Keep the original pixels for elevation.
+function shadeFloor(ctx,lamps){
+ const n=ctx.canvas.width
+ ctx.save()
+ for(let side=0;side<4;side++){
+  const edge=ctx.createLinearGradient(0,0,0,n*.085)
+  edge.addColorStop(0,'rgba(20,10,26,.52)')
+  edge.addColorStop(.42,'rgba(23,12,29,.14)')
+  edge.addColorStop(1,'rgba(23,12,29,0)')
+  ctx.fillStyle=edge
+  ctx.fillRect(0,0,n,n*.085)
+  ctx.translate(n,0);ctx.rotate(pi/2)
+ }
+ ctx.restore()
+ ctx.save()
+ ctx.globalCompositeOperation='screen'
+ for(const [x,,z] of lamps){
+  const u=(x+4)*n/8,v=(z+4)*n/8,r=n*.21
+  const pool=ctx.createRadialGradient(u,v,0,u,v,r)
+  pool.addColorStop(0,'rgba(255,162,60,.49)')
+  pool.addColorStop(.4,'rgba(255,133,35,.19)')
+  pool.addColorStop(1,'rgba(255,115,25,0)')
+  ctx.fillStyle=pool
+  ctx.fillRect(u-r,v-r,r*2,r*2)
+ }
+ ctx.restore()
+}
+
 function floor(k,m,refresh){
  const root=new T.Group(),frame=group(root)
  box(frame,ink,0,-.34,0,8.33,.48,8.33,.131)
@@ -433,7 +463,8 @@ function floor(k,m,refresh){
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  const mat=new T.MeshStandardMaterial({roughness:.88})
  const waterFX=(k===1||k===13)?correnteza(mat,k):null
- const geom=new T.PlaneGeometry(8,8,144,144);geom.rotateX(-pi/2)
+ const steps=classic?144:96
+ const geom=new T.PlaneGeometry(8,8,steps,steps);geom.rotateX(-pi/2)
  const slab=new T.Mesh(geom,mat);slab.receiveShadow=true;root.add(slab)
  const img=new Image()
  img.onload=()=>{
@@ -441,16 +472,24 @@ function floor(k,m,refresh){
   ctx.drawImage(img,m.q%2*w,Math.floor(m.q/2)*h,w,h,0,0,768,768)
   const pixels=ctx.getImageData(0,0,768,768).data
   for(let i=0;i<geom.attributes.position.count;i++){
-   const p=(Math.round(i%145*767/144)+Math.round(Math.floor(i/145)*767/144)*768)*4
+   const p=(Math.round(i%(steps+1)*767/steps)+Math.round(Math.floor(i/(steps+1))*767/steps)*768)*4
    let v=(pixels[p]*.3+pixels[p+1]*.54+pixels[p+2]*.16)/255
    geom.attributes.position.setY(i,.004+Math.min(v,.67)*.053)
   }
   geom.attributes.position.needsUpdate=true;geom.computeVertexNormals()
+  if(!classic)shadeFloor(ctx,lamps)
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
   mat.map=tex;mat.needsUpdate=true;refresh()
  }
  img.src=m.art+'.webp'
- return {root,lamps,captive,waterFX}
+ // Only these buffers belong exclusively to this room. Three reuploads on return.
+ function releaseFloor(){
+  frame.children[0].geometry.dispose()
+  geom.dispose()
+  mat.map?.dispose()
+  mat.dispose()
+ }
+ return {root,lamps,captive,waterFX,releaseFloor}
 }
 // The hinge turns toward the bait around the local X axis.
 function mousetrap(){
@@ -534,11 +573,11 @@ export function diorama(field,board,settings={}){
  const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
  renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-6,6,5,-5,.1,60)
- const sun=new T.DirectionalLight(0xffdeac,2.11);sun.position.set(-5,8,4);sun.castShadow=true
+ const sun=new T.DirectionalLight(0xffdeac,classic?2.11:2.36);sun.position.set(-5,8,4);sun.castShadow=true
  sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-6,right:6,bottom:-6,top:6,near:.1,far:24})
  sun.shadow.bias=-.00028;sun.shadow.normalBias=.015
- const rim=new T.DirectionalLight(0x88caff,1.79);rim.position.set(2,4,-6)
- scene.add(sun,rim,new T.HemisphereLight(0xfff3e4,0xb3a3de,1.61))
+ const rim=new T.DirectionalLight(0x88caff,classic?1.79:1.57);rim.position.set(2,4,-6)
+ scene.add(sun,rim,new T.HemisphereLight(0xfff3e4,0xb3a3de,classic?1.61:1.34))
  const tex=soft(),lampMat=new T.SpriteMaterial({map:tex,color:0xff8416,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false})
  const shadowMat=new T.MeshBasicMaterial({map:tex,color:0x140915,transparent:true,opacity:.96,depthWrite:false})
  const plane=new T.PlaneGeometry(1.6,1.6);plane.rotateX(-pi/2)
@@ -578,6 +617,7 @@ export function diorama(field,board,settings={}){
  tube(bell,0xb22e21,[[0,.42,0],[.14,.55,.09],[.28,.4,.13],[.52,.47,.07]],.04)
  merge(bell);bell.position.set(-1.6,1.29,-3.59)
  const crossing=lineToken()
+ const recentFloors=new Set()
  const templates=[],rooms=[],actors=group(scene),spots=group(scene)
  let trapModel
  const traps=new Map()
@@ -889,6 +929,15 @@ export function diorama(field,board,settings={}){
    if(room>=0)scene.remove(rooms[room].root)
    room=s.room;m=maps[room];prev.clear()
    let d=rooms[room]??=floor(room,m,refresh);scene.add(d.root)
+   if(!classic){
+    recentFloors.delete(d)
+    recentFloors.add(d)
+    if(recentFloors.size>2){
+     const oldest=recentFloors.values().next().value
+     recentFloors.delete(oldest)
+     oldest.releaseFloor()
+    }
+   }
    glows.clear()
    for(let p of d.lamps){
     let a=new T.Sprite(lampMat);a.position.set(...p);a.position.z+=.12;a.scale.setScalar(1.91);glows.add(a)
